@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.29';
+var APP_VERSION = '6.9.30';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -29457,5 +29457,39 @@ html,body{background:var(--bg) !important}
   w.__v6928 = 1;
   window.bpDriveSync = w;
   console.log('[BP] v6.9.28 — sync waits for iCloud\'s newest copy before saving');
+})();
+</script>
+<script id="v6930-fit">
+/* ══ v6.9.30 (Nov 30, 2026) — iPad Command Center: the page scrolls at every Text Size ══════════
+   Stan: "The app is not scrolling on my iPad … the mic and function buttons … the calendar is covered."
+   Cause: Text Size zooms the whole page (140% here), but the layout was told to be 100% of the screen
+   tall in page pixels — so after zooming it was 140% of the screen. The bottom 40% of every screen sat
+   below the edge, out of reach, and the mic and ••• buttons sat on top of what was left.
+   Fix: the layout is held to exactly the visible screen at any Text Size (screen height ÷ zoom), the
+   main pane scrolls on its own, and every screen keeps room at the bottom so its last row clears the
+   mic and ••• buttons. The same zoom value now reaches the pop-up windows, whose heights already
+   divided by it but never received it. ══════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+  if (window.__bp6930 || !document.getElementById('modal-new-room')) return; window.__bp6930 = 1;
+  var st = document.createElement('style'); st.id = 'bp-v6930';
+  st.textContent = '.shell{height:calc(100dvh / var(--bp-zoom, 1)) !important;max-height:calc(100dvh / var(--bp-zoom, 1)) !important;overflow:hidden}'
+    + '.main{min-height:0;overflow-y:auto !important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}'
+    + '.view{padding-bottom:calc(120px + env(safe-area-inset-bottom, 0px)) !important}';
+  document.head.appendChild(st);
+  function zoom(){ var z = parseFloat(document.body.style.zoom || getComputedStyle(document.body).zoom || 1); return z > 0 ? z : 1; }
+  var last = 0;
+  function sync(){
+    var z = zoom(); if (Math.abs(z - last) < 0.001) return; last = z;
+    document.body.style.setProperty('--bp-zoom', String(z));
+    document.documentElement.style.setProperty('--bp-zoom', String(z));
+    try { if (window.bpFitSidebar) window.bpFitSidebar(); } catch(e){}
+    try { if (window.bp6910Measure) window.bp6910Measure(); } catch(e){}
+  }
+  try { new MutationObserver(sync).observe(document.body, { attributes:true, attributeFilter:['style'] }); } catch(e){}
+  window.addEventListener('resize', sync);
+  window.bpFitMain = sync;
+  sync(); setTimeout(sync, 500); setTimeout(sync, 2000);
+  console.log('[BP Mac] v6.9.30 — iPad Command Center scrolls at every Text Size; last rows clear the mic and ••• buttons');
 })();
 </script>
