@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.30';
+var APP_VERSION = '6.9.31';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -29491,5 +29491,52 @@ html,body{background:var(--bg) !important}
   window.bpFitMain = sync;
   sync(); setTimeout(sync, 500); setTimeout(sync, 2000);
   console.log('[BP Mac] v6.9.30 — iPad Command Center scrolls at every Text Size; last rows clear the mic and ••• buttons');
+})();
+</script>
+<script id="v6931-nobounce">
+/* ══ v6.9.31 (Nov 30, 2026) — iPad Command Center: pulling the screen no longer springs it back ══
+   Stan: "When you pull the screen pops up." With Text Size above 100% the page itself (not just the
+   scrolling pane) could come out taller than the iPad screen in Safari's engine, so a pull dragged the
+   WHOLE app — top bar and all — and it snapped back up. Now the page is locked to the screen: its height
+   is measured from what is actually drawn (right in every browser engine, at any Text Size), the page
+   itself can't be dragged, and only the pane under the top bar and the side menu scroll. ═══════════ */
+(function(){
+  'use strict';
+  if (window.__bp6931 || !document.getElementById('modal-new-room')) return; window.__bp6931 = 1;
+  var st = document.createElement('style'); st.id = 'bp-v6931';
+  st.textContent = 'html{overflow:hidden !important;overscroll-behavior:none;height:100%}'
+    + 'body{overflow:hidden !important;overscroll-behavior:none}'
+    + '.shell{overflow:hidden}'
+    + '.main,aside.sidebar{overscroll-behavior:contain}';
+  document.head.appendChild(st);
+  var raf = 0, lastH = 0;
+  function cssPerPx(el){ var r = el.getBoundingClientRect(); return (r.height > 0 && el.offsetHeight > 0) ? el.offsetHeight / r.height : 1; }
+  function fit(){
+    raf = 0;
+    var b = document.body, sh = document.querySelector('.shell'); if (!b || !sh) return;
+    var screenH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    var h = Math.floor(screenH * cssPerPx(b));
+    if (Math.abs(h - lastH) >= 1) {
+      lastH = h;
+      b.style.setProperty('height', h + 'px', 'important');
+      sh.style.setProperty('height', h + 'px', 'important');
+      sh.style.setProperty('max-height', h + 'px', 'important');
+    }
+    /* belt and braces: if the drawn page still runs past the screen, trim it */
+    var over = sh.getBoundingClientRect().bottom - screenH;
+    if (over > 1) { h = Math.floor(h - over * cssPerPx(sh)); lastH = h; sh.style.setProperty('height', h + 'px', 'important'); sh.style.setProperty('max-height', h + 'px', 'important'); b.style.setProperty('height', h + 'px', 'important'); }
+    if (document.scrollingElement && document.scrollingElement.scrollTop) document.scrollingElement.scrollTop = 0;
+    try { if (window.bpFitSidebar) window.bpFitSidebar(); } catch(e){}
+  }
+  function soon(){ if (!raf) raf = requestAnimationFrame(fit); }
+  window.addEventListener('resize', soon);
+  window.addEventListener('orientationchange', function(){ setTimeout(fit, 300); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
+  window.addEventListener('scroll', function(e){ if (e.target === document || e.target === document.documentElement) { var s = document.scrollingElement; if (s && s.scrollTop) s.scrollTop = 0; } }, true);
+  var lastZ = document.body.style.zoom;
+  try { new MutationObserver(function(){ var z = document.body.style.zoom; if (z === lastZ) return; lastZ = z; lastH = 0; soon(); }).observe(document.body, { attributes:true, attributeFilter:['style'] }); } catch(e){}
+  window.bpFitPage = fit;
+  fit(); setTimeout(fit, 500); setTimeout(fit, 2000);
+  console.log('[BP Mac] v6.9.31 — page locked to the iPad screen; only the panes scroll');
 })();
 </script>
