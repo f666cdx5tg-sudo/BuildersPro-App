@@ -1,4 +1,4 @@
-"""v6.9.30 — iPad Command Center scrolls at every Text Size, and the last row of every screen
+"""v6.9.30 / v6.9.31 — iPad Command Center scrolls at every Text Size, and the last row of every screen
 clears the mic and ••• buttons. Run from repo root: python3 test_v6930_ipad_scroll.py   Exit 0 = pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
@@ -10,7 +10,8 @@ M = """(()=>{var m=document.querySelector('.main'),v=document.querySelector('.vi
  m.scrollTop=99999; var r=m.getBoundingClientRect(), lb=0;
  [...v.querySelectorAll('*')].forEach(e=>{if(!e.offsetParent)return;var b=e.getBoundingClientRect();if(b.height>2&&b.bottom>lb)lb=b.bottom});
  var tops=['bp-voice-fab','bp-master'].map(id=>document.getElementById(id)).filter(Boolean).map(e=>e.getBoundingClientRect().top);
- return {vh:innerHeight,mainBottom:r.bottom,lastBottom:lb,fabTop:Math.min.apply(null,tops.concat([1e9])),scrolls:m.scrollHeight>m.clientHeight}})()"""
+ var D=document.scrollingElement||document.documentElement; window.scrollTo(0,500); var pageMoved=D.scrollTop;
+ return {pageMoved:pageMoved,docH:D.scrollHeight,vh:innerHeight,mainBottom:r.bottom,lastBottom:lb,fabTop:Math.min.apply(null,tops.concat([1e9])),scrolls:m.scrollHeight>m.clientHeight}})()"""
 fails = []; checks = 0
 def ok(c, msg):
     global checks; checks += 1; print(('  PASS ' if c else '  FAIL ') + msg)
@@ -32,10 +33,14 @@ async def main():
                         r = await pg.evaluate(M)
                         tag = 'iPad %dx%d text %d%% %s' % (w, h, z, view)
                         ok(r['mainBottom'] <= r['vh'] + 1, '%s: pane ends on screen (%d <= %d)' % (tag, r['mainBottom'], r['vh']))
+                        ok(r['docH'] <= r['vh'] + 1 and r['pageMoved'] == 0, '%s: the page itself can not be pulled (page %d tall, moved %d)' % (tag, r['docH'], r['pageMoved']))
                         ok(r['lastBottom'] <= r['fabTop'] + 1, '%s: last row clears mic / ••• when scrolled down (%d <= %d)' % (tag, r['lastBottom'], r['fabTop']))
                     if w == 1376 and z == 140:
                         await pg.evaluate("showView('dashboard')"); await pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'), 'v6930_home_140.png'))
                         await pg.evaluate("showView('calendar')"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'), 'v6930_cal_140.png'))
+                    await pg.evaluate("document.body.style.zoom='1.6'"); await pg.wait_for_timeout(700)
+                    r = await pg.evaluate(M)
+                    ok(r['mainBottom'] <= r['vh'] + 1 and r['docH'] <= r['vh'] + 1, 'iPad %dx%d: changing Text Size live re-fits (pane %d, page %d, screen %d)' % (w, h, r['mainBottom'], r['docH'], r['vh']))
                     ok(not errs, 'iPad %dx%d text %d%%: no page errors %s' % (w, h, z, errs[:1]))
                     await ctx.close()
             await b.close()
