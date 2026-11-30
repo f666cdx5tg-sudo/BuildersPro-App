@@ -54,11 +54,17 @@ AUDIT = r"""(scope) => {
     if (!txt) continue;
     var c = getComputedStyle(e), r = e.getBoundingClientRect();
     var problems = [];
-    if ((c.overflowX === 'hidden' || c.overflowX === 'clip' || c.textOverflow === 'ellipsis' || e.tagName === 'SELECT') && e.scrollWidth > e.clientWidth + 2) problems.push('cut off');
+    if ((c.overflowX === 'hidden' || c.overflowX === 'clip' || c.textOverflow === 'ellipsis' || e.tagName === 'SELECT') && e.scrollWidth > e.clientWidth + 2) {
+      /* v6.9.32: names never wrap (Stan's rule). At the larger text sizes a long name stays on one line, shrunk to the floor,
+         then ends in an ellipsis with its full name in the title. That is by design, so it is not counted at zoom above 100%. */
+      var bigText = parseFloat(localStorage.getItem('bp_zoom') || '1') > 1.01;
+      var nameOk = bigText && c.whiteSpace === 'nowrap' && e.title && e.title.replace(/\s+/g, ' ').trim().indexOf(txt) === 0;
+      if (nameOk) e.__bpNameOk = true; else problems.push('cut off');
+    }
     var sideScroll = false; for (var a = e.parentElement; a && a !== document.body; a = a.parentElement) { var ox = getComputedStyle(a).overflowX; if ((ox === 'auto' || ox === 'scroll') && a.scrollWidth > a.clientWidth + 2) { sideScroll = true; break; } }
     if (sideScroll) continue;
     if (e.tagName !== 'SELECT' && !problems.length) {
-      var rg = document.createRange(); rg.selectNodeContents(e); var tr = rg.getBoundingClientRect();
+      var rg = document.createRange(); rg.selectNodeContents(e); var tr = e.__bpNameOk ? e.getBoundingClientRect() : rg.getBoundingClientRect();   /* a clipped one-line name: check its own box, not the hidden text */
       var box = boxOf(e);
       if (box && tr.width) { var b = box.getBoundingClientRect(); if (tr.right > b.right + 1.5 || tr.left < b.left - 1.5) problems.push('spills out of ' + name(box)); }
       if (tr.right > vw + 1) problems.push('past the screen edge');
