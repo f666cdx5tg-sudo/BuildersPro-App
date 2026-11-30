@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.31';
+var APP_VERSION = '6.9.32';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -2867,7 +2867,7 @@ function buildJobCard(job, mini) {
     + '<div class="card-body">'
     + '<div class="card-row">'
     + '<div style="width:10px;height:10px;border-radius:50%;flex-shrink:0;background:' + stDot + '"></div>'
-    + '<div style="flex:1;min-width:0"><div class="job-name" data-bp-wrap="1" style="white-space:normal;overflow-wrap:anywhere">' + esc(job.name) + '</div>'
+    + '<div style="flex:1;min-width:0"><div class="job-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">' + esc(job.name) + '</div>'   /* v6.9.32: one line, never wraps */
     + (function(){
         var csz=[[job.city,job.state].filter(Boolean).join(', '),job.zip].filter(Boolean).join(' ');
         var em=(typeof clientEmailFor==='function'?clientEmailFor(job):'')||job.clientEmail||'';
@@ -2880,7 +2880,7 @@ function buildJobCard(job, mini) {
     + '<div class="bp-jc-prog"><span>Progress</span><div class="job-progress"><div class="job-progress-fill" style="width:' + pct + '%"></div></div><b>' + pct + '%</b></div>'
     + '<div class="bp-jc-lines">'
     + '<div class="bp-jc-line"><span>Received to date</span><b style="color:var(--green)">' + fmtM(fund.received) + '</b></div>'
-    + '<div class="bp-jc-line"><span>Balance owed</span><b style="color:' + (fund.owed>0?'#FF453A':'var(--green)') + '">' + fmtM(fund.owed) + '</b></div>'
+    + '<div class="bp-jc-line"><span>Still owed</span><b style="color:' + (fund.owed>0?'#FF9500':'var(--green)') + '">' + fmtM(fund.owed) + '</b></div>'
     + (mini ? '' : tickLine(job.startDate, 'toggleJobStarted', 'Started') + tickLine(job.completionDate, 'toggleJobCompleted', 'Done'))
     + '</div>'
     + ((photos || roomPunch) ? '<div class="job-chips">'
@@ -2920,7 +2920,7 @@ function openJobDetail(jobId) {
     jdToggles.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:4px';
     jdToggles.innerHTML =
       '<div class="bp-jc-line"><span>Received to date</span><b style="color:var(--green)">' + fm(fd.received) + '</b></div>'
-      + '<div class="bp-jc-line"><span>Balance owed</span><b style="color:' + (fd.owed>0?'#FF453A':'var(--green)') + '">' + fm(fd.owed) + '</b></div>'
+      + '<div class="bp-jc-line"><span>Still owed</span><b style="color:' + (fd.owed>0?'#FF9500':'var(--green)') + '">' + fm(fd.owed) + '</b></div>'
       + tl(job.startDate, 'toggleJobStarted', 'Started') + tl(job.completionDate, 'toggleJobCompleted', 'Done');
   }
   var _mh = document.getElementById('jd-menu-host');
@@ -6335,7 +6335,7 @@ function openRoomDetail(roomId) {
         return '<div style="margin:0 16px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px">'
           + mkKpi('Space Contract', bpMoney(contractVal), 'var(--text,#f0f0f0)')
           + mkKpi('Items Value', bpMoney(itemsTotal), '#FF9F0A')
-          + mkKpi('Balance', (remaining<0?'-':'')+bpMoney(Math.abs(remaining)), remaining<0?'var(--red)':'#0A84FF')
+          + mkKpi('Money left', (remaining<0?'-':'')+bpMoney(Math.abs(remaining)), remaining<0?'var(--red)':'#30D158')
           + '</div>'
           + (dateChip ? '<div style="margin:0 16px 10px;display:flex;flex-direction:column;gap:4px">' + dateChip + '</div>' : '');
       })()
@@ -7942,7 +7942,7 @@ function renderFinanceSummary() {
   var margin    = contractTotal > 0 ? Math.round(balance/contractTotal*100) : 0;
 
   var sub = document.getElementById('finance-sub');
-  if (sub) sub.textContent = fmt(contractTotal) + ' contract · ' + fmt(balance) + ' remaining';
+  if (sub) sub.textContent = fmt(contractTotal) + ' contract · ' + fmt(balance) + ' money left';
 
   function fmt(n) {
     n = +n || 0;
@@ -7977,7 +7977,7 @@ function renderFinanceSummary() {
        full-width at the biggest sizes rather than breaking the number in half. */
     '<div class="fin-kpi-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:8px">'
     + mkKpi('Contract Value', fmt(contractTotal), '#0A84FF', 'contract')
-    + mkKpi(balance >= 0 ? 'Remaining' : 'Over Budget', fmt(balance), balance >= 0 ? '#0A84FF' : 'var(--red)', 'remaining')
+    + mkKpi(balance >= 0 ? 'Money left' : 'Over Budget', fmt(balance), balance >= 0 ? '#30D158' : 'var(--red)', 'remaining')
     + '</div>'
     /* Row 2: Invoiced + Paid */
     + '<div class="fin-kpi-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:8px">'
@@ -8064,7 +8064,7 @@ function bpMoneyTileData(kind) {
         title: j.name,
         sub: (j.status ? j.status : '') + (j.address ? ' · ' + j.address : ''),
         amount: kind === 'contract' ? cv : (cv - sp),
-        amountColor: kind === 'contract' ? '#0A84FF' : ((cv - sp) < 0 ? 'var(--red)' : '#0A84FF'),
+        amountColor: kind === 'contract' ? '#0A84FF' : ((cv - sp) < 0 ? 'var(--red)' : '#30D158'),
         meta: kind === 'contract'
           ? bpMoneyFmt(sp) + ' committed · ' + bpMoneyFmt(cv - sp) + ' left'
           : bpMoneyFmt(cv) + ' contract · ' + bpMoneyFmt(sp) + ' committed',
@@ -8072,7 +8072,7 @@ function bpMoneyTileData(kind) {
       };
     });
     return {
-      title: kind === 'contract' ? 'Contract Value by Job' : 'Remaining by Job',
+      title: kind === 'contract' ? 'Contract Value by Job' : 'Money left by Job',
       note: kind === 'contract'
         ? 'What you are contracted to collect, job by job.'
         : 'Contract value minus committed cost. Red means the job is past its contract.',
@@ -8097,7 +8097,7 @@ function bpMoneyTileData(kind) {
           title: (i.number ? '#' + i.number + ' · ' : '') + (i.desc || 'Invoice'),
           sub: (job ? '📋 ' + job.name : 'No job') + (i.date ? ' · ' + i.date : ''),
           amount: +(i.amount||0),
-          amountColor: i.status==='Paid' ? '#0A84FF' : 'var(--accent)',
+          amountColor: i.status==='Paid' ? '#30D158' : '#FF9500',
           meta: i.status || '',
           flag: i.status==='Paid' ? '' : (i.status || ''),
           onclick: "openEditInvoice('" + i.id + "')"
@@ -8220,7 +8220,7 @@ function renderFinanceContent() {
   if (_financeTab === 'invoices') {
     var items = jf ? (DB.invoices||[]).filter(function(i){return i.jobId===jf;}) : (DB.invoices||[]);
     if (!items.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No invoices</div><div class="empty-sub">Tap + to create an invoice</div></div>'; return; }
-    var statusColor = {Draft:'var(--muted)',Sent:'var(--accent)',Paid:'#0A84FF',Overdue:'var(--red)'};
+    var statusColor = {Draft:'var(--muted)',Sent:'#FF9500',Paid:'#30D158',Overdue:'var(--red)'};
     el.innerHTML = items.slice().reverse().map(function(inv) {
       var job = inv.jobId ? DB.jobs.find(function(j){return j.id===inv.jobId;}) : null;
       return '<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px">'
@@ -8235,7 +8235,7 @@ function renderFinanceContent() {
         +(inv.notes?'<div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">'+esc(inv.notes)+'</div>':'')
         +'</div>'
         +'<div style="text-align:right;flex:0 1 auto;min-width:0">'
-        +'<div style="font-size:18px;font-weight:900;color:var(--accent)">' + bpMoney((+inv.amount||0))+'</div>'
+        +'<div style="font-size:18px;font-weight:900;color:'+(inv.status==='Paid'?'#30D158':'#FF9500')+'">' + bpMoney((+inv.amount||0))+'</div>'
         +'<div style="font-size:11px;font-weight:700;color:'+(statusColor[inv.status]||'var(--muted)')+'">'+inv.status+'</div>'
         +'<div style="display:flex;gap:4px;margin-top:6px;justify-content:flex-end;flex-wrap:wrap">'
         +'<button onclick="cycleInvoiceStatus(\''+inv.id+'\')" style="background:rgba(10,132,255,.1);border:1px solid rgba(10,132,255,.3);border-radius:6px;color:#0A84FF;font-size:10px;font-weight:700;padding:3px 7px;cursor:pointer">Mark Paid</button>'
@@ -8321,8 +8321,8 @@ function renderFinanceContent() {
           +(con.start||con.end?'<div style="font-size:11px;color:var(--faint);margin-top:6px">'+(con.start?'Start: '+con.start:'')+(con.end?' · End: '+con.end:'')+'</div>':'')
           +'<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">'
           +'<div style="display:flex;flex-wrap:wrap;gap:6px 16px;min-width:0">'
-          +'<div><div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px">Paid</div><div style="font-size:15px;font-weight:800;color:#0A84FF">' + bpMoney(paid)+'</div></div>'
-          +'<div><div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px">Balance</div><div style="font-size:15px;font-weight:800;color:'+(bal>0?'#FF9500':'var(--muted)')+'">' + bpMoney(bal)+'</div></div>'
+          +'<div><div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px">Paid</div><div style="font-size:15px;font-weight:800;color:#30D158">' + bpMoney(paid)+'</div></div>'
+          +'<div><div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px">You owe</div><div style="font-size:15px;font-weight:800;color:'+(bal>0?'#FF453A':'var(--muted)')+'">' + bpMoney(bal)+'</div></div>'
           +'</div>'
           +'<button onclick="openLogPayment(\''+con.id+'\')" style="background:rgba(10,132,255,.14);border:1px solid rgba(10,132,255,.4);border-radius:8px;color:#0A84FF;font-size:12px;font-weight:700;padding:7px 12px;cursor:pointer">+ Log Payment</button>'
           +'</div>'
@@ -10522,10 +10522,10 @@ renderJobDetail = function(jobId) {
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 14px">'
     + mkJdKpi('Contract', bpMoney((contractVal||0)), '#0A84FF', 'jd-invoices-section')
     + mkJdKpi('Invoiced', bpMoney(invoiced), '#66BB6A', 'jd-invoices-section')
-    + mkJdKpi('Balance', bpMoney(balance), balance>=0?'#0A84FF':'var(--red)', 'jd-expenses-section')
+    + mkJdKpi(balance>=0?'Money left':'Over Budget', bpMoney(balance), balance>=0?'#30D158':'var(--red)', 'jd-expenses-section')
     + mkJdKpi('Expenses', bpMoney(expenses), 'var(--red)', 'jd-expenses-section')
-    + mkJdKpi('Sub Costs', bpMoney(subCosts), '#FFAA33', 'jd-contractors-section')
-    + (timeCost ? mkKpi('Time Logged', bpMoney(timeCost), '#BF5AF2') : '')
+    + mkJdKpi('Sub Costs', bpMoney(subCosts), '#FF453A', 'jd-contractors-section')
+    + (timeCost ? mkKpi('Time Logged', bpMoney(timeCost), '#FF453A') : '')
     + '</div>';
 
   var jdAnchor = document.getElementById('jd-photos');
@@ -10575,7 +10575,7 @@ renderJobDetail = function(jobId) {
   _origRenderJobDetailFinDetail(jobId);
   var jdAnchor = document.getElementById('jd-photos');
   if (!jdAnchor) return;
-  var statusColor = {Draft:'var(--muted)',Sent:'var(--accent)',Paid:'#0A84FF',Overdue:'var(--red)',Active:'#0A84FF',Pending:'var(--accent)',Completed:'var(--muted)','On Hold':'var(--red)'};
+  var statusColor = {Draft:'var(--muted)',Sent:'#FF9500',Paid:'#30D158',Overdue:'var(--red)',Active:'#0A84FF',Pending:'#FFD60A',Completed:'var(--muted)','On Hold':'var(--red)'};
 
   // ── Contractors & Subs ──
   var existingC = document.getElementById('jd-contractors-section');
@@ -10629,7 +10629,7 @@ renderJobDetail = function(jobId) {
               + (inv.date?'<div style="font-size:12px;color:var(--faint);margin-top:2px">📅 '+fmtDatePlain(inv.date)+'</div>':'')
               + '</div>'
               + '<div style="text-align:right;flex-shrink:1;min-width:0;max-width:62%">'
-              + '<div style="font-size:17px;font-weight:900;color:var(--accent)">' + bpMoney((+inv.amount||0))+'</div>'
+              + '<div style="font-size:17px;font-weight:900;color:'+(inv.status==='Paid'?'#30D158':'#FF9500')+'">' + bpMoney((+inv.amount||0))+'</div>'
               + '<div style="font-size:11px;font-weight:700;color:'+(statusColor[inv.status]||'var(--muted)')+'">'+inv.status+'</div>'
               + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;justify-content:flex-end">'
               + '<button onclick="cycleInvoiceStatus(\''+inv.id+'\')" style="background:rgba(10,132,255,.1);border:1px solid rgba(10,132,255,.3);border-radius:6px;color:#0A84FF;font-size:10px;font-weight:700;padding:3px 7px;cursor:pointer">Mark Paid</button>'
@@ -12120,6 +12120,11 @@ function bpRenderTimeLog() {
   var el = document.getElementById('s-time-body');
   if (!el) return;
   var entries = (DB.timeEntries||[]).slice().reverse();
+  /* v6.9.32: with a job On Site, the Time Clock lists and totals only that job, like the Command Center */
+  var osId = '', osJob = null;
+  try { osId = (typeof bpActiveJob === 'function') ? bpActiveJob() : ''; } catch(e) {}
+  osJob = osId ? (DB.jobs||[]).find(function(j){ return j.id===osId; }) : null;
+  if (osJob && !window.__bpTimeAll) entries = entries.filter(function(e){ return e.jobId===osId; });
   var today = todayStr();
   var weekAgo = new Date(Date.now() - 6*86400000);
   var todayHrs = 0, weekHrs = 0;
@@ -12128,12 +12133,15 @@ function bpRenderTimeLog() {
     if (e.date === today) todayHrs += h;
     if (new Date(e.clockIn) >= weekAgo) weekHrs += h;
   });
-  var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">'
+  var osBar = !osJob ? '' : '<div id="bp-time-os-bar" style="display:flex;align-items:center;gap:8px;padding:9px 12px;margin:0 0 12px;border-radius:10px;background:rgba(10,132,255,.1);border:1px solid rgba(10,132,255,.4);font-size:13px;font-weight:700">'
+    + '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)">' + (window.__bpTimeAll ? 'Showing all jobs' : 'Showing only <b>' + esc(osJob.name) + '</b> (On Site)') + '</span>'
+    + '<button type="button" onclick="window.__bpTimeAll=!window.__bpTimeAll;bpRenderTimeLog()" style="flex-shrink:0;background:transparent;border:1px solid rgba(10,132,255,.5);border-radius:8px;color:#0A84FF;font-size:12.5px;font-weight:800;font-family:inherit;padding:6px 10px;cursor:pointer">' + (window.__bpTimeAll ? 'On Site only' : 'Show all jobs') + '</button></div>';
+  var html = osBar + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">'
     + mkKpi('Today', Math.round(todayHrs*100)/100+' hrs', '#0A84FF')
     + mkKpi('Last 7 Days', Math.round(weekHrs*100)/100+' hrs', '#42A5F5')
     + '</div>';
   if (!entries.length) {
-    el.innerHTML = html + '<div class="empty"><div class="empty-icon">⏱</div><div class="empty-text">No time logged yet</div><div class="empty-sub">Clock in from Home to start tracking</div></div>';
+    el.innerHTML = html + '<div class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" style="width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></div><div class="empty-text">No time logged yet</div><div class="empty-sub">Clock in from Home to start tracking</div></div>';
     return;
   }
   html += entries.map(function(e){
@@ -12143,14 +12151,14 @@ function bpRenderTimeLog() {
     return '<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">'
       + '<div style="flex:1;min-width:0">'
-      + '<div style="font-size:14px;font-weight:700">'+esc(job?job.name:'Unknown job')+'</div>'
+      + '<div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(job?job.name:'Unknown job')+'</div>'
       + '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+fmtDatePlain(e.date)+' · '+new Date(e.clockIn).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' → '+(e.clockOut?new Date(e.clockOut).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'in progress')+'</div>'
-      + (e.userName?'<div style="font-size:11px;color:var(--faint);margin-top:1px">👤 '+esc(e.userName)+'</div>':'')
+      + (e.userName?'<div style="font-size:11px;color:var(--faint);margin-top:1px">By '+esc(e.userName)+'</div>':'')
       + '</div>'
       + '<div style="text-align:right;flex-shrink:0">'
       + '<div style="font-size:16px;font-weight:900">'+hrs+' hrs</div>'
-      + (earn ? '<div style="font-size:12px;color:#0A84FF;font-weight:700">' + bpMoney(earn)+'</div>' : '')
-      + '<button onclick="bpDeleteTimeEntry(\''+e.id+'\')" style="background:none;border:none;color:var(--faint);font-size:14px;cursor:pointer;margin-top:4px">🗑</button>'
+      + (earn ? '<div style="font-size:12px;color:#FF453A;font-weight:700">' + bpMoney(earn)+'</div>' : '')
+      + '<button onclick="bpDeleteTimeEntry(\''+e.id+'\')" aria-hidden="true" tabindex="-1" style="display:none"></button>'   /* v6.9.32: slide the row left for Delete — no trash icon */
       + '</div></div></div>';
   }).join('');
   el.innerHTML = html;
@@ -19717,7 +19725,7 @@ window.bpAttentionItems = function(){
       items.push({ k:'log', tone:BLUE, icon:IC.log, text:lbl + '’s daily log not done — ' + E(j.name), action:"bpOpenDailyLog('" + j.id + "','" + lw + "')" });
     }
     var toBuy = (DB.shopping||[]).filter(function(s){ return s && s.jobId === j.id && !s.bought; }).length;
-    if (toBuy) items.push({ k:'buy', tone:BLUE, icon:IC.cart, text:toBuy + ' item' + (toBuy > 1 ? 's' : '') + ' still to buy — ' + E(j.name), action:"bpOpenShop('" + j.id + "')" });
+    if (toBuy) items.push({ k:'buy', tone:BLUE, icon:IC.cart, text:toBuy + ' item' + (toBuy > 1 ? 's' : '') + ' still to buy · <span style="display:inline-block;max-width:100%;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(j.name) + '</span>',   /* v6.9.32: the job name stays on one line */ action:"bpOpenShop('" + j.id + "')" });
   }
   return items;
 };
@@ -21281,7 +21289,8 @@ console.log('[BP] v2.95 field-test fixes ready');
     var q = el.parentElement, i = 0;                                         // let flex parents shrink past their content
     while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) q.style.minWidth = '0'; q = q.parentElement; }
     var fs = +el.dataset.bpFs0; el.style.fontSize = fs + 'px';
-    while (el.scrollWidth > el.clientWidth + 1 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 8) { fs -= 0.5; el.style.fontSize = fs + 'px'; }   /* v6.9.32: names may go to 8px so the whole name shows on one line */
+    if (el.scrollWidth > el.clientWidth + 1 && !el.title) el.title = (el.textContent || '').replace(/\s+/g, ' ').trim();   /* a name that still ends in … shows in full on long-press / hover */
   }
   var seen = [];
   function sweep(root){
@@ -22846,7 +22855,7 @@ console.log('[BP] v3.12 ready — convert areas to rooms');
    contractors, change orders, deliveries…). Tiles re-use each screen's own delete function. */
 (function(){
   if (window.__bpSwipe) return; window.__bpSwipe = true;
-  var DEL_RE = /^\s*(deleteFinItem|deleteDelivery|deleteChecklistItem|deletePunchItem|deleteChangeOrder|deletePayment|deleteEstimate|deleteDocument|deleteWalkthrough)\(/;
+  var DEL_RE = /^\s*(deleteFinItem|deleteDelivery|deleteChecklistItem|deletePunchItem|deleteChangeOrder|deletePayment|deleteEstimate|deleteDocument|deleteWalkthrough|bpDeleteTimeEntry)\(/;   /* v6.9.32: Time Clock rows slide too */
   var REVEAL = 92;                       /* css px the tile slides — v6.9.19: set per tile from its buttons */
   var css = document.createElement('style'); css.id = 'bp-v346-css';
   css.textContent = [
@@ -23387,7 +23396,7 @@ function financeBody(jobId){
   var contract = (typeof bpRevisedContract === 'function') ? bpRevisedContract(jobId) : (+job.contract||0);
   var L = function(a,b,c){ return '<div class="bp-jc-line"><span>' + a + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + b + '</b></div>'; };
   return '<div class="bp-acc-fin">' + L('Contract', fm(contract)) + L('Received to date', fm(fd.received), 'var(--green)')
-    + L('Balance owed', fm(fd.owed), fd.owed > 0 ? '#FF453A' : 'var(--green)') + L('Expenses', fm(ex)) + L('Contractor costs', fm(sub))
+    + L('Still owed', fm(fd.owed), fd.owed > 0 ? '#FF9500' : 'var(--green)') + L('Expenses', fm(ex)) + L('Contractor costs', fm(sub))
     + (pt ? L('Permits and time clock', fm(pt)) : '')
     + L('Left after costs', fm(contract - ex - sub - pt), (contract - ex - sub - pt) < 0 ? '#FF453A' : 'var(--green)')
     + '<button onclick="bpJobOpenFinance(\'' + jobId + '\')" style="width:100%;min-height:44px;margin-top:8px;border-radius:10px;border:1px solid rgba(10,132,255,.35);background:rgba(10,132,255,.1);color:#0A84FF;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer">Open Finance for this job ›</button></div>';
@@ -31341,6 +31350,30 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     if (getComputedStyle(e).display === 'inline') e.style.display = 'inline-block';
     var q = e.parentElement, i = 0; while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) { q.style.minWidth = '0'; } q = q.parentElement; }
   }
+  /* v6.9.32: Stan's rule — names (jobs, clients, spaces, subs, files) stay on one line */
+  function nameLike(t){
+    t = String(t || '').trim(); if (t.length < 4) return false;
+    if (/\.(pdf|jpe?g|png|heic|gif|docx?|xlsx?|csv|txt|pages|numbers)$/i.test(t)) return true;
+    var D = window.DB || {}, hit = false;
+    function chk(v){ v = String(v || '').trim(); if (!hit && v.length >= 4 && t.indexOf(v) >= 0 && t.length <= v.length + 40) hit = true; }
+    try {
+      (D.jobs || []).forEach(function(j){ chk(j.name); chk(j.client); chk(j.address); });
+      (D.rooms || []).forEach(function(r){ chk(r.name); });
+      (D.contractors || []).forEach(function(c){ chk(c.name); chk(c.company); });
+      (D.documents || []).forEach(function(d){ chk(d.name); });
+    } catch(err){}
+    return hit;
+  }
+  function oneLine(e, txt){
+    if (e.getAttribute('data-bp-wrap')) e.removeAttribute('data-bp-wrap');
+    e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'ellipsis'; e.style.overflowWrap = 'normal';
+    e.style.maxWidth = '100%'; e.style.minWidth = '0';
+    if (getComputedStyle(e).display === 'inline') e.style.display = 'inline-block';
+    var q = e.parentElement, i = 0; while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) { q.style.minWidth = '0'; } q = q.parentElement; }
+    var f0 = parseFloat(getComputedStyle(e).fontSize) || 14, fs = f0;   /* v6.9.32: shrink a long name to fit on one line before it ever cuts */
+    while (e.scrollWidth > e.clientWidth + 1 && fs > 8) { fs -= 0.5; e.style.fontSize = fs + 'px'; }
+    if (!e.title) e.title = String(txt).trim();
+  }
   function fitRow(row, box){
     /* a line of several bits (4 OPEN 36 DONE) that runs past its card: let it wrap onto a second line.
        v6.5.2: never CSS zoom — on iPhone a zoomed row inside the zoomed page sends taps to the wrong place. */
@@ -31378,6 +31411,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
         var floor = Math.max(11, Math.round(base * 0.72));
         if (shrinkTo(e, floor)) continue;
         if (inButton && e.closest('.bp-seg, .tb-btn')) { shrinkTo(e, 10); continue; }
+        if (nameLike(txt)) { oneLine(e, txt); continue; }   /* v6.9.32: a name never wraps — it ends in … (full name on long-press / hover) */
         wrap(e);
       }
     } catch(err){ console.warn('[BP] v6.5.0 fit', err); }
@@ -35255,7 +35289,7 @@ html,body{background:var(--bg) !important}
   }
   window.bspVerbalContract = function(jobId){
     var j = job(jobId); if (!j) return;
-    var v = j.verbalContract || { date: today(), amount: +j.contractValue || '', with: j.client || '', how: 'person', scope: '' };
+    var v = j.verbalContract || { date: today(), amount: +j.contract || +j.contractValue || '', with: j.client || '', how: 'person', scope: '' };
     var o = sheet('<h3>Verbal agreement</h3><div class="bp20-sub">' + E(j.name || '') + (j.address ? ' · ' + E(j.address) : '') + '</div>'
       + '<div class="bp20-l">Agreed on</div><input class="bp20-in" type="date" data-f="date" value="' + E(v.date || today()) + '"/>'
       + '<div class="bp20-l">Amount</div><input class="bp20-in" type="text" inputmode="decimal" data-f="amount" placeholder="$0.00" value="' + (v.amount !== '' && v.amount != null ? (+v.amount).toFixed(2) : '') + '"/>'
@@ -36290,7 +36324,8 @@ html,body{background:var(--bg) !important}
         + '<button type="button" onclick="bpOnSiteShowAll()" style="margin-left:auto;flex-shrink:0;background:transparent;border:1px solid rgba(10,132,255,.5);border-radius:8px;color:#0A84FF;font-size:12.5px;font-weight:800;font-family:inherit;padding:6px 10px;cursor:pointer">Show all jobs</button>';
     }
     window.bpOnSiteShowAll = function(){ try { bpSetActiveJob('', true); } catch(e){} try { refreshCurrentView(); } catch(e){} };
-    var VIEWS = { dashboard: 'renderDashboard', finance: 'renderDesktopFinance', calendar: 'renderDesktopCalendar', time: 'renderDesktopTimeView', eod: 'renderDesktopEOD' };
+    var VIEWS = { dashboard: 'renderDashboard', finance: 'renderDesktopFinance', calendar: 'renderDesktopCalendar', time: 'renderDesktopTimeView', eod: 'renderDesktopEOD',
+      photos: 'renderDesktopPhotos', punchlist: 'renderDesktopPunchlist', documents: 'renderDesktopDocuments', rooms: 'renderDesktopRooms', estimates: 'renderDesktopEstimates' };   /* v6.9.32: Photos, Punch, Documents, Spaces and Estimates follow On Site too */
     function wrapAll(){
       Object.keys(VIEWS).forEach(function(v){
         var n = VIEWS[v], f = window[n];
@@ -36298,6 +36333,7 @@ html,body{background:var(--bg) !important}
         window[n] = scoped(f, v);
       });
       try { renderDashboard = window.renderDashboard; renderDesktopFinance = window.renderDesktopFinance; renderDesktopCalendar = window.renderDesktopCalendar; renderDesktopTimeView = window.renderDesktopTimeView; renderDesktopEOD = window.renderDesktopEOD; } catch(e){}
+      try { renderDesktopPhotos = window.renderDesktopPhotos; renderDesktopPunchlist = window.renderDesktopPunchlist; renderDesktopDocuments = window.renderDesktopDocuments; renderDesktopRooms = window.renderDesktopRooms; renderDesktopEstimates = window.renderDesktopEstimates; } catch(e){}
     }
     wrapAll(); setTimeout(wrapAll, 1500);
     /* picking a job in the On Site picker redraws the screen you're on */

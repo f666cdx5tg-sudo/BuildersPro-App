@@ -134,7 +134,7 @@ html,body{height:100%;overflow:hidden;font-family:var(--font-main);background:va
 
 /* ── BADGE ── */
 .badge{font-family:var(--font-condensed);display:inline-flex;align-items:center;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:700}
-.badge-green{background:rgba(10,132,255,.12);color:#0A84FF;border:1px solid rgba(10,132,255,.3)}
+.badge-green{background:rgba(48,209,88,.12);color:#30D158;border:1px solid rgba(48,209,88,.3)}
 .badge-amber{background:rgba(200,147,90,.12);color:#C8935A;border:1px solid rgba(200,147,90,.3)}
 .badge-red{background:rgba(239,83,80,.12);color:#EF5350;border:1px solid rgba(239,83,80,.3)}
 .badge-blue{background:rgba(66,165,245,.12);color:#42A5F5;border:1px solid rgba(66,165,245,.3)}
@@ -920,7 +920,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   </div>
   <div class="grid grid-4" style="margin-bottom:20px">
     <div class="card kpi"><div class="kpi-val" style="color:#0A84FF" id="fin-contract">$0</div><div class="kpi-lbl">Contract</div></div>
-    <div class="card kpi"><div class="kpi-val" style="color:#0A84FF" id="fin-balance">$0</div><div class="kpi-lbl">Balance</div></div>
+    <div class="card kpi"><div class="kpi-val" style="color:#30D158" id="fin-balance">$0</div><div class="kpi-lbl">Money left</div></div>
     <div class="card kpi"><div class="kpi-val" style="color:#EF5350" id="fin-expenses">$0</div><div class="kpi-lbl">Expenses</div></div>
     <div class="card kpi"><div class="kpi-val" style="color:#FFAA33" id="fin-subs">$0</div><div class="kpi-lbl">Sub Costs</div></div>
   </div>
@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.31';
+var APP_VERSION = '6.9.32';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -2615,7 +2615,7 @@ function renderDashboard() {
           +'<span class="badge '+(j.status==='Active'?'badge-green':j.status==='Complete'?'badge-muted':'badge-amber')+'">'+j.status+'</span>'
           +'</div>'
           +(j.client?'<div style="font-size:12px;color:var(--muted)">👤 '+esc(j.client)+'</div>':'')
-          +(j.contract?'<div style="font-size:12px;color:var(--muted);margin-top:2px">Contract '+fmt$(bpRevisedContract(j.id))+' · <span style="color:'+(jobBalance>=0?'#0A84FF':'#EF5350')+'">Balance '+(jobBalance<0?'-':'')+fmt$(Math.abs(jobBalance))+'</span></div>':'')
+          +(j.contract?'<div style="font-size:12px;color:var(--muted);margin-top:2px">Contract '+fmt$(bpRevisedContract(j.id))+' · <span style="color:'+(jobBalance>=0?'#30D158':'#EF5350')+'">Money left '+(jobBalance<0?'-':'')+fmt$(Math.abs(jobBalance))+'</span></div>':'')
           +(t.length?'<div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%"></div></div>':'')
           +'</div>';
       }).join('');
@@ -2699,7 +2699,7 @@ function renderDesktopJobs() {
         var csz=[[j.city,j.state].filter(Boolean).join(', '),j.zip].filter(Boolean).join(' ');
         var cEmail=(typeof clientEmailFor==='function'?clientEmailFor(j):'')||j.clientEmail||'';
         var L=function(v,st){ return '<div style="'+(st||'font-size:12px;color:var(--muted)')+';padding:1px 0">'+(v?v:'<span style="opacity:.4">—</span>')+'</div>'; };
-        var cell='<div class="bp-jt-name" data-bp-wrap="1" style="font-size:17px;padding:1px 0;white-space:normal;overflow-wrap:anywhere;max-width:280px;line-height:1.25">'+esc(j.name)+'</div>'+(bpSameAddr(j.name,j.address)?'':L(esc(j.address||'')))+L(esc(csz))+L(j.client?esc(j.client):'')+L(cEmail?esc(cEmail):'')+L(j.clientPhone?esc(bpPhone(j.clientPhone)):'')+L((+j.contract||0)?fmt$(bpRevisedContract(j.id)):'','font-size:12px;font-weight:700;color:var(--text)');
+        var cell='<div class="bp-jt-name" style="font-size:17px;padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px;line-height:1.25">'+esc(j.name)+'</div>'+(bpSameAddr(j.name,j.address)?'':L(esc(j.address||'')))+L(esc(csz))+L(j.client?esc(j.client):'')+L(cEmail?esc(cEmail):'')+L(j.clientPhone?esc(bpPhone(j.clientPhone)):'')+L((+j.contract||0)?fmt$(bpRevisedContract(j.id)):'','font-size:12px;font-weight:700;color:var(--text)');
         return '<tr onclick="openJobDetail(\''+j.id+'\')" style="cursor:pointer"'+(addr?' title="'+esc(addr)+'"':'')+'>'
           +'<td style="white-space:nowrap">'+cell+'</td>'
           +'<td onclick="event.stopPropagation()" style="min-width:190px"><span class="badge '+({Active:'badge-ok',Pending:'badge-warn',Complete:'badge-green','On Hold':'badge-red'}[j.status]||'badge-muted')+'">'+j.status+'</span>'
@@ -2707,7 +2707,7 @@ function renderDesktopJobs() {
           +'<label class="bp-jt-line'+(j.startDate?' bp-started':'')+'"><span><input type="checkbox" '+(j.startDate?'checked':'')+' onchange="toggleJobStarted(\''+j.id+'\')"/>Started</span><b>'+(j.startDate?fmtDatePlain(j.startDate):'—')+'</b></label>'
           +'<label class="bp-jt-line"><span><input type="checkbox" '+(j.completionDate?'checked':'')+' onchange="toggleJobCompleted(\''+j.id+'\')"/>Done</span><b>'+(j.completionDate?fmtDatePlain(j.completionDate):'—')+'</b></label>'
           +(roomPunch?'<div style="font-size:11px;font-weight:700;margin-top:3px;color:'+(roomPunch.complete===roomPunch.total?'var(--green,#66bb6a)':'#EF5350')+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M6 21V4.5A1.5 1.5 0 017.5 3h9A1.5 1.5 0 0118 4.5V21M4 21h16"/><circle cx="14.6" cy="12.5" r=".9" fill="currentColor"/></svg> '+roomPunch.complete+'/'+roomPunch.total+' areas</div>':'')+'</td>'
-          +'<td style="min-width:190px;white-space:nowrap"><div class="bp-jt-line"><span>Received to date</span><b style="color:#66bb6a">'+fmt$(fund.received)+'</b></div><div class="bp-jt-line"><span>Balance owed</span><b style="color:'+(fund.owed>0?'#FF453A':'#66bb6a')+'">'+fmt$(fund.owed)+'</b></div>'+(con?'<div style="font-size:12px;color:var(--muted);margin-top:4px">👷 '+esc(con.name)+'</div>':'')+'</td>'
+          +'<td style="min-width:190px;white-space:nowrap"><div class="bp-jt-line"><span>Received to date</span><b style="color:#66bb6a">'+fmt$(fund.received)+'</b></div><div class="bp-jt-line"><span>Still owed</span><b style="color:'+(fund.owed>0?'#FF9500':'#66bb6a')+'">'+fmt$(fund.owed)+'</b></div>'+(con?'<div style="font-size:12px;color:var(--muted);margin-top:4px">👷 '+esc(con.name)+'</div>':'')+'</td>'
           +'<td onclick="event.stopPropagation()" style="white-space:nowrap"><div style="display:flex;flex-direction:column;gap:4px;width:150px">'
           +'<button class="btn btn-ghost" style="'+ib+'" title="Edit" onclick="editJob(\''+j.id+'\')">✏️ Edit</button>'
           +'<button class="btn btn-ghost" style="'+ib+'" title="Duplicate" onclick="duplicateJobDesktop(\''+j.id+'\')">📋 Duplicate</button>'
@@ -3301,7 +3301,7 @@ function openRoomDetail(roomId){
     +'<div style="display:flex;gap:10px;margin-bottom:18px">'
       +'<div class="card" style="flex:1;padding:14px;text-align:center"><div style="font-size:18px;font-weight:800">'+fmt$(contractVal)+'</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Space Contract</div></div>'
       +'<div class="card" style="flex:1;padding:14px;text-align:center"><div style="font-size:18px;font-weight:800;color:#FF9500">'+fmt$(itemsTotal)+'</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Items Value</div></div>'
-      +'<div class="card" style="flex:1;padding:14px;text-align:center"><div style="font-size:18px;font-weight:800;color:'+(balance<0?'var(--red,#EF5350)':'#0A84FF')+'">'+fmt$(balance)+'</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Balance</div></div>'
+      +'<div class="card" style="flex:1;padding:14px;text-align:center"><div style="font-size:18px;font-weight:800;color:'+(balance<0?'var(--red,#EF5350)':'#30D158')+'">'+fmt$(balance)+'</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Money left</div></div>'
     +'</div>'
     +((r.startDate||r.completionDate)?'<div style="font-size:12px;color:var(--muted);margin-bottom:14px">📅 '+(r.startDate?fmtDatePlain(r.startDate):'—')+' → '+(r.completionDate?fmtDatePlain(r.completionDate):'—')+'</div>':'')
     +buildDesktopRoomDrawingSectionHtml(r)
@@ -4474,7 +4474,16 @@ function saveEOD() {
   setTimeout(function(){ emailOpenPunchItems(jobId, { warnIfNoEmail: true }); }, 500);
 }
 
-function saveAndPrintEOD() { saveEOD(); setTimeout(function(){ var last=DB.reports[DB.reports.length-1]; if(last)printEOD(last.id); },200); }
+function saveAndPrintEOD() {
+  /* v6.9.32: open the print window inside the tap (a browser blocks one opened later),
+     and only print if this save actually added a report. */
+  var n0=(DB.reports||[]).length, w=window.open('','_blank');
+  saveEOD();
+  setTimeout(function(){
+    var added=(DB.reports||[]).length>n0, last=DB.reports[DB.reports.length-1];
+    if(added&&last) printEOD(last.id,w); else if(w) w.close();
+  },200);
+}
 
 /* v2.10: EOD reports auto-surface still-open punch items for the job they
    were saved on (see the setTimeout in saveEOD above). This is a mailto:
@@ -4512,10 +4521,11 @@ function emailOpenPunchItems(jobId, opts){
   sendEmail(_notifyEmail, subject, body);
 }
 
-function printEOD(id) {
-  var r=(DB.reports||[]).find(function(x){return x.id===id;}); if(!r) return;
+function printEOD(id, pre) {
+  var r=(DB.reports||[]).find(function(x){return x.id===id;}); if(!r){ if(pre) pre.close(); return; }
   var job=DB.jobs.find(function(j){return j.id===r.jobId;});
-  var w=window.open('','_blank');
+  var w=pre||window.open('','_blank');
+  if(!w){ toast('Allow pop-ups for this site, then tap Print again'); return; } /* v6.9.32: no crash when a pop-up is blocked */
   w.document.write('<!DOCTYPE html><html><head><title>'+esc(r.dprNumber||'EOD Report')+'</title>'
     +'<style>body{font-family:-apple-system,sans-serif;max-width:800px;margin:40px auto;color:#111;line-height:1.6}'
     +'h1{font-size:26px;font-weight:900;color:#111;margin:0}h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#888;margin:24px 0 8px;border-bottom:1px solid #eee;padding-bottom:4px}'
@@ -4565,7 +4575,7 @@ function renderDesktopFinance() {
   var subs=(DB.contractors||[]).reduce(function(s,c){return s+(+c.value||0);},0);
   var balance=contract-expenses-subs-DB.jobs.reduce(function(s,j){return s+(window.bpPermTimeCost?window.bpPermTimeCost(j.id):0);},0);   /* v6.9.27 */
   document.getElementById('fin-contract').textContent=fmt$(contract);
-  document.getElementById('fin-balance').textContent=fmt$(balance);
+  document.getElementById('fin-balance').textContent=fmt$(balance); document.getElementById('fin-balance').style.color=balance<0?'#EF5350':'#30D158';
   document.getElementById('fin-expenses').textContent=fmt$(expenses);
   document.getElementById('fin-subs').textContent=fmt$(subs);
   document.getElementById('finance-sub').textContent='Margin: '+(contract?Math.round(balance/contract*100):0)+'%';
@@ -4580,7 +4590,7 @@ function renderDesktopFinance() {
       return '<div class="card" style="margin-bottom:8px">'
         +'<div style="display:flex;justify-content:space-between;align-items:center">'
         +'<div><div style="font-size:13px;font-weight:700">'+esc(inv.desc)+'</div>'+addedLine(inv.created)+'<div style="font-size:11px;color:var(--muted)">'+esc(inv.date||'')+'</div></div>'
-        +'<div style="text-align:right"><div style="font-size:16px;font-weight:900;color:var(--accent)">'+fmt$(inv.amount)+'</div>'
+        +'<div style="text-align:right"><div style="font-size:16px;font-weight:900;color:'+(inv.status==='Paid'?'#30D158':'#FF9500')+'">'+fmt$(inv.amount)+'</div>'
         +'<span class="badge '+(inv.status==='Paid'?'badge-green':inv.status==='Sent'?'badge-amber':'badge-muted')+'">'+esc(inv.status)+'</span>'
         +'<div style="margin-top:6px;display:flex;gap:4px;justify-content:flex-end">'
         +'<button onclick="editInvoice(\''+inv.id+'\')" style="background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px;font-weight:700;padding:3px 7px;cursor:pointer">✏️ Edit / Move</button>'
@@ -4628,8 +4638,8 @@ function renderDesktopFinance() {
         +(con.scope?'<div style="font-size:12px;color:var(--muted);line-height:1.5">'+esc(con.scope.slice(0,100))+(con.scope.length>100?'...':'')+'</div>':'')
         +'<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">'
         +'<div style="display:flex;gap:16px">'
-        +'<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Paid</div><div style="font-size:14px;font-weight:800;color:#0A84FF">'+fmt$(paid)+'</div></div>'
-        +'<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Balance</div><div style="font-size:14px;font-weight:800;color:'+(bal>0?'#FF9500':'#8E8E93')+'">'+fmt$(bal)+'</div></div>'
+        +'<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Paid</div><div style="font-size:14px;font-weight:800;color:#30D158">'+fmt$(paid)+'</div></div>'
+        +'<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">You owe</div><div style="font-size:14px;font-weight:800;color:'+(bal>0?'#FF453A':'#8E8E93')+'">'+fmt$(bal)+'</div></div>'
         +'</div>'
         +'<button onclick="openLogPayment(\''+con.id+'\')" style="background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.35);border-radius:8px;color:#0A84FF;font-size:11px;font-weight:700;padding:6px 10px;cursor:pointer">+ Log Payment</button>'
         +'</div>'
@@ -9312,10 +9322,10 @@ function renderDesktopJobDetail(jobId) {
   html += '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:16px">'
     + jdKpi('Contract', fmt$(contractVal), '#0A84FF')
     + jdKpi('Invoiced', fmt$(invoiced), '#66BB6A')
-    + jdKpi('Balance', fmt$(balance), balance>=0?'#0A84FF':'#EF5350')
+    + jdKpi(balance>=0?'Money left':'Over Budget', fmt$(balance), balance>=0?'#30D158':'#EF5350')
     + jdKpi('Expenses', fmt$(expenses), '#EF5350')
-    + jdKpi('Sub Costs', fmt$(subCosts), '#FFAA33')
-    + (timeCost ? jdKpi('Time Logged', fmt$(timeCost), '#AF52DE') : '')
+    + jdKpi('Sub Costs', fmt$(subCosts), '#EF5350')
+    + (timeCost ? jdKpi('Time Logged', fmt$(timeCost), '#EF5350') : '')
     + '</div>';
 
   // ── Progress ──
@@ -9384,7 +9394,7 @@ function renderDesktopJobDetail(jobId) {
     + (invs.length ? invs.slice().reverse().map(function(inv){
         return '<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center">'
           + '<div><div style="font-size:13px;font-weight:700">'+esc(inv.desc)+'</div><div style="font-size:11px;color:var(--muted)">'+esc(inv.date||'')+'</div></div>'
-          + '<div style="text-align:right"><div style="font-size:16px;font-weight:900;color:var(--accent)">'+fmt$(inv.amount)+'</div><span class="badge '+(inv.status==='Paid'?'badge-green':inv.status==='Sent'?'badge-amber':'badge-muted')+'">'+esc(inv.status)+'</span>'
+          + '<div style="text-align:right"><div style="font-size:16px;font-weight:900;color:'+(inv.status==='Paid'?'#30D158':'#FF9500')+'">'+fmt$(inv.amount)+'</div><span class="badge '+(inv.status==='Paid'?'badge-green':inv.status==='Sent'?'badge-amber':'badge-muted')+'">'+esc(inv.status)+'</span>'
           + '<div style="margin-top:6px;display:flex;gap:4px;justify-content:flex-end"><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="editInvoice(\''+inv.id+'\')">✏️</button><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="emailInvoice(\''+inv.id+'\')">📧</button><button class="btn btn-danger" style="font-size:11px;padding:4px 8px" onclick="deleteInvoice(\''+inv.id+'\')">🗑</button></div>'
           + '</div></div></div>';
       }).join('') : '<div class="card" style="text-align:center;color:var(--muted);padding:20px">No invoices yet</div>')
@@ -11784,7 +11794,7 @@ function moneyTileData(kind) {
         title: j.name,
         sub: (j.status||'') + (j.address ? ' · ' + j.address : ''),
         amount: kind === 'contract' ? cv : (cv - sp),
-        color: kind === 'contract' ? '#0A84FF' : ((cv-sp) < 0 ? 'var(--red,#EF5350)' : '#0A84FF'),
+        color: kind === 'contract' ? '#0A84FF' : ((cv-sp) < 0 ? 'var(--red,#EF5350)' : '#30D158'),
         meta: kind === 'contract'
           ? fmt$(sp) + ' committed · ' + fmt$(cv-sp) + ' left'
           : fmt$(cv) + ' contract · ' + fmt$(sp) + ' committed',
@@ -11793,7 +11803,7 @@ function moneyTileData(kind) {
       };
     });
     return {
-      title: kind === 'contract' ? 'Contract Value by Job' : 'Balance by Job',
+      title: kind === 'contract' ? 'Contract Value by Job' : 'Money left by Job',
       note: kind === 'contract'
         ? 'What you are contracted to collect, job by job.'
         : 'Contract value minus committed cost. Red means the job is past its contract.',
@@ -17797,7 +17807,8 @@ console.log('[BP] v2.92–2.94 Voice everywhere ready (live voice ' + (liveOK() 
     var q = el.parentElement, i = 0;                                         // let flex parents shrink past their content
     while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) q.style.minWidth = '0'; q = q.parentElement; }
     var fs = +el.dataset.bpFs0; el.style.fontSize = fs + 'px';
-    while (el.scrollWidth > el.clientWidth + 1 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 8) { fs -= 0.5; el.style.fontSize = fs + 'px'; }   /* v6.9.32: names may go to 8px so the whole name shows on one line */
+    if (el.scrollWidth > el.clientWidth + 1 && !el.title) el.title = (el.textContent || '').replace(/\s+/g, ' ').trim();   /* a name that still ends in … shows in full on long-press / hover */
   }
   var seen = [];
   function sweep(root){
@@ -24648,6 +24659,30 @@ console.log('[BP] v3.62 notes ready');
     if (getComputedStyle(e).display === 'inline') e.style.display = 'inline-block';
     var q = e.parentElement, i = 0; while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) { q.style.minWidth = '0'; } q = q.parentElement; }
   }
+  /* v6.9.32: Stan's rule — names (jobs, clients, spaces, subs, files) stay on one line */
+  function nameLike(t){
+    t = String(t || '').trim(); if (t.length < 4) return false;
+    if (/\.(pdf|jpe?g|png|heic|gif|docx?|xlsx?|csv|txt|pages|numbers)$/i.test(t)) return true;
+    var D = window.DB || {}, hit = false;
+    function chk(v){ v = String(v || '').trim(); if (!hit && v.length >= 4 && t.indexOf(v) >= 0 && t.length <= v.length + 40) hit = true; }
+    try {
+      (D.jobs || []).forEach(function(j){ chk(j.name); chk(j.client); chk(j.address); });
+      (D.rooms || []).forEach(function(r){ chk(r.name); });
+      (D.contractors || []).forEach(function(c){ chk(c.name); chk(c.company); });
+      (D.documents || []).forEach(function(d){ chk(d.name); });
+    } catch(err){}
+    return hit;
+  }
+  function oneLine(e, txt){
+    if (e.getAttribute('data-bp-wrap')) e.removeAttribute('data-bp-wrap');
+    e.style.whiteSpace = 'nowrap'; e.style.overflow = 'hidden'; e.style.textOverflow = 'ellipsis'; e.style.overflowWrap = 'normal';
+    e.style.maxWidth = '100%'; e.style.minWidth = '0';
+    if (getComputedStyle(e).display === 'inline') e.style.display = 'inline-block';
+    var q = e.parentElement, i = 0; while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) { q.style.minWidth = '0'; } q = q.parentElement; }
+    var f0 = parseFloat(getComputedStyle(e).fontSize) || 14, fs = f0;   /* v6.9.32: shrink a long name to fit on one line before it ever cuts */
+    while (e.scrollWidth > e.clientWidth + 1 && fs > 8) { fs -= 0.5; e.style.fontSize = fs + 'px'; }
+    if (!e.title) e.title = String(txt).trim();
+  }
   function fitRow(row, box){
     /* a line of several bits (4 OPEN 36 DONE) that runs past its card: let it wrap onto a second line.
        v6.5.2: never CSS zoom — on iPhone a zoomed row inside the zoomed page sends taps to the wrong place. */
@@ -24685,6 +24720,7 @@ console.log('[BP] v3.62 notes ready');
         var floor = Math.max(11, Math.round(base * 0.72));
         if (shrinkTo(e, floor)) continue;
         if (inButton && e.closest('.bp-seg, .tb-btn')) { shrinkTo(e, 10); continue; }
+        if (nameLike(txt)) { oneLine(e, txt); continue; }   /* v6.9.32: a name never wraps — it ends in … (full name on long-press / hover) */
         wrap(e);
       }
     } catch(err){ console.warn('[BP] v6.5.0 fit', err); }
@@ -27960,6 +27996,9 @@ html,body{background:var(--bg) !important}
     if (kind === 'punch') { var it = item(id); return ask((it && it.text) || '', function(){ quietConfirm(function(){ (window.deleteChecklistItem || window.deletePunchItem)(id); }); refresh(); }); }
     if (kind === 'doc') { var d = find('documents', id); return ask((d && d.name) || '', function(){ quietConfirm(function(){ deleteDocument(id); }); refresh(); }); }
     if (kind === 'shop') { var s = find('shopping', id); return ask((s && (s.name || s.text)) || '', function(){ quietConfirm(function(){ window.bpShopDelete(id); }); }); }
+    /* v6.9.32: expenses, invoices and change orders deleted from the menu too (each asks first itself) */
+    var FN = { expenses: 'deleteExpense', invoices: 'deleteInvoice', changeOrders: 'deleteChangeOrder', estimates: 'deleteEstimateDesktop' };
+    if (FN[kind] && typeof window[FN[kind]] === 'function') { window[FN[kind]](id); refresh(); }
   };
   window.bpDoAct = function(act, kind, id){
     if (act === 'save') return window.bpSaveThing(kind, id);
@@ -28160,7 +28199,8 @@ html,body{background:var(--bg) !important}
       out.push((el.getAttribute('onclick') || '') + ' ' + (el.getAttribute('onchange') || ''));
       return out;
     }
-    function hit(t){
+    function hit(t, raw){
+      if (!raw && t && t.closest && t.closest('[data-bp-opts]')) return null;   /* v6.9.32: rows with Edit/Delete use the v6932 menu */
       if (!t || !t.closest || t.closest('#bp6919-menu, .bp6919-ov, input[type=text], textarea, select')) return null;
       /* a photo */
       var ph = t.closest('[onclick*="viewPhoto(\'"]');
@@ -28312,7 +28352,7 @@ html,body{background:var(--bg) !important}
   }
   window.bspVerbalContract = function(jobId){
     var j = job(jobId); if (!j) return;
-    var v = j.verbalContract || { date: today(), amount: +j.contractValue || '', with: j.client || '', how: 'person', scope: '' };
+    var v = j.verbalContract || { date: today(), amount: +j.contract || +j.contractValue || '', with: j.client || '', how: 'person', scope: '' };
     var o = sheet('<h3>Verbal agreement</h3><div class="bp20-sub">' + E(j.name || '') + (j.address ? ' · ' + E(j.address) : '') + '</div>'
       + '<div class="bp20-l">Agreed on</div><input class="bp20-in" type="date" data-f="date" value="' + E(v.date || today()) + '"/>'
       + '<div class="bp20-l">Amount</div><input class="bp20-in" type="text" inputmode="decimal" data-f="amount" placeholder="$0.00" value="' + (v.amount !== '' && v.amount != null ? (+v.amount).toFixed(2) : '') + '"/>'
@@ -29347,7 +29387,8 @@ html,body{background:var(--bg) !important}
         + '<button type="button" onclick="bpOnSiteShowAll()" style="margin-left:auto;flex-shrink:0;background:transparent;border:1px solid rgba(10,132,255,.5);border-radius:8px;color:#0A84FF;font-size:12.5px;font-weight:800;font-family:inherit;padding:6px 10px;cursor:pointer">Show all jobs</button>';
     }
     window.bpOnSiteShowAll = function(){ try { bpSetActiveJob('', true); } catch(e){} try { refreshCurrentView(); } catch(e){} };
-    var VIEWS = { dashboard: 'renderDashboard', finance: 'renderDesktopFinance', calendar: 'renderDesktopCalendar', time: 'renderDesktopTimeView', eod: 'renderDesktopEOD' };
+    var VIEWS = { dashboard: 'renderDashboard', finance: 'renderDesktopFinance', calendar: 'renderDesktopCalendar', time: 'renderDesktopTimeView', eod: 'renderDesktopEOD',
+      photos: 'renderDesktopPhotos', punchlist: 'renderDesktopPunchlist', documents: 'renderDesktopDocuments', rooms: 'renderDesktopRooms', estimates: 'renderDesktopEstimates' };   /* v6.9.32: Photos, Punch, Documents, Spaces and Estimates follow On Site too */
     function wrapAll(){
       Object.keys(VIEWS).forEach(function(v){
         var n = VIEWS[v], f = window[n];
@@ -29355,6 +29396,7 @@ html,body{background:var(--bg) !important}
         window[n] = scoped(f, v);
       });
       try { renderDashboard = window.renderDashboard; renderDesktopFinance = window.renderDesktopFinance; renderDesktopCalendar = window.renderDesktopCalendar; renderDesktopTimeView = window.renderDesktopTimeView; renderDesktopEOD = window.renderDesktopEOD; } catch(e){}
+      try { renderDesktopPhotos = window.renderDesktopPhotos; renderDesktopPunchlist = window.renderDesktopPunchlist; renderDesktopDocuments = window.renderDesktopDocuments; renderDesktopRooms = window.renderDesktopRooms; renderDesktopEstimates = window.renderDesktopEstimates; } catch(e){}
     }
     wrapAll(); setTimeout(wrapAll, 1500);
     /* picking a job in the On Site picker redraws the screen you're on */
@@ -29538,5 +29580,105 @@ html,body{background:var(--bg) !important}
   window.bpFitPage = fit;
   fit(); setTimeout(fit, 500); setTimeout(fit, 2000);
   console.log('[BP Mac] v6.9.31 — page locked to the iPad screen; only the panes scroll');
+})();
+</script>
+<script id="v6932-rowopts">
+/* v6.9.32 — Command Center rows: no trash or edit icons. Right-click a row (Mac), press and hold it,
+   or slide it left (iPad) for its options: Edit · Save · Move · Delete, in Stan's pill colors.
+   The row's own Edit and Delete buttons stay in the page, hidden, and the pills press them — so each
+   screen keeps its own "Delete this?" check and edit sheet. */
+(function(){
+  'use strict';
+  if (window.__bp6932ro || !document.getElementById('modal-new-room')) return; window.__bp6932ro = 1;
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  var EDIT_SVG = '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>';
+  var css = document.createElement('style'); css.id = 'bp-v6932-ro-css';
+  css.textContent = '.bp-pill-edit .bp-pill-b{background:#0A84FF}'
+    + '[data-bp-opts]{-webkit-touch-callout:none;transition:transform .16s ease}'
+    + 'button[data-bp-opt]{display:none!important}';
+  document.head.appendChild(css);
+
+  /* a trash or pencil button: the emoji, or the line icon the app swaps it for, with no words or just Delete / Edit */
+  function words(b){ return (b.textContent || '').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim(); }
+  function isDel(b){ return (/🗑/.test(b.textContent || '') || !!b.querySelector('[aria-label="trash"]')) && /^(Delete)?$/.test(words(b)); }
+  function isEdit(b){ return (/[✏✎]/.test(b.textContent || '') || !!b.querySelector('[aria-label="pencil"]')) && /^(Edit)?$/.test(words(b)); }
+  function mark(){
+    [].forEach.call(document.querySelectorAll('table.tbl tbody tr'), function(tr){
+      var del = null, ed = null;
+      [].forEach.call(tr.querySelectorAll('button'), function(b){
+        if (b.closest('tr') !== tr) return;
+        if (!del && isDel(b)) del = b; else if (!ed && isEdit(b)) ed = b;
+      });
+      if (!del && !ed) return;
+      tr.setAttribute('data-bp-opts', '1');
+      if (del) del.setAttribute('data-bp-opt', 'del');
+      if (ed) ed.setAttribute('data-bp-opt', 'edit');
+    });
+  }
+  var q = 0;
+  function soon(){ if (q) return; q = requestAnimationFrame(function(){ q = 0; try { mark(); } catch(e){} }); }
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+  mark();
+  window.bp6932Mark = mark;
+
+  function shut(){ var m = document.getElementById('bp6919-menu'); if (m) m.remove(); [].forEach.call(document.querySelectorAll('[data-bp-opts][style*="translateX"]'), function(r){ r.style.transform = ''; }); }
+  function rowName(tr){
+    var c = [].filter.call(tr.cells || [], function(td){ return /[A-Za-z0-9]/.test(td.innerText || ''); })[0];
+    return c ? (c.innerText || '').split('\n')[0].trim() : '';
+  }
+  function open(tr, x, y){
+    shut();
+    var ed = tr.querySelector('button[data-bp-opt="edit"]'), del = tr.querySelector('button[data-bp-opt="del"]');
+    var h = typeof window.bp6919Hit === 'function' ? window.bp6919Hit(tr, true) : null;
+    var acts = (h && h.acts || []).filter(function(a){ return a !== 'del'; });
+    var html = (ed ? '<button type="button" class="bp-pill bp-pill-edit" data-act="edit" aria-label="Edit"><span class="bp-pill-b"><svg viewBox="0 0 24 24" aria-hidden="true">' + EDIT_SVG + '</svg></span><span class="bp-pill-l">Edit</span></button>' : '')
+      + (acts.length && window.bpPillsHtml ? window.bpPillsHtml(acts) : '')
+      + (del && window.bpPillsHtml ? window.bpPillsHtml(['del']) : '');
+    var m = document.createElement('div'); m.id = 'bp6919-menu';
+    m.innerHTML = '<div class="bp6919-mt">' + E(rowName(tr)) + '</div><div class="bp-pills">' + html + '</div>';
+    document.body.appendChild(m);
+    var w = m.offsetWidth, hh = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px';
+    m.style.top = Math.max(8, Math.min(innerHeight - hh - 8, y + 10)) + 'px';
+    m.addEventListener('click', function(e){
+      var p = e.target.closest('.bp-pill'); if (!p) return;
+      e.stopPropagation(); e.preventDefault();
+      var a = p.getAttribute('data-act'); shut();
+      if (a === 'edit' && ed) ed.click();
+      else if (a === 'del' && del) del.click();
+      else if (h) window.bpDoAct(a, h.kind, h.id);
+    });
+  }
+  window.bp6932Open = open;
+  function rowOf(t){
+    if (!t || !t.closest || t.closest('#bp6919-menu, input, textarea, select, a')) return null;
+    return t.closest('tr[data-bp-opts]');
+  }
+  document.addEventListener('contextmenu', function(e){ var tr = rowOf(e.target); if (!tr) return; e.preventDefault(); e.stopImmediatePropagation(); open(tr, e.clientX, e.clientY); }, true);
+  /* iPad: slide the row left, or press and hold it */
+  var st = null, fired = 0;
+  document.addEventListener('touchstart', function(e){
+    if (e.touches.length !== 1) { st = null; return; }
+    var tr = rowOf(e.target); if (!tr) { st = null; return; }
+    var t = e.touches[0];
+    st = { tr: tr, x: t.clientX, y: t.clientY, mode: null, timer: setTimeout(function(){ if (st && !st.mode) { fired = Date.now(); open(tr, st.x, st.y); st = null; } }, 550) };
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if (!st) return; var t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
+    if (!st.mode) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; clearTimeout(st.timer); st.mode = (dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.4) ? 'h' : 'v'; }
+    if (st.mode === 'h') { if (e.cancelable) e.preventDefault(); st.dx = dx; st.tr.style.transform = 'translateX(' + Math.max(-60, dx) + 'px)'; }
+  }, { passive: false });
+  document.addEventListener('touchend', function(){
+    if (!st) return; var s = st; st = null; clearTimeout(s.timer);
+    if (s.mode !== 'h') return;
+    if ((s.dx || 0) > -40) { s.tr.style.transform = ''; return; }
+    var r = s.tr.getBoundingClientRect(); fired = Date.now();
+    open(s.tr, Math.max(r.left + 80, r.right - 140), r.top + r.height / 2);
+  }, { passive: true });
+  document.addEventListener('click', function(e){
+    if (Date.now() - fired < 500 && !(e.target.closest && e.target.closest('#bp6919-menu'))) { e.stopPropagation(); e.preventDefault(); return; }
+    if (!(e.target.closest && e.target.closest('#bp6919-menu'))) shut();
+  }, true);
+  console.log('[BP Mac] v6.9.32 — rows: right-click, hold or slide for Edit · Delete; no row icons');
 })();
 </script>
