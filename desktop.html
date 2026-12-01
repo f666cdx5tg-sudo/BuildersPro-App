@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.32';
+var APP_VERSION = '6.9.33';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -29680,5 +29680,137 @@ html,body{background:var(--bg) !important}
     if (!(e.target.closest && e.target.closest('#bp6919-menu'))) shut();
   }, true);
   console.log('[BP Mac] v6.9.32 — rows: right-click, hold or slide for Edit · Delete; no row icons');
+})();
+</script>
+<script id="v6933">
+/* ══ v6.9.33 — SYNC PAGE TELLS THE TRUTH ═══════════════════════════════════════
+   Stan (Dec 1, 2026): "iCloud sync button does not work on iPad nor my iPhone."
+   Why: since v6.7.0 sync is one shared iCloud Drive file that only the BuildersPro app
+   (installed from Xcode) can reach. But the Sync page still drew the retired Apple sign-in
+   card: a "Turn on iCloud Sync" button that did nothing you could see, and a "Sync check"
+   that always said "Not signed in to iCloud" — on every device, even the newest app.
+   The real reason sync was off sat hidden in the top-bar chip's tooltip.
+   Now the card says which of three cases this device is in:
+     · newest app  → On / last sync / the real error, and a Sync now that shows its result;
+     · older app   → "too old to sync" + the Xcode steps to update it;
+     · web version → "can't sync" + open the BuildersPro app instead.
+   Tapping the red "Not synced" chip opens this page instead of doing nothing. */
+(function(){
+  'use strict';
+  if (window.__bp6933) return; window.__bp6933 = 1;
+  var IS_DESK = !!document.getElementById('modal-new-room');
+  function caps(){ try { return (window.BPShell && BPShell.caps) || {}; } catch(e){ return {}; } }
+  function kind(){ return caps().drive ? 'new' : (window.BPShell ? 'old' : 'web'); }
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function ck(){ try { return (window.__bpCk && window.__bpCk()) || {}; } catch(e){ return {}; } }
+  function when(iso){ try { var d = new Date(iso); if (isNaN(d)) return ''; var today = d.toDateString() === new Date().toDateString(); return (today ? 'today ' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch(e){ return ''; } }
+  var device = IS_DESK ? (/iPad|Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1 ? 'iPad' : 'Mac') : (/iPad/.test(navigator.userAgent) ? 'iPad' : 'iPhone');
+
+  var I = {
+    cloud: '<path d="M18 10h-1.3A7 7 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
+    ok:    '<polyline points="20 6 9 17 4 12"/>',
+    warn:  '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    sync:  '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>'
+  };
+  function ic(n, sz, col){ return '<svg viewBox="0 0 24 24" style="width:' + (sz || 18) + 'px;height:' + (sz || 18) + 'px;flex-shrink:0;fill:none;stroke:' + (col || 'currentColor') + ';stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + I[n] + '</svg>'; }
+  var BTN = 'width:100%;padding:14px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;border:none;background:#0A84FF;color:#fff';
+  var MUTED = 'font-size:13px;color:var(--muted);line-height:1.55';
+
+  var UI = { busy: false, note: '', noteColor: '' };
+
+  function statusHTML(){
+    var c = ck();
+    if (UI.busy || c.busy) return '<div style="color:#0A84FF;font-weight:800;display:flex;gap:8px;align-items:center">' + ic('sync', 16) + 'Syncing with iCloud…</div>';
+    if (c.err) return '<div style="color:#FF453A;font-weight:800;display:flex;gap:8px;align-items:flex-start;line-height:1.45">' + ic('warn', 16) + '<span>Not synced: ' + E(c.err) + '</span></div>';
+    return '<div style="color:#30D158;font-weight:800;display:flex;gap:8px;align-items:center">' + ic('ok', 16) + '<span>On' + (c.last ? ' · last sync ' + E(when(c.last)) : '') + '</span></div>';
+  }
+  function body(){
+    var k = kind(), v = (window.BPShell && BPShell.version) || '';
+    var h = '<div style="font-size:15px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center">' + ic('cloud', 18) + 'iCloud Sync</div>';
+    if (k === 'new') {
+      h += '<div id="bp933-status" style="font-size:14px;margin-bottom:6px">' + statusHTML() + '</div>'
+        +  '<div style="' + MUTED + '">Uses the Apple ID already on this ' + device + ' — no sign-in. Syncs by itself a few seconds after each change and when the app opens.</div>'
+        +  '<button type="button" id="bp933-now" style="' + BTN + '">' + ic('sync', 17, '#fff') + 'Sync now</button>'
+        +  '<div id="bp933-note" style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
+    } else if (k === 'old') {
+      h += '<div style="color:#FF453A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:flex-start;line-height:1.45;margin-bottom:6px">' + ic('warn', 16) + '<span>This copy of the app is too old to sync' + (v ? ' (app v' + E(v) + ')' : '') + '.</span></div>'
+        +  '<div style="' + MUTED + '">Sync now runs through iCloud Drive, which only the newest BuildersPro app can reach. Update this ' + device + ' once:</div>'
+        +  '<ol style="' + MUTED + ';margin:8px 0 0 18px;padding:0">'
+        +  (device === 'Mac' ? '' : '<li>Plug this ' + device + ' into your Mac.</li>')
+        +  '<li>In Xcode, pick ' + (device === 'Mac' ? '<b>My Mac</b>' : 'this ' + device) + ' at the top.</li>'
+        +  '<li>Press <b>Run</b>. When the app opens, it syncs on its own.</li></ol>';
+    } else {
+      h += '<div style="color:#FF453A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:flex-start;line-height:1.45;margin-bottom:6px">' + ic('warn', 16) + '<span>This is the web version — it can’t sync.</span></div>'
+        +  '<div style="' + MUTED + '">Apple only lets the BuildersPro app (the one installed from Xcode) reach your iCloud. Close this and open the <b>BuildersPro app</b> on this ' + device + ' instead. If you have a Home Screen shortcut for the website, delete it so you don’t open the wrong one.</div>';
+    }
+    return '<div id="bp933" data-kind="' + k + '">' + h + '</div>';
+  }
+  function wire(){
+    var b = document.getElementById('bp933-now');
+    if (b && !b.__w) { b.__w = 1; b.onclick = syncNow; }
+  }
+  function render(){
+    var card = document.getElementById('bp-cksync-card');
+    if (!card) return;
+    var mine = document.getElementById('bp933');
+    if (!mine || mine.parentNode !== card || mine.getAttribute('data-kind') !== kind()) { card.innerHTML = body(); }
+    else {
+      var st = document.getElementById('bp933-status'); if (st) { var s = statusHTML(); if (st.__s !== s) { st.__s = s; st.innerHTML = s; } }
+      var n = document.getElementById('bp933-note'); if (n) { n.textContent = UI.note; n.style.color = UI.noteColor || 'var(--muted)'; }
+    }
+    wire();
+  }
+
+  async function syncNow(){
+    if (UI.busy) return;
+    if (kind() !== 'new' || typeof window.bpDriveSync !== 'function') { render(); return; }
+    UI.busy = true; UI.note = ''; render();
+    var timer, timedOut = false;
+    var guard = new Promise(function(res){ timer = setTimeout(function(){ timedOut = true; res('timeout'); }, 60000); });
+    var r;
+    try { r = await Promise.race([window.bpDriveSync(), guard]); } catch(e){ r = null; }
+    clearTimeout(timer);
+    UI.busy = false;
+    var c = ck();
+    if (timedOut) { UI.note = 'iCloud hasn’t answered in a minute. Check this ' + device + '’s internet and that iCloud Drive is on (Settings › your name › iCloud › iCloud Drive), then tap Sync now again.'; UI.noteColor = '#FF9F0A'; }
+    else if (!r || c.err) { UI.note = 'Didn’t sync: ' + (c.err || 'no answer from iCloud') + '.'; UI.noteColor = '#FF453A'; }
+    else { UI.note = 'Synced ' + when(new Date().toISOString()) + '.' + (r.photosLeft ? ' ' + r.photosLeft + ' photo' + (r.photosLeft === 1 ? ' is' : 's are') + ' still coming down — they finish on their own.' : ''); UI.noteColor = '#30D158'; }
+    render();
+    try { if (window.bpSaveChipPaint) bpSaveChipPaint(); } catch(e){}
+    return r;
+  }
+
+  /* The retired Apple sign-in pieces: the "Sync check" (it always said "Not signed in") and its button are gone.
+     Anything that still calls them gets the real sync instead. */
+  var css = document.createElement('style');
+  css.textContent = '#bp-scheck{display:none !important}';
+  document.head.appendChild(css);
+  window.bpSyncCheck = function(){ return kind() === 'new' ? syncNow() : Promise.resolve(render()); };
+  window.bpICloudTurnOn = function(){ var p = kind() === 'new' ? syncNow() : Promise.resolve(render()); return p; };
+  if (kind() === 'new') window.bpICloudSyncNow = syncNow;
+
+  /* The red top-bar chip: on a copy that can't sync, tapping it opens this page so the reason is on screen. */
+  function openSyncPage(){
+    try { if (IS_DESK && typeof window.showView === 'function') return window.showView('sync'); } catch(e){}
+    try { if (typeof window.openSync === 'function') return window.openSync(); } catch(e){}
+  }
+  document.addEventListener('click', function(e){
+    var chip = e.target && e.target.closest && e.target.closest('#bp-save-chip');
+    if (!chip) return;
+    if (kind() !== 'new' || ck().err) {
+      e.stopPropagation(); e.preventDefault();
+      openSyncPage();
+      if (kind() === 'new') syncNow();
+      setTimeout(render, 300);
+    }
+  }, true);
+
+  /* keep the card current */
+  var od = window.bpDrivePaint;
+  window.bpDrivePaint = function(){ try { if (od) od.apply(this, arguments); } catch(e){} render(); };
+  new MutationObserver(function(){ var card = document.getElementById('bp-cksync-card'); if (card && !document.getElementById('bp933')) render(); }).observe(document.body, { childList: true, subtree: true });
+  setInterval(function(){ if (!document.hidden && document.getElementById('bp-cksync-card')) render(); }, 2000);
+  setTimeout(render, 0);
+  console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.33 — Sync page says what is really going on (' + kind() + ')');
 })();
 </script>
