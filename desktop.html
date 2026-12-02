@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.40';
+var APP_VERSION = '6.9.41';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -26157,6 +26157,22 @@ html,body{background:var(--bg) !important}
     return out;
   }
   window.bpOneFirstJoin = firstJoin;
+  /* v6.9.41: a device whose copy shares no history with the file (a fresh or long-unused install) may only ADD
+     items the file has never had. It never changes or removes anything already in the file. Before this, such a
+     device's old values won (Dec 2 2026: a fresh Mac build laid an old copy over Peach St). */
+  function addOnly(mine, theirs){
+    var out = clone(theirs) || {}, tb = out.tombstones || {}, merged = out.jobMerges || {};
+    Object.keys(mine).forEach(function(c){
+      var m = mine[c];
+      if (!isRecs(m) || !m.length) return;
+      if (out[c] !== undefined && !isRecs(out[c])) return;
+      var have = byId(out[c] || []), add = m.filter(function(r){ return !have[r.id] && !tb[c + ':' + r.id] && !(c === 'jobs' && merged[r.id]) && !(r.jobId && (tb['jobs:' + r.jobId] || merged[r.jobId])); });
+      if (add.length) out[c] = (out[c] || []).concat(clone(add));
+    });
+    if (typeof mine.nextId === 'number' && typeof out.nextId === 'number') out.nextId = Math.max(mine.nextId, out.nextId);
+    return out;
+  }
+  window.bpOneAddOnly = addOnly;
 
   function rerender(){ ['renderAll','renderHome','bpRefreshCurrentScreen','refreshCurrentView','renderJobs','renderDesktopJobs','renderDashboard'].forEach(function(f){ try { if (typeof window[f] === 'function') window[f](); } catch(e){} }); }
   function persistQuiet(){
@@ -26271,7 +26287,7 @@ html,body{background:var(--bg) !important}
       var lost = base && hist.indexOf(base.rev) < 0 && base.dev === DEV;   /* my last save was overwritten before others saw it */
       var anc = base && hist.indexOf(base.rev) >= 0 ? base.db : (prev && prev.rev && hist.indexOf(prev.rev) >= 0 ? prev.db : null);
       if (!dirtyAt && !lost && base && hist.indexOf(base.rev) >= 0) result = remote.db;  /* FIX C: file grew from my copy: take it */
-      else result = anc ? merge3(anc, mine, remote.db) : merge3({}, firstJoin(mine, remote.db), remote.db);   /* first time on this device: what it has is kept too, minus what was deleted */
+      else result = anc ? merge3(anc, mine, remote.db) : addOnly(firstJoin(mine, remote.db), remote.db);   /* v6.9.41: no shared history — the file wins; only items the file has never had are added */
       write = S(result) !== S(remote.db);
     }
     /* v6.9.3: a sync round may never wipe out jobs wholesale — losing 2+ jobs and more than half of them in one
