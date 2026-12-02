@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.38';
+var APP_VERSION = '6.9.39';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30356,7 +30356,7 @@ html,body{background:var(--bg) !important}
   }
   function cardHTML(){
     var M = 'font-size:13px;color:var(--muted);line-height:1.55';
-    var h = '<div style="font-size:15px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center">' + ic('db', 18) + 'Supabase saving</div>';
+    var h = '<div style="font-size:15px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center">' + ic('db', 18) + 'Supabase saving · login</div>';
     var s = sess();
     if (!isOn()) {
       h += '<div style="' + M + '">Built in and switched off. Your data still saves the way it does today. It turns on when we move your data over.</div>';
@@ -30375,6 +30375,7 @@ html,body{background:var(--bg) !important}
   function paint(){
     var anchor = document.getElementById('bp-cksync-card');
     var card = document.getElementById('bp937');
+    if (anchor && card && card.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', card);   /* v6.9.39: stay right under iCloud Sync */
     if (anchor && !card) { card = document.createElement('div'); card.id = 'bp937'; card.className = anchor.className; card.style.cssText = anchor.style.cssText; card.style.marginTop = '12px'; anchor.insertAdjacentElement('afterend', card); }
     if (card) {
       var h = cardHTML(); if (card.__h !== h) { card.__h = h; card.innerHTML = h; }
@@ -30391,7 +30392,7 @@ html,body{background:var(--bg) !important}
       chip.innerHTML = ic('off', 14) + ST.waiting + ' waiting';
     } else if (chip) chip.remove();
   }
-  new MutationObserver(function(){ if (document.getElementById('bp-cksync-card') && !document.getElementById('bp937')) paint(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(function(){ var a = document.getElementById('bp-cksync-card'), c = document.getElementById('bp937'); if (a && (!c || c.previousElementSibling !== a)) paint(); }).observe(document.body, { childList: true, subtree: true });
   setTimeout(paint, 0);
 
   /* for the one-time move, tests and Claude's checks */
