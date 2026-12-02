@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.34';
+var APP_VERSION = '6.9.35';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -36925,5 +36925,97 @@ html,body{background:var(--bg) !important}
   }
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-imp-veil')) close(); });
   console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.34 — Import receipts');
+})();
+</script>
+
+<script id="v6935">
+/* ══ v6.9.35 — CHANGE ORDERS SHOWS YOUR CHANGE ORDERS ════════════════════════
+   Stan (Dec 2, 2026): "When I tap change orders it should show change orders."
+   Two places said change order but opened a blank New change order form:
+     · Home, On Site card: the purple "+ Change order · N waiting" row;
+     · Job page: the purple change-order button in the action row.
+   Now both open that job's change orders (Money → Change orders, filtered to the job).
+   Adding stays quick: the On Site row keeps a round purple + on its right end (one tap to a
+   new change order), the list has its own Add, and the dock + Add menu still has Change order.
+   Money's section menu now says "Change orders" instead of "Changes".
+   Purple = change orders / extras. Line icons only. Field app (iPhone / iPad field view). */
+(function(){
+  'use strict';
+  if (window.__bp6935) return; window.__bp6935 = 1;
+  if (document.getElementById('modal-new-room')) return;   /* Mac Command Center: its change-order buttons all say "+", nothing to fix */
+  var PURPLE = '#BF5AF2';
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function svg(d, sz, col){ return '<svg viewBox="0 0 24 24" style="width:' + sz + 'px;height:' + sz + 'px;flex-shrink:0;stroke:' + (col || 'currentColor') + ';fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + d + '</svg>'; }
+  /* a page with lines = the list; the + lives on its own button */
+  var LIST = '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>';
+  var PLUS = '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>';
+
+  /* ── one way in: Money → Change orders, for one job (or all jobs when none is given) ── */
+  window.bpShowChangeOrders = function(jobId){
+    try { _financeTab = 'changeorders'; } catch(e){}
+    window._financeTab = 'changeorders';
+    showScreen('s-finance');
+    var f = document.getElementById('finance-job-filter');
+    if (f && jobId) {
+      if (![].some.call(f.options, function(o){ return o.value === jobId; })) try { populateJobSelects(); } catch(e){}
+      if ([].some.call(f.options, function(o){ return o.value === jobId; })) f.value = jobId;
+    }
+    try { if (typeof renderFinance === 'function') renderFinance(); } catch(e){}
+    try { setFinanceTab('changeorders'); } catch(e){}
+  };
+
+  /* ── Home, On Site card: the row shows the job's change orders; the + adds one ── */
+  if (typeof window.bpOnSiteCardHtml === 'function' && !window.bpOnSiteCardHtml.__v6935) {
+    var _card = window.bpOnSiteCardHtml;
+    var RE = /<div data-onsite="co"[\s\S]*?<\/span><\/div>/;
+    window.bpOnSiteCardHtml = function(id){
+      var html = _card.apply(this, arguments);
+      if (!html || !RE.test(html)) return html;
+      var cos = (DB.changeOrders || []).filter(function(c){ return c && c.jobId === id; });
+      var pend = cos.filter(function(c){ return c.status === 'Draft' || c.status === 'Submitted' || !c.status; });
+      var appr = cos.filter(function(c){ return c.status === 'Approved'; }).reduce(function(s, c){ return s + (+c.amount || 0); }, 0);
+      var sub = pend.length ? pend.length + ' waiting' : appr ? bpMoney(appr) + ' approved' : 'None yet';
+      var q = E("'" + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'");
+      var row = '<div data-onsite="co" onclick="bpShowChangeOrders(' + q + ')" style="margin-top:8px;display:flex;align-items:center;gap:8px;padding:5px 5px 5px 10px;border-radius:12px;cursor:pointer;background:rgba(191,90,242,.10);border:1px solid rgba(191,90,242,.45);min-width:0">'
+        + svg(LIST, 16, PURPLE)
+        + '<span style="font-size:14px;font-weight:800;color:' + PURPLE + ';white-space:nowrap;flex-shrink:0">Change orders</span>'
+        + '<span style="margin-left:auto;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">' + E(sub) + '</span>'
+        + '<button type="button" data-onsite="co-add" aria-label="New change order" title="New change order" onclick="event.stopPropagation();openNewChangeOrder(' + q + ')" style="flex-shrink:0;width:32px;height:32px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:' + PURPLE + ';background:rgba(191,90,242,.16);border:1px solid rgba(191,90,242,.55)">' + svg(PLUS, 17) + '</button>'
+        + '</div>';
+      return html.replace(RE, function(){ return row; });
+    };
+    window.bpOnSiteCardHtml.__v6935 = 1;
+    Object.keys(_card).forEach(function(k){ if (!(k in window.bpOnSiteCardHtml)) window.bpOnSiteCardHtml[k] = _card[k]; });
+    try { var h = document.getElementById('s-home'); if (h && h.classList.contains('active') && typeof renderHome === 'function') renderHome(); } catch(e){}
+  }
+
+  /* ── Job page: the purple button shows this job's change orders ── */
+  function fixJobButton(){
+    var b = document.getElementById('jd-act-co'); if (!b || b.getAttribute('data-v6935')) return;
+    b.setAttribute('data-v6935', '1');
+    b.setAttribute('onclick', "bpActTap(this);bpShowChangeOrders(currentJobId)");
+    b.title = 'Change Orders'; b.setAttribute('aria-label', 'Change Orders');
+    b.innerHTML = svg(LIST, 20) + '<span class="bp-act-lb">Change Orders</span>';
+  }
+  fixJobButton();
+
+  /* ── Money's section menu: "Change orders", not "Changes" ── */
+  function relabel(){
+    var hm = document.getElementById('bp-fin-hm');
+    if (hm) [].forEach.call(hm.querySelectorAll('.bp-hm-it span:last-child'), function(s){ if (s.textContent === 'Changes') s.textContent = 'Change orders'; });
+    var sub = document.getElementById('finance-sub'); if (sub && sub.textContent === 'Changes') sub.textContent = 'Change orders';
+    var tb = document.querySelector('#ftab-changeorders span:nth-child(2)'); if (tb && tb.textContent === 'Changes') tb.textContent = 'Change orders';
+  }
+  if (typeof window.setFinanceTab === 'function' && !window.setFinanceTab.__v6935) {
+    var _set = window.setFinanceTab;
+    window.setFinanceTab = function(){ var r = _set.apply(this, arguments); try { relabel(); } catch(e){} return r; };
+    Object.keys(_set).forEach(function(k){ window.setFinanceTab[k] = _set[k]; });
+    window.setFinanceTab.__v6935 = 1;
+    try { setFinanceTab = window.setFinanceTab; } catch(e){}
+  }
+  var fs = document.getElementById('s-finance');
+  if (fs) new MutationObserver(function(){ try { relabel(); } catch(e){} }).observe(fs, { childList: true, subtree: true, characterData: true });
+  relabel();
+  console.log('[BP] v6.9.35 — Change orders shows your change orders');
 })();
 </script>
