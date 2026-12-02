@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.42';
+var APP_VERSION = '6.9.43';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -1641,7 +1641,7 @@ var APP_VERSION_LABEL = APP_VERSION + ' ' + APP_WHERE;
 /* v6.9.40 (Dec 2 2026): Stan's Peach St work went missing after a fresh Mac build synced. Until it is put back,
    iCloud sync, the automatic daily backup file and the on-device safety copies are PAUSED, so nothing can be
    overwritten or rotated out while the good copies are found. Lifted only on Stan's yes. */
-var BP_FREEZE = true; try { window.BP_FREEZE = true; } catch(e){}
+var BP_FREEZE = false; try { window.BP_FREEZE = false; } catch(e){}   /* v6.9.43: syncing and backups back on (Stan, Dec 2 2026); true pauses them again */
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -19605,11 +19605,18 @@ function paintCard(){
   if (!has) { if (old) old.remove(); return; }
   var html = window.bpOnSiteCardHtml(id);
   var tmp = document.createElement('div'); tmp.innerHTML = html; var card = tmp.firstChild;
-  if (old) old.replaceWith(card);
-  else {
-    var anchor = document.getElementById('bp-daily-bar') || document.getElementById('home-attention');
-    if (anchor) anchor.parentNode.insertBefore(card, anchor); else home.appendChild(card);
+  /* v6.9.43: the card always sits at the top of Home, right under the header, at every text size */
+  var anchor = document.getElementById('bp-daily-bar') || document.getElementById('home-attention');
+  if (anchor && !home.contains(anchor)) anchor = null;
+  if (!anchor) {
+    var top = document.getElementById('home-greeting');
+    while (top && top.parentNode !== home) top = top.parentNode;
+    anchor = top ? top.nextSibling : home.firstChild;
   }
+  if (old) old.replaceWith(card);
+  else if (anchor) anchor.parentNode.insertBefore(card, anchor); else home.appendChild(card);
+  var cur = document.getElementById('bp-onsite-card');
+  if (cur && anchor && anchor.parentNode && (cur.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_PRECEDING)) anchor.parentNode.insertBefore(cur, anchor);
   try { if (window.bpFitNums) window.bpFitNums(); } catch(e){}
 }
 function paint(){ try { moveOnSite(); syncBtn(); paintCard(); } catch(e){ console.warn('[BP] v2.86', e); } }
@@ -29103,7 +29110,11 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
       var blobs = {}, lean = bpSplitBlobs(DB, blobs);
       var head = JSON.stringify({ app:'BuildersPro', exportedAt: new Date().toISOString(),
         exportedBy: 'BuildersPro ' + (window.APP_VERSION || '') + ' daily file', note: 'Daily automatic backup. Photos are embedded.', db: lean });
-      var name = 'BuildersPro-backup-' + today() + '.json';
+      /* v6.9.43: named by date, time and device, so the iPhone, iPad and Mac never save over each other's file */
+      var dn = new Date(), ua = navigator.userAgent || '', tp = (navigator.maxTouchPoints || 0) > 0;
+      var kind = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) || (/Macintosh/.test(ua) && tp)) ? 'iPad' : /Macintosh/.test(ua) ? 'Mac' : 'device';
+      var did = String(ls('bp_device_id') || '').replace(/[^a-z0-9]/gi, '').slice(-5);
+      var name = 'BuildersPro-backup-' + today() + '-' + ('0' + dn.getHours()).slice(-2) + ('0' + dn.getMinutes()).slice(-2) + '-' + kind + (did ? '-' + did : '') + '.json';
       post({ kind:'backupBegin', name: name });
       var re = /"bpb:[^"]+"/g, last = 0, m, buf = '', n = 0;
       function flush(){ if (buf) { post({ kind:'backupChunk', text: buf }); buf = ''; } }
@@ -29124,7 +29135,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
   };
 
   /* once a day, quietly, 20 s after opening */
-  setTimeout(function(){ if (shell() && ls(KEY_AT) !== today() && !window.BP_FREEZE) window.bpDailyFileNow(); }, 20000);   /* v6.9.40: paused */
+  setTimeout(function(){ if (shell() && ls(KEY_AT) !== today() && !window.BP_FREEZE) window.bpDailyFileNow(); }, 20000);   /* v6.9.43: on again (off while BP_FREEZE) */
 
   /* card on the Sync screen */
   function paint(){
@@ -30513,6 +30524,13 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
 
   /* A dollar figure that would have to drop below 16px to fit a third of the row gets the whole row
      instead (pennies stay, and it stays readable). Decided from the narrow width, so it never flip-flops. */
+  function shortMoney(t){
+    var neg = /^\s*[-\u2212(]/.test(t), v = Math.abs(parseFloat(String(t).replace(/[^0-9.]/g, '')) || 0), s;
+    if (v >= 1e6) s = (v / 1e6).toFixed(v >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+    else if (v >= 1e4) s = (v / 1e3).toFixed(v >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K';
+    else s = Math.round(v).toLocaleString('en-US');
+    return (neg ? '-' : '') + '$' + s;
+  }
   function wideCheck(){
     [].forEach.call(document.querySelectorAll('[data-onsite] > .bp-kpi-num'), function(el){
       var tile = el.parentElement, grid = tile.parentElement; if (!grid || !grid.clientWidth) return;
@@ -30523,8 +30541,16 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
       el.style.fontSize = base + 'px'; el.style.width = 'max-content'; el.style.maxWidth = 'none';
       var nat = el.offsetWidth;
       el.style.fontSize = keep[0]; el.style.width = keep[1]; el.style.maxWidth = keep[2];
-      var wide = nat > 0 && base * inner / nat < 16;
-      if (tile.classList.contains('bp-kpi-wide') !== wide) tile.classList.toggle('bp-kpi-wide', wide);
+      /* v6.9.43: the three tiles always stay in one row, at every text size. When the whole figure would
+         drop below 14px, the tile shows it short ($49.9K); tapping it opens the full figure. */
+      if (tile.classList.contains('bp-kpi-wide')) tile.classList.remove('bp-kpi-wide');
+      if (tile.getAttribute('data-onsite') !== 'money') return;
+      var full = el.getAttribute('data-bp-full') || el.textContent, shown = el.textContent;
+      if (shown !== full && shown.length) nat = nat * full.length / shown.length;   /* width of the whole figure, without touching the text */
+      var want = (nat > 0 && base * inner / nat < 14 && /\d/.test(full)) ? shortMoney(full) : full;
+      if (want === shown) return;                                   /* only ever write when it changes, so it can't loop */
+      if (want !== full) { el.setAttribute('data-bp-full', full); el.title = full; } else { el.removeAttribute('data-bp-full'); el.removeAttribute('title'); }
+      el.textContent = want;
     });
   }
   function fit(){ try { wideCheck(); } catch(e){} try { if (typeof window.bpFitNums === 'function') window.bpFitNums(); } catch(e){} }
@@ -31207,7 +31233,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     window.bpOnSiteCardHtml = function(){
       var h = _card.apply(this, arguments);
       return String(h).replace(/<div data-onsite="money"([^>]*)>(<div class="bp-kpi-num"[^>]*>)([^<]*)</, function(all, attrs, open, txt){
-        return txt.replace(/\s/g, '').length >= 9 ? '<div data-onsite="money" class="bp-kpi-wide"' + attrs + '>' + open + txt + '<' : all;
+        return all;   /* v6.9.43: Money left stays in the row with the other two tiles */
       });
     };
     window.bpOnSiteCardHtml.__v641 = 1;
@@ -33161,6 +33187,21 @@ html,body{background:var(--bg) !important}
   }
 
   /* ── one round: read the file, lay this device's changes on top, write it, show the result ── */
+  /* v6.9.43: which jobs would lose more than 3 records going from a to b, not counting deletions on purpose */
+  function shrinks(a, b){
+    var tb = (b && b.tombstones) || {}, mg = (b && b.jobMerges) || {}, lost = {}, out = [];
+    Object.keys(a || {}).forEach(function(c){
+      var ra = a[c]; if (!isRecs(ra) || !ra.length || c === 'jobs') return;
+      var have = byId(isRecs(b[c]) ? b[c] : []);
+      ra.forEach(function(r){
+        if (!r || !r.jobId || have[r.id] || tb[c + ':' + r.id] || tb['jobs:' + r.jobId] || mg[r.jobId]) return;
+        lost[r.jobId] = (lost[r.jobId] || 0) + 1;
+      });
+    });
+    Object.keys(lost).forEach(function(j){ if (lost[j] > 3) out.push(j + ' (' + lost[j] + ')'); });
+    return out;
+  }
+  window.bpOneShrinks = shrinks;
   async function round(){
     await loaded;
     if (window.BP_FREEZE) return readOnly();
@@ -33239,6 +33280,19 @@ html,body{background:var(--bg) !important}
       var vanished = (remote.db.jobs || []).filter(function(j){ return !keepIds[j.id] && !rtomb['jobs:' + j.id] && !rmrg[j.id]; }).length;   /* FIX B */
       var rj = (remote.db.jobs || []).length, nj = rj - vanished;
       if (rj - nj >= 2 && nj < rj / 2) { console.warn('[BP] v6.9.3 refused a sync that would remove', rj - nj, 'jobs'); result = remote.db; write = false; ls(DIRTY, null); }
+    }
+    /* v6.9.43: no round may shrink a job. If the result would lose more than 3 of a job's records
+       (punch items, photos, notes, expenses…) compared with the shared file OR with this device, and they
+       weren't deleted on purpose (no tombstone), nothing is dropped: the file's copy is kept and only what this
+       device has that the file doesn't is added (Peach St, Dec 2 2026). */
+    if (remote) {
+      var shr = shrinks(remote.db, result).concat(shrinks(mine, result));
+      if (shr.length) {
+        console.warn('[BP] v6.9.43 refused a round that would shrink', shr.join(', '));
+        try { ls('bp_one_guard', JSON.stringify({ at: new Date().toISOString(), jobs: shr })); } catch(e){}
+        result = addOnly(firstJoin(mine, remote.db), remote.db);
+        write = S(result) !== S(remote.db);
+      }
     }
     await photosUp(list, blobs);                                /* photos first, so the file never points at a missing photo */
     var rev = remote ? remote.rev : null;
