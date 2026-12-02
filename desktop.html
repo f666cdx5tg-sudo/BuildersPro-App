@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.37';
+var APP_VERSION = '6.9.38';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30078,6 +30078,9 @@ html,body{background:var(--bg) !important}
 </script>
 <script id="v6937">
 /* ══ v6.9.37 — SUPABASE SAVING (built in, switched OFF until the move) ════════════
+   v6.9.38 (Dec 2): Stan said yes to setting up his login for the no-signal test. The Sync page now
+   has Create login (his email + a password he picks; Supabase emails a link to confirm) and Sign in,
+   even while the switch is off. Being signed in sends nothing: only the switch starts saving.
    Stan (Dec 2, 2026): move BuildersPro's saving to Supabase so Claude can read and add
    jobs, subs, expenses and change orders hands-free — and "sometimes I'm in basements …
    no signal … once I get to signal, I want all the information I save to be saved."
@@ -30345,18 +30348,28 @@ html,body{background:var(--bg) !important}
   };
   function ic(n, sz){ return '<svg viewBox="0 0 24 24" style="width:' + (sz || 16) + 'px;height:' + (sz || 16) + 'px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + I[n] + '</svg>'; }
   function E(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var UI = { note: '', noteColor: '' };
+  function form(withCreate){
+    return '<div style="margin-top:10px;display:grid;gap:8px"><input id="bp937-em" type="email" autocomplete="username" placeholder="Email" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
+      + '<input id="bp937-pw" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
+      + '<button type="button" id="bp937-in" style="padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Sign in</button>' + (withCreate ? '<button type="button" id="bp937-up" style="padding:13px;border-radius:12px;border:1px solid #0A84FF;background:transparent;color:#0A84FF;font-weight:800;font-size:15px;font-family:inherit">Create login</button>' : '') + '</div>';
+  }
   function cardHTML(){
     var M = 'font-size:13px;color:var(--muted);line-height:1.55';
     var h = '<div style="font-size:15px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center">' + ic('db', 18) + 'Supabase saving</div>';
-    if (!isOn()) return h + '<div style="' + M + '">Built in and switched off. Your data still saves the way it does today. It turns on when we move your data over.</div>';
     var s = sess();
+    if (!isOn()) {
+      h += '<div style="' + M + '">Built in and switched off. Your data still saves the way it does today. It turns on when we move your data over.</div>';
+      if (s && s.user && s.user.email) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Login set up: ' + E(s.user.email) + '</span></div>';
+      else h += '<div style="' + M + ';margin-top:8px">Set up your BuildersPro login: type your email and pick a password. Only you see the password. Supabase emails you a link to confirm; tap it, then come back and tap Sign in.</div>' + form(true);
+      if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
+      return h;
+    }
     if (ST.busy) h += '<div style="color:#0A84FF;font-weight:800;font-size:14px">Saving…</div>';
     else if (ST.err) h += '<div style="color:#FF9F0A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:flex-start">' + ic('off') + '<span>' + E(ST.err) + '</span></div>';
     else h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center">' + ic('ok') + '<span>On' + (ST.last ? ' · saved ' + E(new Date(ST.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '') + '</span></div>';
     h += '<div style="' + M + ';margin-top:4px">' + (ST.waiting ? ST.waiting + ' change' + (ST.waiting === 1 ? '' : 's') + ' waiting to send. ' : 'Nothing waiting. ') + (s && s.user && s.user.email ? 'Signed in as ' + E(s.user.email) + '.' : '') + '</div>';
-    if (!s) h += '<div style="margin-top:10px;display:grid;gap:8px"><input id="bp937-em" type="email" autocomplete="username" placeholder="Email" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
-      + '<input id="bp937-pw" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
-      + '<button type="button" id="bp937-in" style="padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Sign in</button></div>';
+    if (!s) h += form(false);
     return h;
   }
   function paint(){
@@ -30366,7 +30379,11 @@ html,body{background:var(--bg) !important}
     if (card) {
       var h = cardHTML(); if (card.__h !== h) { card.__h = h; card.innerHTML = h; }
       var b = document.getElementById('bp937-in');
-      if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var em = document.getElementById('bp937-em').value.trim(), pw = document.getElementById('bp937-pw').value; try { await signIn(em, pw); ST.err = ''; syncNow(); } catch(e){ ST.err = e.message; } paint(); }; }
+      function vals(){ return { em: (document.getElementById('bp937-em') || {}).value.trim(), pw: (document.getElementById('bp937-pw') || {}).value || '' }; }
+      function say(t, col){ UI.note = t; UI.noteColor = col || ''; }
+      if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var v = vals(); if (!v.em || !v.pw) { say('Type your email and password first.', '#FF9F0A'); paint(); return; } try { await signIn(v.em, v.pw); ST.err = ''; say('Signed in.', '#30D158'); syncNow(); } catch(e){ ST.err = isOn() ? e.message : ''; say(/confirm/i.test(e.message) ? 'Tap the link in the email from Supabase first, then Sign in.' : 'Didn’t sign in: ' + e.message, '#FF453A'); } paint(); }; }
+      var up = document.getElementById('bp937-up');
+      if (up && !up.__w) { up.__w = 1; up.onclick = async function(){ var v = vals(); if (!/.+@.+\..+/.test(v.em)) { say('Type your email first.', '#FF9F0A'); paint(); return; } if (v.pw.length < 8) { say('Pick a password of at least 8 characters.', '#FF9F0A'); paint(); return; } up.disabled = true; try { var r = await signUp(v.em, v.pw); say(r ? 'Login set up.' : 'Check your email for a link from Supabase and tap it. The page it opens may not load, that’s fine. Then come back here and tap Sign in.', r ? '#30D158' : '#0A84FF'); } catch(e){ say('Didn’t set up the login: ' + e.message, '#FF453A'); } paint(); }; }
     }
     var chip = document.getElementById('bp937-chip');
     if (isOn() && ST.waiting > 0) {
