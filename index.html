@@ -501,7 +501,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   window.bpBootReveal = reveal;
   (function ver(){   /* the build number, as soon as the app has said it */
     var v = document.getElementById('bp-boot-ver'); if (!v) return;
-    if (window.APP_VERSION) { v.textContent = 'Build v' + window.APP_VERSION; return; }
+    if (window.APP_VERSION) { v.textContent = 'Build v' + (window.APP_VERSION_LABEL || window.APP_VERSION); return; }
     setTimeout(ver, 30);
   })();
   (function check(){
@@ -560,7 +560,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <div id="bp-lock" style="position:fixed;inset:0;z-index:999999;background:#0a0a0a;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:24px;box-sizing:border-box">
   <div style="width:100%;max-width:340px;text-align:center">
     <svg viewBox="0 0 100 100" width="150" height="150" style="margin-bottom:10px;opacity:0;animation:bpLogoIn .5s cubic-bezier(.34,1.56,.64,1) .1s forwards" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="#f0f0f0" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="#f0f0f0">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg>
-    <div id="bp-lock-title" style="opacity:0;animation:bpTitleIn .4s ease-out .45s forwards;font-size:19px;font-weight:800;color:#f0f0f0;margin-bottom:6px">BuildersPro <span id="bp-lock-version" style="font-size:12px;font-weight:600;color:#888;vertical-align:middle">v?</span></div>
+    <div id="bp-lock-title" style="opacity:0;animation:bpTitleIn .4s ease-out .45s forwards;font-size:19px;font-weight:800;color:#f0f0f0;margin-bottom:6px">BuildersPro <span id="bp-lock-version" style="font-size:12px;font-weight:600;color:#888;vertical-align:middle;white-space:nowrap">v?</span></div>
     <div id="bp-lock-sub" style="opacity:0;animation:bpTitleIn .4s ease-out .52s forwards;font-size:13px;color:#888;margin-bottom:22px;line-height:1.5">Enter this device's passcode</div>
     <div id="bp-lock-form" style="opacity:0;animation:bpFormIn .45s ease-out .8s forwards">
     <button id="bp-lock-faceid" onclick="bpLockFaceID()" style="display:none;width:100%;padding:15px;border-radius:12px;border:1.5px solid #0A84FF;background:rgba(10,132,255,.14);color:#0A84FF;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;margin-bottom:12px;align-items:center;justify-content:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:6px"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M9 15c.5 1 1.5 1.5 3 1.5s2.5-.5 3-1.5"/></svg>Unlock with Face ID</button>
@@ -820,7 +820,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     <!-- Row 1: compact logo + greeting + hamburger on the right (v3.41) -->
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
       
-      <div style="display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0"><svg viewBox="0 0 100 100" width="42" height="42" style="color:var(--text);flex-shrink:0" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="currentColor">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg><span id="home-version-badge" style="font-family:var(--font-condensed);font-size:9px;font-weight:800;color:var(--faint)">v?</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0"><svg viewBox="0 0 100 100" width="42" height="42" style="color:var(--text);flex-shrink:0" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="currentColor">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg><span id="home-version-badge" style="font-family:var(--font-condensed);font-size:9px;font-weight:800;color:var(--faint);white-space:nowrap">v?</span></div>
       <div id="home-greeting" style="font-size:23px;font-weight:900;line-height:1.1;flex:1;min-width:0;background:linear-gradient(135deg,#0A84FF,#FFAA33);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Good Morning</div>
       <button type="button" class="bp-burger" onclick="toggleNavDrawer()" aria-label="Menu" aria-expanded="false"><svg class="bp-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg></button>
     </div>
@@ -1632,7 +1632,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.35';
+var APP_VERSION = '6.9.36';
+/* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
+   X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
+   W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
+var APP_WHERE = (function(){ try { return (window.BPShell || /BuildersProShell/.test(navigator.userAgent || '')) ? 'X' : 'W'; } catch(e){ return 'W'; } })();
+var APP_VERSION_LABEL = APP_VERSION + ' ' + APP_WHERE;
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -1979,7 +1984,7 @@ function bpShowScreenInfo() {
       'nav top ' + Math.round(nr.top) + ', bottom ' + Math.round(nr.bottom) + ', style.bottom ' + (nav ? nav.style.bottom : ''),
       'standalone ' + (navigator.standalone === true) + ', display-mode ' + (window.matchMedia('(display-mode: standalone)').matches ? 'standalone' : 'browser'),
       'zoom ' + document.body.style.zoom + ', dpr ' + devicePixelRatio,
-      'version ' + APP_VERSION
+      'version ' + APP_VERSION_LABEL
     ];
     alert(L.join('\n'));
   } catch (e) { alert('info failed: ' + e); }
@@ -1988,11 +1993,11 @@ function bpShowScreenInfo() {
 function init() {
   bpApplyZoom();
   var vEl = document.getElementById('app-version-display');
-  if (vEl) vEl.textContent = APP_VERSION;
+  if (vEl) vEl.textContent = APP_VERSION_LABEL;
   var vBadge = document.getElementById('home-version-badge');
-  if (vBadge) { vBadge.textContent = 'v' + APP_VERSION; vBadge.onclick = bpShowScreenInfo; }
+  if (vBadge) { vBadge.textContent = 'v' + APP_VERSION_LABEL; vBadge.onclick = bpShowScreenInfo; }
   var vLock = document.getElementById('bp-lock-version');
-  if (vLock) vLock.textContent = 'v' + APP_VERSION;
+  if (vLock) vLock.textContent = 'v' + APP_VERSION_LABEL;
   loadSyncSettings();
   loadDbAsync(function() {
     updateGreeting();
@@ -14082,7 +14087,7 @@ function bpCheckForUpdate(manual) {
       var m = t.match(/var APP_VERSION = '([0-9.]+)'/);
       if (!m) { if (manual) toast('Could not read the published version'); return; }
       if (bpVersionGreater(m[1], APP_VERSION)) bpShowUpdateBanner(m[1]);
-      else if (manual) toast('✅ You are on the latest version (v' + APP_VERSION + ')');
+      else if (manual) toast('You are on the latest version (v' + APP_VERSION_LABEL + ')');
     })
     .catch(function(){ if (manual) toast('Could not check for updates — no connection?'); });
 }
@@ -23830,7 +23835,7 @@ function info(){
   var dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : 'Other';
   var os = (ua.match(/OS (\d+[_\d]*)/) || [])[1]; os = os ? os.replace(/_/g, '.') : '';
   var beta = /\/beta\//.test(location.pathname) ? ' (beta)' : '';
-  return 'BuildersPro v' + APP_VERSION + beta + ' · ' + dev + (os ? ' iOS ' + os : '') + ' · screen ' + scr + ' · ' + new Date().toLocaleString('en-US') + ' · ' + (window.innerWidth + 'x' + window.innerHeight);
+  return 'BuildersPro v' + APP_VERSION_LABEL + beta + ' · ' + dev + (os ? ' iOS ' + os : '') + ' · screen ' + scr + ' · ' + new Date().toLocaleString('en-US') + ' · ' + (window.innerWidth + 'x' + window.innerHeight);
 }
 window.bpFeedbackInfo = info;
 window.bpSendFeedback = function(){
