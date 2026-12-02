@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.36';
+var APP_VERSION = '6.9.37';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -37022,5 +37022,316 @@ html,body{background:var(--bg) !important}
   if (fs) new MutationObserver(function(){ try { relabel(); } catch(e){} }).observe(fs, { childList: true, subtree: true, characterData: true });
   relabel();
   console.log('[BP] v6.9.35 — Change orders shows your change orders');
+})();
+</script>
+<script id="v6937">
+/* ══ v6.9.37 — SUPABASE SAVING (built in, switched OFF until the move) ════════════
+   Stan (Dec 2, 2026): move BuildersPro's saving to Supabase so Claude can read and add
+   jobs, subs, expenses and change orders hands-free — and "sometimes I'm in basements …
+   no signal … once I get to signal, I want all the information I save to be saved."
+   How it works once the switch is on:
+     · every save lands on this device first (same as today), then each changed item goes
+       into a waiting line that is kept on the device — it survives closing the app and no signal;
+     · when there is signal the line is sent, one row per item (job, expense, sub …), so an item
+       can never be doubled: the same item sent twice is still one row;
+     · the newest change to an item wins, and a delete always wins over an older edit;
+     · other devices pick up the changes when the app opens, comes back to the front, gets signal,
+       and every 20 seconds;
+     · sign-in once per device (email + password); Face ID stays as it is.
+   Photos keep travelling through iCloud for now (only their reference is in Supabase).
+   THIS BUILD: the switch (localStorage bp_sb_on = '1') is OFF. Nothing is sent, nothing is read,
+   nothing on screen changes except one line on the Sync page. It is turned on only by the
+   one-time move, which waits for Stan's yes. */
+(function(){
+  'use strict';
+  if (window.__bp6937) return; window.__bp6937 = 1;
+  var SB_URL = 'https://ilhzkibhgqbrjuecgycb.supabase.co';
+  var SB_KEY = 'sb_publishable_T3KYVDQWcaJYU9XbwUMd_w_ef40dDMK';
+  var IS_DESK = !!document.getElementById('modal-new-room');
+  var SKIP = { nextId: 1, __v: 1 };                       /* device-local counters */
+  var LOOKBACK = 120000, PAGE = 500, BATCH = 200, EVERY = 20000;
+
+  function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
+  function J(k, d){ try { var v = JSON.parse(ls(k) || 'null'); return v == null ? d : v; } catch(e){ return d; } }
+  function S(x){ return JSON.stringify(x); }
+  /* same text for the same item whatever order its fields come back in (the database sorts them) */
+  function C(x){
+    if (Array.isArray(x)) return '[' + x.map(function(v){ return v === undefined || typeof v === 'function' ? 'null' : C(v); }).join(',') + ']';
+    if (x && typeof x === 'object') return '{' + Object.keys(x).sort().filter(function(k){ return x[k] !== undefined && typeof x[k] !== 'function'; }).map(function(k){ return JSON.stringify(k) + ':' + C(x[k]); }).join(',') + '}';
+    return JSON.stringify(x === undefined ? null : x);
+  }
+  function clone(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function iso(t){ return new Date(t == null ? Date.now() : t).toISOString(); }
+  function idbG(k){ return new Promise(function(r){ try { idbGet(k, r); } catch(e){ r(undefined); } }); }
+  function idbS(k, v){ return new Promise(function(r){ try { idbSet(k, v, function(ok){ r(ok); }); } catch(e){ r(false); } }); }
+  var DEV = ls('bp_device_id'); if (!DEV) { DEV = (IS_DESK ? 'mac-' : 'dev-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); ls('bp_device_id', DEV); }
+
+  function isOn(){ return ls('bp_sb_on') === '1'; }
+  var ST = { busy: false, err: '', last: ls('bp_sb_last') || '', waiting: 0 };
+
+  /* ── sign-in (one user) ─────────────────────────────────────────────────────── */
+  function sess(){ return J('bp_sb_session', null); }
+  function keepSess(d){
+    if (!d || !d.access_token) return null;
+    var s = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at ? d.expires_at * 1000 : Date.now() + (d.expires_in || 3600) * 1000, user: { id: d.user && d.user.id, email: d.user && d.user.email } };
+    ls('bp_sb_session', S(s)); return s;
+  }
+  async function authCall(path, body){
+    var r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: S(body) });
+    var j = {}; try { j = await r.json(); } catch(e){}
+    return { ok: r.ok, status: r.status, body: j };
+  }
+  async function signIn(email, password){
+    var r = await authCall('token?grant_type=password', { email: email, password: password });
+    if (!r.ok) throw new Error((r.body && (r.body.error_description || r.body.msg || r.body.message)) || 'Sign-in failed');
+    return keepSess(r.body);
+  }
+  /* creates the one BuildersPro login — used only by the one-time move, on Stan's yes */
+  async function signUp(email, password){
+    var r = await authCall('signup', { email: email, password: password });
+    if (!r.ok) throw new Error((r.body && (r.body.error_description || r.body.msg || r.body.message)) || 'Could not create the login');
+    return r.body && r.body.access_token ? keepSess(r.body) : null;
+  }
+  function signOut(){ ls('bp_sb_session', null); }
+  async function token(){
+    var s = sess(); if (!s) return null;
+    if (s.expires_at - Date.now() > 60000) return s;
+    var r; try { r = await authCall('token?grant_type=refresh_token', { refresh_token: s.refresh_token }); } catch(e){ return null; }   /* no signal: try later */
+    if (r.ok) return keepSess(r.body);
+    if (r.status === 400 || r.status === 401) { signOut(); ST.err = 'Signed out — sign in again on the Sync page'; }
+    return null;
+  }
+  async function rest(method, path, body, extra){
+    var s = await token(); if (!s) throw new Error(ST.err || 'Not signed in');
+    var h = { apikey: SB_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+    Object.keys(extra || {}).forEach(function(k){ h[k] = extra[k]; });
+    var r = await fetch(SB_URL + '/rest/v1/' + path, { method: method, headers: h, body: body == null ? undefined : S(body) });
+    if (!r.ok) { var t = ''; try { t = await r.text(); } catch(e){} throw new Error('Supabase ' + r.status + (t ? ': ' + t.slice(0, 160) : '')); }
+    return r.status === 204 ? null : r.json().catch(function(){ return null; });
+  }
+
+  /* ── what counts as one item ────────────────────────────────────────────────── */
+  function isRecs(a){ return Array.isArray(a) && a.every(function(r){ return r && typeof r === 'object' && !Array.isArray(r) && r.id != null; }); }
+  function isObj(o){ return o && typeof o === 'object' && !Array.isArray(o); }
+  /* "kind|id" → lean JSON (photos as bpb: references). Record lists are one item per record;
+     objects such as budgets or tombstones are one item per key ('@budgets'); anything else is one item ('@'). */
+  function items(db){
+    var out = {}, blobs = {};
+    var lean = (typeof bpSplitBlobs === 'function') ? bpSplitBlobs(db || {}, blobs) : clone(db || {});
+    var colls = (typeof bpAllCollections === 'function') ? bpAllCollections(db) : (window.BP_COLLECTIONS || []);
+    Object.keys(lean).forEach(function(k){
+      if (SKIP[k]) return;
+      var v = lean[k];
+      if (Array.isArray(v) && v.length && isRecs(v)) v.forEach(function(r){ out[k + '|' + String(r.id)] = C(r); });
+      else if (Array.isArray(v) && !v.length && colls.indexOf(k) > -1) { /* empty list: nothing to send */ }
+      else if (isObj(v)) Object.keys(v).forEach(function(x){ if (v[x] !== undefined) out['@' + k + '|' + x] = C({ v: v[x] }); });
+      else if (v !== undefined) out['@|' + k] = C({ v: v });
+    });
+    return out;
+  }
+  function splitKey(key){ var i = key.indexOf('|'); return { kind: key.slice(0, i), id: key.slice(i + 1) }; }
+  function jobOf(kind, data){ if (kind === 'jobs') return data && data.id != null ? String(data.id) : null; return data && data.jobId != null ? String(data.jobId) : null; }
+
+  /* ── the waiting line (kept on the device: survives no signal and closing the app) ── */
+  var SNAP = null, OUT = null, ready = null;
+  function load(){
+    if (!ready) ready = Promise.all([idbG('bp_sb_snap'), idbG('bp_sb_outbox')]).then(function(r){ SNAP = r[0] || {}; OUT = r[1] || {}; ST.waiting = Object.keys(OUT).length; });
+    return ready;
+  }
+  function keep(){ ST.waiting = Object.keys(OUT).length; return Promise.all([idbS('bp_sb_snap', SNAP), idbS('bp_sb_outbox', OUT)]); }
+
+  /* compare the app's data with what was last sent/received; every difference joins the line */
+  async function scan(){
+    await load();
+    if (!window.DB) return 0;
+    var now = items(window.DB), t = iso(), n = 0, uidv = (sess() || { user: {} }).user.id || null;
+    Object.keys(now).forEach(function(key){
+      if (SNAP[key] === now[key]) return;
+      var p = splitKey(key), data = JSON.parse(now[key]);
+      if (SNAP[key] === 'D') data._restoredAt = t;            /* brought back from Recently deleted */
+      OUT[key] = { owner: uidv, kind: p.kind, id: p.id, job_id: jobOf(p.kind, data), data: data, updated_at: t, device: DEV, source: 'app', deleted_at: null };
+      SNAP[key] = now[key]; n++;
+    });
+    Object.keys(SNAP).forEach(function(key){
+      if (now[key] !== undefined || SNAP[key] === 'D') return;
+      var p = splitKey(key);
+      OUT[key] = { owner: uidv, kind: p.kind, id: p.id, job_id: null, data: {}, updated_at: t, device: DEV, source: 'app', deleted_at: t };
+      SNAP[key] = 'D'; n++;
+    });
+    if (n) await keep();
+    return n;
+  }
+
+  async function push(){
+    await load();
+    var keys = Object.keys(OUT); if (!keys.length) return 0;
+    var s = await token(); if (!s) throw new Error(ST.err || 'Not signed in');
+    var sent = 0;
+    for (var i = 0; i < keys.length; i += BATCH) {
+      var part = keys.slice(i, i + BATCH), rows = part.map(function(k){ var r = clone(OUT[k]); r.owner = s.user.id; return r; });
+      await rest('POST', 'bsp_items?on_conflict=owner,kind,id', rows, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+      part.forEach(function(k){ if (OUT[k] && OUT[k].updated_at === rows[part.indexOf(k)].updated_at) delete OUT[k]; });   /* still waiting if it changed again meanwhile */
+      sent += part.length; await keep();
+    }
+    return sent;
+  }
+
+  /* ── bringing other devices' changes in ─────────────────────────────────────── */
+  var applying = false;
+  function rerender(){ ['renderAll','renderHome','bpRefreshCurrentScreen','refreshCurrentView','renderJobs','renderDesktopJobs','renderDashboard'].forEach(function(f){ try { if (typeof window[f] === 'function') window[f](); } catch(e){} }); }
+  async function photoMap(){ return (await idbG('bp_blobs')) || {}; }
+  async function photosFor(data, have){
+    var refs = S(data).match(/bpb:[A-Za-z0-9_\-]+/g) || [];
+    for (var i = 0; i < refs.length; i++) if (!have[refs[i]]) { var v = await idbG('bpb1:' + refs[i]); if (v) have[refs[i]] = v; }
+    return have;
+  }
+  async function applyRows(rows){
+    await load();
+    var changed = 0, have = null;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i], key = row.kind + '|' + row.id, mine = OUT[key];
+      if (mine && Date.parse(mine.updated_at) >= Date.parse(row.updated_at)) continue;   /* our newer change is on its way */
+      if (mine) delete OUT[key];
+      var dead = !!row.deleted_at, data = row.data || {};
+      if (data._restoredAt) { data = clone(data); delete data._restoredAt; }
+      var lean = dead ? 'D' : C(data);
+      if (SNAP[key] === lean) continue;
+      if (row.kind.charAt(0) === '@') {
+        var coll = row.kind.slice(1);
+        if (!coll) { if (dead) delete DB[row.id]; else DB[row.id] = clone(data.v); }
+        else { if (!isObj(DB[coll])) DB[coll] = {}; if (dead) delete DB[coll][row.id]; else DB[coll][row.id] = clone(data.v); }
+      } else {
+        var list = Array.isArray(DB[row.kind]) ? DB[row.kind] : (DB[row.kind] = []);
+        var at = -1; for (var j = 0; j < list.length; j++) if (String(list[j].id) === row.id) { at = j; break; }
+        if (dead) {
+          if (at > -1) list.splice(at, 1);
+          if (!isObj(DB.tombstones)) DB.tombstones = {};
+          DB.tombstones[row.kind + ':' + row.id] = row.deleted_at;
+          SNAP['@tombstones|' + row.kind + ':' + row.id] = C({ v: row.deleted_at });
+        } else {
+          if (!have) have = await photoMap();
+          await photosFor(data, have);
+          var rec = (typeof bpJoinBlobs === 'function') ? bpJoinBlobs(clone(data), have) : clone(data);
+          if (at > -1) list[at] = rec; else list.push(rec);
+        }
+      }
+      SNAP[key] = lean; changed++;
+    }
+    if (changed) {
+      applying = true;
+      try { if (typeof ensureDbShape === 'function') ensureDbShape(); } catch(e){}
+      try { if (typeof window.bpPersist === 'function') window.bpPersist(); } catch(e){}
+      applying = false;
+      rerender();
+    }
+    await keep();
+    return changed;
+  }
+  async function pull(){
+    var since = ls('bp_sb_cursor') || '1970-01-01T00:00:00Z';
+    var from = iso(Math.max(0, Date.parse(since) - LOOKBACK)), got = 0, newest = since, offset = 0;
+    for (;;) {
+      var q = 'bsp_items?select=kind,id,data,updated_at,server_at,deleted_at,device,source&server_at=gte.' + encodeURIComponent(from) + '&order=server_at.asc,kind.asc,id.asc&limit=' + PAGE + '&offset=' + offset;
+      var rows = await rest('GET', q) || [];
+      got += await applyRows(rows);
+      rows.forEach(function(r){ if (Date.parse(r.server_at) > Date.parse(newest)) newest = r.server_at; });
+      if (rows.length < PAGE) break;
+      offset += PAGE;
+    }
+    ls('bp_sb_cursor', newest);
+    return got;
+  }
+
+  /* one round: changes here → the line → Supabase → other devices' changes back */
+  var round = null;
+  function syncNow(){
+    if (!isOn()) return Promise.resolve({ off: true });
+    if (round) return round;
+    round = (async function(){
+      ST.busy = true; paint();
+      var r = { sent: 0, got: 0 };
+      try {
+        if (ls('bp_sb_joined') === '1') await scan();
+        if (!sess()) throw new Error('Not signed in');
+        if (navigator.onLine === false) throw new Error('No signal — saved on this ' + (IS_DESK ? 'computer' : 'phone') + ', sends when you have signal');
+        if (ls('bp_sb_joined') !== '1') {
+          /* a device joining: take what is already in Supabase first and send nothing old from here,
+             so a stale copy on this device can't overwrite newer work (the Mac's one-time move sets joined itself) */
+          await load(); r.got = await pull();
+          SNAP = items(window.DB); await keep(); ls('bp_sb_joined', '1');
+        } else {
+          r.sent = await push();
+          r.got = await pull();
+        }
+        ST.err = ''; ST.last = iso(); ls('bp_sb_last', ST.last);
+      } catch(e){ ST.err = (e && e.message) || String(e); if (/Failed to fetch|NetworkError|Load failed/i.test(ST.err)) ST.err = 'No signal — saved on this device, sends when you have signal'; }
+      ST.busy = false; round = null; paint();
+      return r;
+    })();
+    return round;
+  }
+
+  /* every save in the app: look for changes a moment later (only when the switch is on) */
+  var t = null;
+  function soon(){ if (!isOn() || applying || ls('bp_sb_joined') !== '1') return; clearTimeout(t); t = setTimeout(syncNow, 1500); }
+  ['save', 'saveDB'].forEach(function(fn){
+    var f = window[fn]; if (typeof f !== 'function' || f.__v6937) return;
+    var w = function(){ var r = f.apply(this, arguments); soon(); return r; };
+    Object.keys(f).forEach(function(k){ try { w[k] = f[k]; } catch(e){} });
+    w.__v6937 = 1; window[fn] = w; try { (0, eval)(fn + ' = window.' + fn); } catch(e){}
+  });
+  window.addEventListener('online', function(){ if (isOn()) syncNow(); });
+  window.addEventListener('focus', function(){ if (isOn()) syncNow(); });
+  document.addEventListener('visibilitychange', function(){ if (isOn()) { if (document.hidden) scan(); else syncNow(); } });
+  setInterval(function(){ if (isOn() && !document.hidden) syncNow(); }, EVERY);
+
+  /* ── on screen: one line on the Sync page; a small "N waiting" chip only while the switch is on ── */
+  var I = {
+    db:  '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+    off: '<line x1="2" y1="2" x2="22" y2="22"/><path d="M5.8 8.2A7 7 0 0 0 9 20h9a5 5 0 0 0 1.6-.3M22 15a5 5 0 0 0-4-5h-1.3A7 7 0 0 0 10 4.1"/>',
+    ok:  '<polyline points="20 6 9 17 4 12"/>'
+  };
+  function ic(n, sz){ return '<svg viewBox="0 0 24 24" style="width:' + (sz || 16) + 'px;height:' + (sz || 16) + 'px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + I[n] + '</svg>'; }
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function cardHTML(){
+    var M = 'font-size:13px;color:var(--muted);line-height:1.55';
+    var h = '<div style="font-size:15px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center">' + ic('db', 18) + 'Supabase saving</div>';
+    if (!isOn()) return h + '<div style="' + M + '">Built in and switched off. Your data still saves the way it does today. It turns on when we move your data over.</div>';
+    var s = sess();
+    if (ST.busy) h += '<div style="color:#0A84FF;font-weight:800;font-size:14px">Saving…</div>';
+    else if (ST.err) h += '<div style="color:#FF9F0A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:flex-start">' + ic('off') + '<span>' + E(ST.err) + '</span></div>';
+    else h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center">' + ic('ok') + '<span>On' + (ST.last ? ' · saved ' + E(new Date(ST.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '') + '</span></div>';
+    h += '<div style="' + M + ';margin-top:4px">' + (ST.waiting ? ST.waiting + ' change' + (ST.waiting === 1 ? '' : 's') + ' waiting to send. ' : 'Nothing waiting. ') + (s && s.user && s.user.email ? 'Signed in as ' + E(s.user.email) + '.' : '') + '</div>';
+    if (!s) h += '<div style="margin-top:10px;display:grid;gap:8px"><input id="bp937-em" type="email" autocomplete="username" placeholder="Email" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
+      + '<input id="bp937-pw" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
+      + '<button type="button" id="bp937-in" style="padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Sign in</button></div>';
+    return h;
+  }
+  function paint(){
+    var anchor = document.getElementById('bp-cksync-card');
+    var card = document.getElementById('bp937');
+    if (anchor && !card) { card = document.createElement('div'); card.id = 'bp937'; card.className = anchor.className; card.style.cssText = anchor.style.cssText; card.style.marginTop = '12px'; anchor.insertAdjacentElement('afterend', card); }
+    if (card) {
+      var h = cardHTML(); if (card.__h !== h) { card.__h = h; card.innerHTML = h; }
+      var b = document.getElementById('bp937-in');
+      if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var em = document.getElementById('bp937-em').value.trim(), pw = document.getElementById('bp937-pw').value; try { await signIn(em, pw); ST.err = ''; syncNow(); } catch(e){ ST.err = e.message; } paint(); }; }
+    }
+    var chip = document.getElementById('bp937-chip');
+    if (isOn() && ST.waiting > 0) {
+      if (!chip) { chip = document.createElement('div'); chip.id = 'bp937-chip'; chip.style.cssText = 'position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:6px;align-items:center;padding:6px 11px;border-radius:999px;background:rgba(40,40,44,.92);color:#FF9F0A;font:700 12px -apple-system,system-ui,sans-serif;pointer-events:none'; document.body.appendChild(chip); }
+      chip.innerHTML = ic('off', 14) + ST.waiting + ' waiting';
+    } else if (chip) chip.remove();
+  }
+  new MutationObserver(function(){ if (document.getElementById('bp-cksync-card') && !document.getElementById('bp937')) paint(); }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(paint, 0);
+
+  /* for the one-time move, tests and Claude's checks */
+  window.bpSB = {
+    url: SB_URL, isOn: isOn, status: function(){ return { on: isOn(), signedIn: !!sess(), busy: ST.busy, err: ST.err, last: ST.last, waiting: ST.waiting }; },
+    signIn: signIn, signUp: signUp, signOut: signOut, syncNow: syncNow, scan: scan, push: push, pull: pull, items: items, applyRows: applyRows,
+    _reset: function(){ SNAP = null; OUT = null; ready = null; }
+  };
+  if (isOn()) setTimeout(syncNow, 3000);
+  console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.37 — Supabase saving built in (' + (isOn() ? 'on' : 'off until the move') + ')');
 })();
 </script>
