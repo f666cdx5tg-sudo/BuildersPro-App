@@ -33269,10 +33269,10 @@ html,body{background:var(--bg) !important}
     var list = await call('driveList', {});
     if (!list.ok) throw new Error(list.err || 'iCloud Drive is not available');
     var ent = (list.states || []).filter(function(s){ return s.name === FILE; })[0];
-    if (!ent || ent.pending) { ST.err = PAUSE + ' The shared file is still coming down from iCloud.'; return { paused: 1, waiting: 1 }; }
+    if (!ent || ent.pending) { ST.err = PAUSE + ' The shared file is still coming down from iCloud.'; setTimeout(function(){ window.bpDriveSync(); }, 10000); return { paused: 1, waiting: 1 }; }
     var r = await call('driveGet', { name: FILE }), remote = null;
     if (r.ok && r.text) { try { remote = JSON.parse(r.text); } catch(e){} }
-    if (!remote || !remote.db || !(remote.db.jobs || []).length) { ST.err = PAUSE + ' The shared file is still coming down from iCloud.'; return { paused: 1, waiting: 1 }; }
+    if (!remote || !remote.db || !(remote.db.jobs || []).length) { ST.err = PAUSE + ' The shared file is still coming down from iCloud.'; setTimeout(function(){ window.bpDriveSync(); }, 10000); return { paused: 1, waiting: 1 }; }
     var blobs = {}, mine = bpSplitBlobs(DB, blobs);
     if (S(mine) === S(remote.db)) { ST.err = PAUSE; if (ST.left) await photosDown(); return { paused: 1, same: 1 }; }
     var base = await idbG('bp_one_base'), hist = remote.history || [];
