@@ -26336,8 +26336,8 @@ html,body{background:var(--bg) !important}
     if (S(mine) === S(remote.db)) { ST.err = PAUSE; if (ST.left) await photosDown(); return { paused: 1, same: 1 }; }
     var base = await idbG('bp_one_base'), hist = remote.history || [];
     var shared = !!(base && base.rev && (base.rev === remote.rev || hist.indexOf(base.rev) >= 0));
-    if (shared && ls(DIRTY)) { ST.err = 'iCloud sync is paused. This ' + (IS_DESK ? 'computer' : 'phone') + ' has changes the shared file doesn\u2019t have yet; they are kept here.'; return { paused: 1, keptLocal: 1 }; }
-    if (!shared && (mine.jobs || []).length) {
+    if (shared && ls(DIRTY) && (mine.jobs || []).length) { ST.err = 'iCloud sync is paused. This ' + (IS_DESK ? 'computer' : 'phone') + ' has changes the shared file doesn\u2019t have yet; they are kept here.'; return { paused: 1, keptLocal: 1 }; }
+    if ((mine.jobs || []).length) {                               /* always keep this device's copy first */
       var k = await call('drivePut', { name: 'keep-' + DEV + '-' + Date.now().toString(36) + '.json', text: S({ at: new Date().toISOString(), dev: DEV, app: (typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''), db: mine }) });
       if (!k.ok) { ST.err = PAUSE + ' Could not save this device\u2019s own copy first, so nothing was changed.'; return { paused: 1 }; }
     }
