@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.41';
+var APP_VERSION = '6.9.42';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -26222,7 +26222,7 @@ html,body{background:var(--bg) !important}
   /* ── one round: read the file, lay this device's changes on top, write it, show the result ── */
   async function round(){
     await loaded;
-    if (window.BP_FREEZE) { ST.err = 'iCloud sync is paused while your data is checked. Nothing is sent or taken.'; return { paused: 1 }; }
+    if (window.BP_FREEZE) return readOnly();
     if (!window.DB || !Array.isArray(DB.jobs)) return null;
     if (!ls('bp_one_pre')) {                                     /* one-time backup of this device's own copy */
       var bk = {}; var w0 = await call('drivePut', { name: 'pre690-' + DEV + '.json', text: S({ at: new Date().toISOString(), dev: DEV, db: bpSplitBlobs(DB, bk) }) });
@@ -26319,6 +26319,36 @@ html,body{background:var(--bg) !important}
     await photosDown();
     return { wrote: write, rev: rev, photosLeft: Object.keys(missing).length };
   }
+  /* v6.9.42: while sync is paused, READ-ONLY: never writes the shared file. A device whose copy shares no history
+     with the file (a fresh install, like the Mac on Dec 2) first saves its own copy beside it as keep-<device>-<time>.json,
+     then shows the file. A device with changes the file doesn't have keeps them and says so. */
+  async function readOnly(){
+    var PAUSE = 'iCloud sync is paused while your data is checked. Nothing is sent.';
+    if (!window.DB || !Array.isArray(DB.jobs)) { ST.err = PAUSE; return { paused: 1 }; }
+    var list = await call('driveList', {});
+    if (!list.ok) throw new Error(list.err || 'iCloud Drive is not available');
+    var ent = (list.states || []).filter(function(s){ return s.name === FILE; })[0];
+    if (!ent || ent.pending) { ST.err = PAUSE + ' The shared file is still coming down from iCloud.'; return { paused: 1, waiting: 1 }; }
+    var r = await call('driveGet', { name: FILE }), remote = null;
+    if (r.ok && r.text) { try { remote = JSON.parse(r.text); } catch(e){} }
+    if (!remote || !remote.db || !(remote.db.jobs || []).length) { ST.err = PAUSE + ' The shared file is still coming down from iCloud.'; return { paused: 1, waiting: 1 }; }
+    var blobs = {}, mine = bpSplitBlobs(DB, blobs);
+    if (S(mine) === S(remote.db)) { ST.err = PAUSE; if (ST.left) await photosDown(); return { paused: 1, same: 1 }; }
+    var base = await idbG('bp_one_base'), hist = remote.history || [];
+    var shared = !!(base && base.rev && (base.rev === remote.rev || hist.indexOf(base.rev) >= 0));
+    if (shared && ls(DIRTY)) { ST.err = 'iCloud sync is paused. This ' + (IS_DESK ? 'computer' : 'phone') + ' has changes the shared file doesn\u2019t have yet; they are kept here.'; return { paused: 1, keptLocal: 1 }; }
+    if (!shared && (mine.jobs || []).length) {
+      var k = await call('drivePut', { name: 'keep-' + DEV + '-' + Date.now().toString(36) + '.json', text: S({ at: new Date().toISOString(), dev: DEV, app: (typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''), db: mine }) });
+      if (!k.ok) { ST.err = PAUSE + ' Could not save this device\u2019s own copy first, so nothing was changed.'; return { paused: 1 }; }
+    }
+    ls(DIRTY, null);
+    await idbS('bp_one_base', { rev: remote.rev, dev: remote.dev || '', db: remote.db });
+    ls('bp_one_seen', String(ent.at || ''));
+    await adopt(remote.db, blobs); await photosDown();
+    ST.err = PAUSE;
+    return { paused: 1, took: 1, jobs: remote.db.jobs.length };
+  }
+  window.bpOneReadOnly = readOnly;
   /* v6.9.2: once this device's data is in, redraw whatever screen is open — the app can reopen straight onto
      a screen (Finance, say) that was drawn before the data finished loading (Stan saw $0 on Finance) */
   var redrawn = false;
