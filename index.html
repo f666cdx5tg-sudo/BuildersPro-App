@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.33';
+var APP_VERSION = '6.9.34';
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -36668,5 +36668,262 @@ html,body{background:var(--bg) !important}
   setInterval(function(){ if (!document.hidden && document.getElementById('bp-cksync-card')) render(); }, 2000);
   setTimeout(render, 0);
   console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.33 — Sync page says what is really going on (' + kind() + ')');
+})();
+</script>
+<script id="v6934">
+/* ══ v6.9.34 — IMPORT RECEIPTS ═══════════════════════════════════════════════
+   Stan (Dec 1, 2026): take the Home Depot and Lowe's receipts, cross check them with my
+   expenses, and put each purchase in BuildersPro itemized.
+   BuildersPro had no way to take expenses in from a file. Now:
+     · iPhone: the dock + on Home and Money opens the Add menu → Import receipts.
+     · Mac / iPad Command Center: Finance → Import receipts (next to + Expense).
+   Pick the receipts file (bsp-import-*.json). A review sheet lists every receipt:
+     · new ones are ticked (tap to untick),
+     · ones already in BuildersPro are greyed out and say which expense they match
+       (same receipt number, or same amount within 3 days),
+     · ones deleted before stay deleted (never come back).
+   The job is filled in from the file (or the On Site job); tap it to change it.
+   "Add N receipts" saves them as expenses with every line item, refunds as minus amounts,
+   receipts the client paid for marked "client paid". Line icons only. */
+(function(){
+  'use strict';
+  if (window.__bp6934) return; window.__bp6934 = 1;
+  var IS_DESK = !!document.getElementById('modal-new-room');
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function money(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function iso(){ return new Date().toISOString(); }
+  function mdy(d){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? m[2] + '/' + m[3] + '/' + m[1] : (d || ''); }
+  function days(a, b){ var x = Date.parse(a + 'T12:00:00'), y = Date.parse(b + 'T12:00:00'); return (isNaN(x) || isNaN(y)) ? 999 : Math.abs(x - y) / 864e5; }
+  function norm(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function refToken(ref){ return String(ref || '').split(/\s/)[0]; }
+  /* One fixed id per receipt (ref + date + amount: an order can have several returns under one number),
+     so a receipt deleted after import is tombstoned and never comes back. */
+  function impId(r){ return 'imp_' + (String(r.ref || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 48) + '_' + String(r.date || '').replace(/-/g, '') + '_' + Math.round((+r.amount || 0) * 100)).replace(/-/g, 'm'); }
+  function sameRef(e, r){ return e.importRef === r.ref && e.date === r.date && Math.abs((+e.amount || 0) - (+r.amount || 0)) < 0.005; }
+  function jobs(){ return (window.DB && DB.jobs || []).filter(function(j){ return j && !j.archived && j.status !== 'Archived'; }); }
+  function activeJob(){ try { return (typeof bpActiveJob === 'function' && bpActiveJob()) || ''; } catch(e){ return ''; } }
+  function tomb(id){ return !!(DB.tombstones && DB.tombstones['expenses:' + id]); }
+
+  var I = {
+    imp:  '<path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+    ok:   '<polyline points="20 6 9 17 4 12"/>',
+    x:    '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    same: '<line x1="6" y1="12" x2="18" y2="12"/>'
+  };
+  function ic(n, sz){ return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:' + (sz || 18) + 'px;height:' + (sz || 18) + 'px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">' + I[n] + '</svg>'; }
+
+  /* ── matching: which receipts are already in BuildersPro ── */
+  function matchAll(list, jobId){
+    var used = {}, exp = (DB.expenses || []), seen = {};
+    list.forEach(function(r){ var t = refToken(r.ref); seen[t] = (seen[t] || 0) + 1; });
+    return list.map(function(r){
+      var id = impId(r), tok = refToken(r.ref), amt = +r.amount || 0;
+      if (tomb(id)) return { st: 'deleted' };
+      var hit = exp.find(function(e){ return !used[e.id] && (e.id === id || sameRef(e, r)); });
+      if (!hit && tok.length >= 6) {
+        /* Same receipt number in the description or notes. A refund only matches a refund (the order
+           number is on both); a number used more than once in the file also needs the same amount. */
+        hit = exp.find(function(e){
+          if (used[e.id]) return false;
+          if (((+e.amount || 0) < 0) !== (amt < 0)) return false;
+          if (seen[tok] > 1 && Math.abs((+e.amount || 0) - amt) >= 0.005) return false;
+          var t = [e.desc, e.notes, e.po, e.receiptNo].join(' ');
+          if (t.indexOf(tok) > -1) return true;
+          return /lowe/i.test(r.vendor || '') && tok.length > 12 && /lowe/i.test(t + ' ' + (e.vendor || '')) && t.indexOf(tok.slice(-6)) > -1;
+        });
+      }
+      if (!hit) {
+        hit = exp.find(function(e){
+          if (used[e.id]) return false;
+          if (Math.abs((+e.amount || 0) - amt) >= 0.005) return false;
+          if (days(e.date, r.date) > 3) return false;
+          return !jobId || !e.jobId || e.jobId === jobId;
+        });
+      }
+      if (hit) { used[hit.id] = 1; return { st: 'have', e: hit }; }
+      return { st: 'new' };
+    });
+  }
+
+  /* ── pick the job: the file's job by name, else the On Site job ── */
+  function guessJob(name){
+    var js = jobs(), want = norm(name).split(' ').filter(function(w){ return w.length > 2 && !/^(st|street|ave|the|and)$/.test(w); });
+    var best = '', score = 0;
+    js.forEach(function(j){
+      var hay = norm([j.name, j.address].join(' ')), s = 0;
+      want.forEach(function(w){ if ((' ' + hay + ' ').indexOf(' ' + w + ' ') > -1) s += /^\d+$/.test(w) ? 2 : 1; });
+      if (s > score) { score = s; best = j.id; }
+    });
+    if (best) return best;
+    var a = activeJob(); if (a && js.some(function(j){ return j.id === a; })) return a;
+    return js.length === 1 ? js[0].id : '';
+  }
+
+  /* ── the review sheet ── */
+  var css = document.createElement('style'); css.id = 'bp-v6934-css';
+  css.textContent = [
+    '#bp-imp-veil{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}',
+    '#bp-imp{box-sizing:border-box;width:min(560px,100vw);max-height:min(88vh,860px);display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom));',
+    ' background:color-mix(in srgb,var(--card,#1c1c1e) 70%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);',
+    ' border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 -10px 36px rgba(0,0,0,.4);color:var(--text,#fff);font-family:inherit;animation:bpImpUp .18s ease-out}',
+    '@media (min-width:700px){#bp-imp-veil{align-items:center}#bp-imp{border-radius:22px}}',
+    '@keyframes bpImpUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}',
+    '#bp-imp .t{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}',
+    '#bp-imp .s{font-size:13px;color:var(--muted,#8e8e93);margin:2px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#bp-imp .job{position:relative;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.14);margin-bottom:8px}',
+    '#bp-imp .job .l{font-size:12px;font-weight:700;color:var(--muted,#8e8e93);flex:0 0 auto}',
+    '#bp-imp .job .v{flex:1;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#bp-imp .job .dn{color:var(--muted,#8e8e93);font-size:12px}',
+    '#bp-imp .job select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}',
+    '#bp-imp .sum{font-size:13px;font-weight:700;color:var(--muted,#8e8e93);margin:2px 2px 8px}',
+    '#bp-imp .sum b{color:var(--text,#fff)}',
+    '#bp-imp .list{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:14px;background:rgba(127,127,127,.08)}',
+    '#bp-imp .r{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(127,127,127,.16);cursor:pointer}',
+    '#bp-imp .r:last-child{border-bottom:none}',
+    '#bp-imp .r .ck{flex:0 0 24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(127,127,127,.5);color:#fff;box-sizing:border-box}',
+    '#bp-imp .r.on .ck{background:#30D158;border-color:#30D158}',
+    '#bp-imp .r.have,#bp-imp .r.deleted{cursor:default;opacity:.55}',
+    '#bp-imp .r.have .ck,#bp-imp .r.deleted .ck{border-color:transparent;color:var(--muted,#8e8e93)}',
+    '#bp-imp .r .m{flex:1;min-width:0}',
+    '#bp-imp .r .n{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#bp-imp .r .d{font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#bp-imp .r .a{font-size:15px;font-weight:800;white-space:nowrap}',
+    '#bp-imp .r .a.neg{color:#30D158}',
+    '#bp-imp .btns{display:flex;gap:8px;margin-top:10px}',
+    '#bp-imp .btns button{all:unset;box-sizing:border-box;flex:1;text-align:center;padding:13px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer}',
+    '#bp-imp .go{background:#30D158;color:#fff}',
+    '#bp-imp .go[disabled]{opacity:.4;cursor:default}',
+    '#bp-imp .no{background:rgba(127,127,127,.18);flex:0 0 34% !important}',
+    '.bp-imp-btn{display:inline-flex;align-items:center;gap:6px;color:#0A84FF !important;border-color:rgba(10,132,255,.5) !important}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  var S = null;   // { pkg, list, match, pick:{}, jobId }
+  function close(){ var v = document.getElementById('bp-imp-veil'); if (v) v.remove(); S = null; }
+
+  function rowHTML(r, i){
+    var m = S.match[i], on = m.st === 'new' && S.pick[i];
+    var cls = m.st === 'new' ? (on ? 'r on' : 'r') : 'r ' + m.st;
+    var items = (r.items || []).length;
+    var d = mdy(r.date) + ' · ' + items + ' item' + (items === 1 ? '' : 's') + (r.paidBy === 'client' ? ' · client paid' : '');
+    if (m.st === 'have') d = 'Already in: ' + (m.e.desc || 'expense') + ' · ' + mdy(m.e.date);
+    if (m.st === 'deleted') d = 'You deleted this one before';
+    return '<div class="' + cls + '" data-i="' + i + '"><span class="ck">' + (m.st === 'new' ? (on ? ic('ok', 14) : '') : ic('same', 14)) + '</span>'
+      + '<span class="m"><div class="n">' + E(r.desc || (r.vendor + ' ' + r.ref)) + '</div><div class="d">' + E(d) + '</div></span>'
+      + '<span class="a' + ((+r.amount || 0) < 0 ? ' neg' : '') + '">' + money(r.amount) + '</span></div>';
+  }
+  function counts(){
+    var n = 0, have = 0, del = 0, tot = 0;
+    S.list.forEach(function(r, i){ var m = S.match[i]; if (m.st === 'have') have++; else if (m.st === 'deleted') del++; else if (S.pick[i]) { n++; tot += +r.amount || 0; } });
+    return { n: n, have: have, del: del, tot: Math.round(tot * 100) / 100 };
+  }
+  function paint(){
+    var o = document.getElementById('bp-imp'); if (!o) return;
+    var c = counts(), j = jobs().find(function(x){ return x.id === S.jobId; });
+    o.querySelector('.job .v').textContent = j ? j.name : 'Pick a job';
+    o.querySelector('.sum').innerHTML = '<b>' + c.n + ' to add</b> (' + money(c.tot) + ')' + (c.have ? ' · ' + c.have + ' already in BuildersPro' : '') + (c.del ? ' · ' + c.del + ' deleted before' : '');
+    o.querySelector('.list').innerHTML = S.list.map(rowHTML).join('');
+    var go = o.querySelector('.go');
+    go.textContent = c.n ? 'Add ' + c.n + ' receipt' + (c.n === 1 ? '' : 's') : 'Nothing to add';
+    if (c.n && S.jobId) go.removeAttribute('disabled'); else go.setAttribute('disabled', '');
+  }
+  function rematch(){
+    S.match = matchAll(S.list, S.jobId);
+    S.pick = {}; S.match.forEach(function(m, i){ if (m.st === 'new') S.pick[i] = 1; });
+  }
+  function open(pkg){
+    var list = (pkg && pkg.expenses || []).filter(function(r){ return r && r.ref && r.date && isFinite(+r.amount); });
+    if (!list.length) { try { toast('That file has no receipts BuildersPro can read'); } catch(e){} return; }
+    close();
+    S = { pkg: pkg, list: list, jobId: guessJob(pkg.job || '') };
+    rematch();
+    var v = document.createElement('div'); v.id = 'bp-imp-veil'; v.setAttribute('data-bp-nozoom', '');
+    var opts = '<option value="">Pick a job</option>' + jobs().map(function(j){ return '<option value="' + E(j.id) + '">' + E(j.name) + '</option>'; }).join('');
+    v.innerHTML = '<div id="bp-imp" role="dialog" aria-label="Import receipts">'
+      + '<div class="t">' + ic('imp', 20) + 'Import receipts</div>'
+      + '<div class="s">' + E(pkg.source || 'Receipts file') + '</div>'
+      + '<div class="job"><span class="l">Job</span><span class="v"></span><span class="dn">&#9662;</span><select aria-label="Job">' + opts + '</select></div>'
+      + '<div class="sum"></div><div class="list"></div>'
+      + '<div class="btns"><button type="button" class="no">Cancel</button><button type="button" class="go">Add</button></div></div>';
+    document.body.appendChild(v);
+    var sel = v.querySelector('select'); sel.value = S.jobId || '';
+    sel.onchange = function(){ S.jobId = sel.value; rematch(); paint(); };
+    v.addEventListener('click', function(e){
+      if (e.target === v || e.target.closest('.no')) return close();
+      if (e.target.closest('.go')) return commit();
+      var r = e.target.closest('.r'); if (!r) return;
+      var i = +r.getAttribute('data-i'); if (S.match[i].st !== 'new') return;
+      if (S.pick[i]) delete S.pick[i]; else S.pick[i] = 1; paint();
+    });
+    paint();
+  }
+
+  function commit(){
+    if (!S || !S.jobId) return;
+    if (!DB.expenses) DB.expenses = [];
+    var who = ''; try { who = (typeof _userName !== 'undefined' && _userName) || ''; } catch(e){}
+    var n = 0, tot = 0, t = iso();
+    S.list.forEach(function(r, i){
+      if (S.match[i].st !== 'new' || !S.pick[i]) return;
+      var id = impId(r);
+      if (DB.expenses.some(function(e){ return e.id === id; }) || tomb(id)) return;
+      var desc = r.desc || (r.vendor + ' ' + r.ref);
+      if (r.paidBy === 'client' && !/client paid/i.test(desc)) desc += ' (client paid)';
+      DB.expenses.push({
+        id: id, desc: desc, jobId: S.jobId, amount: Math.round((+r.amount || 0) * 100) / 100,
+        date: r.date, category: r.category || 'Materials', vendor: r.vendor || '',
+        items: (r.items || []).filter(function(it){ return it && it.name; }).map(function(it){ return { name: String(it.name), cost: Math.round((+it.cost || 0) * 100) / 100 }; }),
+        notes: r.notes || '', paidBy: r.paidBy === 'client' ? 'client' : 'me', importRef: r.ref,
+        receiptSrc: null, createdBy: who, created: t, updatedAt: t, importedAt: t
+      });
+      n++; tot += +r.amount || 0;
+    });
+    close();
+    try { if (typeof bpSave === 'function') bpSave(); else if (typeof save === 'function') save(); } catch(e){}
+    ['renderFinance', 'renderDesktopFinance', 'renderDashboard', 'renderHome'].forEach(function(f){ try { if (typeof window[f] === 'function') window[f](); } catch(e){} });
+    try { toast(n ? 'Added ' + n + ' receipt' + (n === 1 ? '' : 's') + ' · ' + money(tot) : 'Nothing new to add'); } catch(e){}
+    return n;
+  }
+
+  /* ── the file picker ── */
+  function pickFile(){
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain';
+    inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function(){ var p = null; try { p = JSON.parse(rd.result); } catch(e){} if (!p || !p.bspImport) { try { toast('That isn’t a BuildersPro receipts file'); } catch(e){} return; } open(p); };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+  window.bpImportReceipts = pickFile;
+  window.bpImportReceiptsOpen = open;     // tests / previews
+  window.bpImportReceiptsCommit = commit;
+  window.bpImportMatch = matchAll;
+
+  /* ── where it lives ── */
+  if (IS_DESK) {
+    var put = function(){
+      var bar = document.querySelector('#view-finance .view-actions'); if (!bar || bar.querySelector('.bp-imp-btn')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost bp-imp-btn';
+      b.innerHTML = ic('imp', 15) + 'Import receipts'; b.onclick = pickFile;
+      var after = [].find.call(bar.querySelectorAll('button'), function(x){ return /Expense/.test(x.textContent); });
+      if (after && after.nextSibling) bar.insertBefore(b, after.nextSibling); else bar.appendChild(b);
+    };
+    put(); setInterval(put, 1500);
+  } else {
+    /* Add menu (v6.9.29): one more row, under Invoice. */
+    var addRow = function(){
+      var m = document.getElementById('bp-addm'); if (!m || m.querySelector('.bp-imp-row')) return;
+      var names = [].map.call(m.querySelectorAll('button .nm'), function(x){ return x.textContent; });
+      if (names.indexOf('Invoice') < 0) return;
+      m.insertAdjacentHTML('beforeend', '<div class="sep"></div><button type="button" role="menuitem" class="bp-imp-row"><span class="ic"><svg viewBox="0 0 24 24">' + I.imp + '</svg></span><span class="nm">Import receipts</span></button>');
+      m.lastElementChild.onclick = function(){ try { if (window.bpCloseAddMenu) bpCloseAddMenu(); } catch(e){} pickFile(); };
+    };
+    new MutationObserver(addRow).observe(document.body, { childList: true });
+  }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-imp-veil')) close(); });
+  console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.34 — Import receipts');
 })();
 </script>
