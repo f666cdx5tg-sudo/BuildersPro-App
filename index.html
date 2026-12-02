@@ -1632,12 +1632,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.39';
+var APP_VERSION = '6.9.40';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
 var APP_WHERE = (function(){ try { return (window.BPShell || /BuildersProShell/.test(navigator.userAgent || '')) ? 'X' : 'W'; } catch(e){ return 'W'; } })();
 var APP_VERSION_LABEL = APP_VERSION + ' ' + APP_WHERE;
+/* v6.9.40 (Dec 2 2026): Stan's Peach St work went missing after a fresh Mac build synced. Until it is put back,
+   iCloud sync, the automatic daily backup file and the on-device safety copies are PAUSED, so nothing can be
+   overwritten or rotated out while the good copies are found. Lifted only on Stan's yes. */
+var BP_FREEZE = true; try { window.BP_FREEZE = true; } catch(e){}
 /* v6.2.2: one money format everywhere — whole dollars stay clean ($45,000), anything with cents always shows two digits ($30.30, never $30.3) */
 function bpMoney(n){ var v = Math.round((+n || 0) * 100) / 100, a = Math.abs(v); return (v < 0 ? '-$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
@@ -28707,6 +28711,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
   /* ── 3. daily safety copies (records; photos are kept on the phone) ── */
   var SAFE_KEYS = 'bp_safety_index';
   function safetyCopy(why){
+    if (window.BP_FREEZE) return;   /* v6.9.40: keep the copies already on this device */
     try {
       if (!DB || !Array.isArray(DB.jobs) || !DB.jobs.length) return;   /* never save an empty copy over good ones */
       var blobs = {}, meta = bpSplitBlobs(DB, blobs);
@@ -29119,7 +29124,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
   };
 
   /* once a day, quietly, 20 s after opening */
-  setTimeout(function(){ if (shell() && ls(KEY_AT) !== today()) window.bpDailyFileNow(); }, 20000);
+  setTimeout(function(){ if (shell() && ls(KEY_AT) !== today() && !window.BP_FREEZE) window.bpDailyFileNow(); }, 20000);   /* v6.9.40: paused */
 
   /* card on the Sync screen */
   function paint(){
@@ -33142,6 +33147,7 @@ html,body{background:var(--bg) !important}
   /* ── one round: read the file, lay this device's changes on top, write it, show the result ── */
   async function round(){
     await loaded;
+    if (window.BP_FREEZE) { ST.err = 'iCloud sync is paused while your data is checked. Nothing is sent or taken.'; return { paused: 1 }; }
     if (!window.DB || !Array.isArray(DB.jobs)) return null;
     if (!ls('bp_one_pre')) {                                     /* one-time backup of this device's own copy */
       var bk = {}; var w0 = await call('drivePut', { name: 'pre690-' + DEV + '.json', text: S({ at: new Date().toISOString(), dev: DEV, db: bpSplitBlobs(DB, bk) }) });
@@ -33195,6 +33201,9 @@ html,body{background:var(--bg) !important}
       var eb = {}; await adopt(remote.db, eb); await photosDown();
       return { tookShared: 1 };
     }
+    /* v6.9.40: a device with no jobs that can't see the shared file yet (a fresh install, iCloud still
+       filling in the folder) waits — it never starts a new, empty shared file (Mac, Dec 2 2026) */
+    if (!remote && (mine.jobs || []).length === 0) return { waiting: 1 };
     if (!remote) { result = mine; write = true; }
     else if (base && remote.rev === base.rev) {
       if (!dirtyAt) { ls('bp_one_seen', String(ent.at || '')); if (ST.left) await photosDown(); return { same: 1 }; }
@@ -37308,7 +37317,7 @@ html,body{background:var(--bg) !important}
     var s = sess();
     if (!isOn()) {
       h += '<div style="' + M + '">Built in and switched off. Your data still saves the way it does today. It turns on when we move your data over.</div>';
-      if (s && s.user && s.user.email) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Login set up: ' + E(s.user.email) + '</span></div>';
+      if (s && s.user && s.user.email) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Login set up: ' + E(s.user.email) + '</span></div>' + testHTML();
       else h += '<div style="' + M + ';margin-top:8px">Set up your BuildersPro login: type your email and pick a password. Only you see the password. Supabase emails you a link to confirm; tap it, then come back and tap Sign in.</div>' + form(true);
       if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
       return h;
@@ -37331,6 +37340,7 @@ html,body{background:var(--bg) !important}
       function vals(){ return { em: (document.getElementById('bp937-em') || {}).value.trim(), pw: (document.getElementById('bp937-pw') || {}).value || '' }; }
       function say(t, col){ UI.note = t; UI.noteColor = col || ''; }
       if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var v = vals(); if (!v.em || !v.pw) { say('Type your email and password first.', '#FF9F0A'); paint(); return; } try { await signIn(v.em, v.pw); ST.err = ''; say('Signed in.', '#30D158'); syncNow(); } catch(e){ ST.err = isOn() ? e.message : ''; say(/confirm/i.test(e.message) ? 'Tap the link in the email from Supabase first, then Sign in.' : 'Didn’t sign in: ' + e.message, '#FF453A'); } paint(); }; }
+      testWire();
       var up = document.getElementById('bp937-up');
       if (up && !up.__w) { up.__w = 1; up.onclick = async function(){ var v = vals(); if (!/.+@.+\..+/.test(v.em)) { say('Type your email first.', '#FF9F0A'); paint(); return; } if (v.pw.length < 8) { say('Pick a password of at least 8 characters.', '#FF9F0A'); paint(); return; } up.disabled = true; try { var r = await signUp(v.em, v.pw); say(r ? 'Login set up.' : 'Check your email for a link from Supabase and tap it. The page it opens may not load, that’s fine. Then come back here and tap Sign in.', r ? '#30D158' : '#0A84FF'); } catch(e){ say('Didn’t set up the login: ' + e.message, '#FF453A'); } paint(); }; }
     }
@@ -37343,10 +37353,79 @@ html,body{background:var(--bg) !important}
   new MutationObserver(function(){ var a = document.getElementById('bp-cksync-card'), c = document.getElementById('bp937'); if (a && (!c || c.previousElementSibling !== a)) paint(); }).observe(document.body, { childList: true, subtree: true });
   setTimeout(paint, 0);
 
+
+  /* ── v6.9.40: the no-signal test, with sample entries only ─────────────────────
+     Never touches the app's data (DB) and never the switch. Three sample expenses go into their own
+     waiting line on this device (bp_sb_test_outbox), are sent as kind 'test.expenses' when there is
+     signal, and Supabase is then read back to show what it holds. Remove sample entries marks them deleted. */
+  var TST = { out: null, note: '', sb: null };
+  function tLoad(){ return TST.out ? Promise.resolve() : idbG('bp_sb_test_outbox').then(function(v){ TST.out = v || {}; }); }
+  function tKeep(){ return idbS('bp_sb_test_outbox', TST.out); }
+  function tWaiting(){ return TST.out ? Object.keys(TST.out).length : 0; }
+  var SAMPLES = [ ['Sample: lumber', 12.34], ['Sample: fittings', 5.66], ['Sample: permit fee', 20.00] ];
+  async function testAdd(){
+    await tLoad();
+    var t = iso(), base = 'test_' + Date.now().toString(36);
+    SAMPLES.forEach(function(x, i){
+      var id = base + '_' + (i + 1);
+      TST.out[id] = { kind: 'test.expenses', id: id, job_id: null, data: { id: id, description: x[0], amount: x[1], date: t.slice(0, 10), sample: true }, updated_at: t, device: DEV, source: 'app', deleted_at: null };
+    });
+    await tKeep(); TST.sb = null; paint();
+    return testSend();
+  }
+  async function testRemove(){
+    await tLoad();
+    var rows = await rest('GET', 'bsp_items?select=id&kind=eq.test.expenses&deleted_at=is.null') || [], t = iso();
+    rows.forEach(function(r){ TST.out[r.id] = { kind: 'test.expenses', id: r.id, job_id: null, data: {}, updated_at: t, device: DEV, source: 'app', deleted_at: t }; });
+    await tKeep(); return testSend();
+  }
+  var tBusy = false;
+  async function testSend(){
+    await tLoad();
+    if (tBusy) return; tBusy = true;
+    try {
+      var keys = Object.keys(TST.out);
+      if (keys.length) {
+        if (navigator.onLine === false) throw new Error('offline');
+        var s = await token(); if (!s) throw new Error(sess() ? 'offline' : (ST.err || 'Not signed in'));   /* refresh failed with no signal */
+        var rows = keys.map(function(k){ var r = clone(TST.out[k]); r.owner = s.user.id; return r; });
+        await rest('POST', 'bsp_items?on_conflict=owner,kind,id', rows, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+        keys.forEach(function(k){ delete TST.out[k]; }); await tKeep();
+      }
+      var have = await rest('GET', 'bsp_items?select=id,data&kind=eq.test.expenses&deleted_at=is.null') || [];
+      TST.sb = { n: have.length, total: have.reduce(function(a, r){ return a + (+(r.data && r.data.amount) || 0); }, 0) };
+      TST.note = '';
+    } catch(e){
+      var m = (e && e.message) || String(e);
+      TST.note = /offline|Failed to fetch|NetworkError|Load failed|network connection/i.test(m) ? 'No signal: kept on this ' + (IS_DESK ? 'computer' : 'phone') + '. They send by themselves when signal is back.' : 'Didn’t send: ' + m;
+    }
+    tBusy = false; paint();
+  }
+  function testHTML(){
+    var M = 'font-size:13px;color:var(--muted);line-height:1.55', n = tWaiting();
+    var h = '<div style="border-top:1px solid var(--border,#333);margin-top:12px;padding-top:10px"><div style="font-size:14px;font-weight:800">No-signal test (sample entries only)</div>';
+    h += '<div style="' + M + '">Adds 3 sample expenses ($38.00) to Supabase only. Your jobs and money in BuildersPro are not touched.</div>';
+    if (n) h += '<div style="color:#FF9F0A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('off') + '<span>' + n + ' waiting to send</span></div>';
+    else if (TST.sb) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Nothing waiting. Supabase has ' + TST.sb.n + ' sample entr' + (TST.sb.n === 1 ? 'y' : 'ies') + ', $' + TST.sb.total.toFixed(2) + '</span></div>';
+    if (TST.note) h += '<div style="' + M + ';margin-top:4px">' + E(TST.note) + '</div>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
+      + '<button type="button" id="bp937-tadd" style="padding:12px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:14px;font-family:inherit">Add 3 sample entries</button>'
+      + '<button type="button" id="bp937-tdel" style="padding:12px;border-radius:12px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-weight:800;font-size:14px;font-family:inherit">Remove sample entries</button></div></div>';
+    return h;
+  }
+  function testWire(){
+    var a = document.getElementById('bp937-tadd'), d = document.getElementById('bp937-tdel');
+    if (a && !a.__w) { a.__w = 1; a.onclick = function(){ testAdd(); }; }
+    if (d && !d.__w) { d.__w = 1; d.onclick = function(){ testRemove().catch(function(e){ TST.note = 'Needs signal to remove: ' + e.message; paint(); }); }; }
+  }
+  window.addEventListener('online', function(){ if (sess()) testSend(); });
+  setInterval(function(){ if (sess() && TST.out && tWaiting() && !document.hidden) testSend(); }, 10000);
+  tLoad().then(function(){ if (sess() && tWaiting()) testSend(); else paint(); });
+
   /* for the one-time move, tests and Claude's checks */
   window.bpSB = {
     url: SB_URL, isOn: isOn, status: function(){ return { on: isOn(), signedIn: !!sess(), busy: ST.busy, err: ST.err, last: ST.last, waiting: ST.waiting }; },
-    signIn: signIn, signUp: signUp, signOut: signOut, syncNow: syncNow, scan: scan, push: push, pull: pull, items: items, applyRows: applyRows,
+    signIn: signIn, signUp: signUp, testAdd: testAdd, testSend: testSend, testRemove: testRemove, signOut: signOut, syncNow: syncNow, scan: scan, push: push, pull: pull, items: items, applyRows: applyRows,
     _reset: function(){ SNAP = null; OUT = null; ready = null; }
   };
   if (isOn()) setTimeout(syncNow, 3000);
