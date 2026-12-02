@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.43';
+var APP_VERSION = '6.9.44';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -2664,11 +2664,25 @@ function bpAttentionItems() {
   var openPunch = (DB.punchlist||[]).filter(function(p){ return !p.done; }).length;
   if (openPunch) items.push({ icon:'☑️', text: openPunch + ' open punchlist item' + (openPunch>1?'s':''), color:'#FF9F0A', bg:'rgba(255,159,10,.12)', border:'rgba(255,159,10,.35)', action:"showView('punchlist')" });
 
+  /* v6.9.44: Stan (Dec 2 2026) — pending change orders need his attention too. One purple row per job
+     with change orders still Draft or Submitted (the same "pending" Finance shows); tap opens Finance at Change orders. */
+  var coIcon = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:#BF5AF2;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M10 18l5-5a1.4 1.4 0 0 0-2-2l-5 5v2h2z"/></svg>';
+  (DB.jobs||[]).forEach(function(j){
+    var pend = (DB.changeOrders||[]).filter(function(c){ return c && c.jobId === j.id && (c.status === 'Draft' || c.status === 'Submitted'); });
+    if (!pend.length) return;
+    var tot = pend.reduce(function(s, c){ return s + (+c.amount||0); }, 0);
+    items.push({ k:'co', icon: coIcon, text: esc(j.name) + ': ' + pend.length + ' change order' + (pend.length>1?'s':'') + ' pending, ' + bpMoney(tot), color:'#BF5AF2', bg:'rgba(191,90,242,.12)', border:'rgba(191,90,242,.35)', action:"bpOpenPendingCOs()" });
+  });
+
   var d = new Date();
   var todays = getCalendarEvents(d.getFullYear(), d.getMonth()).filter(function(e){ return e.date===todayISO(); });
   if (todays.length) items.push({ icon:'📅', text: todays.length + " on today's calendar", color:'#42A5F5', bg:'rgba(66,165,245,.12)', border:'rgba(66,165,245,.35)', action:"showView('calendar')" });
 
   return items;
+}
+function bpOpenPendingCOs() {   /* v6.9.44: Finance, scrolled to Change orders */
+  showView('finance');
+  setTimeout(function(){ var el = document.getElementById('fin-changeorders'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 150);
 }
 function bpRenderAttention() {
   var el = document.getElementById('dash-attention');
