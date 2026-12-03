@@ -18,8 +18,14 @@ async def run(b, name, url, **kw):
     ctx = await b.new_context(**kw); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
+    async def fn(route):
+        body = route.request.post_data or ''
+        if 'redf.in' in body: res = '{"final":"https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169?utm_source=ios_share","title":""}'
+        else: res = '{"final":"https://www.realtor.com/x","ogTitle":"22 Elm Ave, Bergenfield, NJ 07621 | realtor.com","price":"$389,000"}'
+        await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
+    await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.50', name + ': version 6.9.49')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.51', name + ': version 6.9.49')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -27,6 +33,21 @@ async def run(b, name, url, **kw):
     ok(r and r['address'] == '5163 Funston St' and r['city'] == 'Philadelphia' and r['state'] == 'PA' and r['zip'] == '19139', name + ': Redfin link parsed ' + str(r))
     s2 = await pg.evaluate("bpScoutParseZillow('https://redf.in/e9jOSQ')")
     ok(s2 and s2['link'] == 'https://redf.in/e9jOSQ' and s2['address'] == '', name + ': Redfin short link kept')
+    for u, want in (('https://www.realtor.com/realestateandhomes-detail/5163-Funston-St_Philadelphia_PA_19139_M41234-56789', ('5163 Funston St','Philadelphia','PA','19139')),
+                    ('https://www.trulia.com/home/5163-funston-st-philadelphia-pa-19139-39245169', ('5163 Funston St','Philadelphia','PA','19139')),
+                    ('https://www.homes.com/property/5163-funston-st-philadelphia-pa/abc123xyz/', ('5163 Funston St','Philadelphia','PA','')),
+                    ('https://www.compass.com/listing/5163-funston-street-philadelphia-pa-19139/1234567890/', ('5163 Funston St','Philadelphia','PA','19139'))):
+        r3 = await pg.evaluate("bpScoutParseZillow(%r)" % u)
+        ok(r3 and (r3['address'], r3['city'], r3['state'], r3['zip']) == want, name + ': parsed ' + u.split('/')[2] + ' ' + str(r3 and (r3['address'], r3['city'], r3['state'], r3['zip'])))
+    await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
+    await pg.fill('#sc-z', 'https://redf.in/e9jOSQ'); await pg.click('[data-a=add]'); await pg.wait_for_timeout(1200)
+    q = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
+    ok(q['address'] == '5163 Funston St' and q['zip'] == '19139' and 'redfin.com/PA/Philadelphia' in q['zillow'], name + ': short redf.in link opened and filled — ' + str((q['address'], q['zillow'])))
+    await pg.fill('[data-k=zillow]', 'https://realtor.app.link/AbCdEf'); await pg.dispatch_event('[data-k=zillow]', 'change'); await pg.wait_for_timeout(300)
+    await pg.evaluate("bpScoutAdd('https://realtor.app.link/XyZ')"); await pg.wait_for_timeout(1200)
+    q2 = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
+    ok(q2['address'] == '22 Elm Ave' and q2['city'] == 'Bergenfield' and q2['state'] == 'NJ', name + ': Realtor.com app link filled from the page title — ' + str((q2['address'], q2['city'])))
+    await pg.evaluate("bpScoutClose()")
     await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
     await pg.fill('#sc-z', Z); await pg.click('[data-a=add]'); await pg.wait_for_timeout(200)
     top = await pg.inner_text('#bp-scout .sc-top b')
