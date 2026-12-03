@@ -25,7 +25,7 @@ async def run(b, name, url, **kw):
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.52', name + ': version 6.9.49')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.53', name + ': version 6.9.49')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -58,7 +58,8 @@ async def run(b, name, url, **kw):
     ok(await pg.evaluate("bpScoutFacts('Rent $1,650/mo nearby, 3 beds').price") is None, name + ': rent per month is not taken as a price')
     await pg.evaluate("bpScoutClose()")
     await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
-    await pg.fill('#sc-z', Z); await pg.click('[data-a=add]'); await pg.wait_for_timeout(200)
+    await pg.fill('#sc-z', Z); await pg.fill('#sc-za', '$149,500'); await pg.click('[data-a=add]'); await pg.wait_for_timeout(200)
+    ok(await pg.evaluate("DB.prospects[DB.prospects.length-1].asking") == 149500, name + ': asking price typed with the link')
     top = await pg.inner_text('#bp-scout .sc-top b')
     ok(top == '1536 N Peach St', name + ': property opened from the link — ' + top)
     for k, n in (('beds', 3), ('bathsFull', 2), ('bathsHalf', 1), ('halls', 1)):
