@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.46';
+var APP_VERSION = '6.9.47';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -37343,7 +37343,10 @@ html,body{background:var(--bg) !important}
   }
   async function pull(){
     var since = ls('bp_sb_cursor') || '1970-01-01T00:00:00Z';
-    var from = iso(Math.max(0, Date.parse(since) - LOOKBACK)), got = 0, newest = since, offset = 0;
+    /* v6.9.47: look back 2 minutes only until the newest row is 2 minutes old and has been checked once since;
+       before, every 20-second round re-downloaded every row near the newest one (all 3,413 after the move) */
+    var settled = ls('bp_sb_settled') === since;
+    var from = settled ? since : iso(Math.max(0, Date.parse(since) - LOOKBACK)), got = 0, newest = since, offset = 0, started = Date.now();
     for (;;) {
       var q = 'bsp_items?select=kind,id,data,updated_at,server_at,deleted_at,device,source&server_at=gte.' + encodeURIComponent(from) + '&order=server_at.asc,kind.asc,id.asc&limit=' + PAGE + '&offset=' + offset;
       var rows = await rest('GET', q) || [];
@@ -37353,6 +37356,7 @@ html,body{background:var(--bg) !important}
       offset += PAGE;
     }
     ls('bp_sb_cursor', newest);
+    if (started - Date.parse(newest) > LOOKBACK) ls('bp_sb_settled', newest);
     return got;
   }
 

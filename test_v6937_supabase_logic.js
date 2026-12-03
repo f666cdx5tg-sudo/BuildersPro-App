@@ -65,7 +65,7 @@ const assert=require('assert');
  r=await ph.bpSB.syncNow(); assert.strictEqual(r.sent,0); assert.strictEqual(ph.DB.jobs[0].name,'Smith'); assert.strictEqual(ph.DB.expenses.length,1); assert.strictEqual(ph.DB.budgets.j1,5000);
  assert.strictEqual(ph.DB.nextId,3,'nextId stays device-local');
  // 3b. v6.9.45: a device joining sends what only it has, keeps what Supabase has, ignores sample rows
- server.rows.set('u1|test.expenses|t1',{owner:'u1',kind:'test.expenses',id:'t1',job_id:null,data:{id:'t1',amount:1,sample:true},updated_at:new Date().toISOString(),server_at:'2026-12-02T00:00:59.000Z',device:'x',source:'app',deleted_at:null});
+ server.rows.set('u1|test.expenses|t1',{owner:'u1',kind:'test.expenses',id:'t1',job_id:null,data:{id:'t1',amount:1,sample:true},updated_at:new Date().toISOString(),server_at:now(),device:'x',source:'app',deleted_at:null});
  const pad=device('pad',{jobs:[{id:'j1',name:'STALE'},{id:'j9',name:'Only on pad'}],expenses:[],nextId:1});
  pad.localStorage.setItem('bp_sb_on','1'); await pad.bpSB.signIn('t@x','pw');
  r=await pad.bpSB.syncNow(); assert.strictEqual(r.sent,1,'only the pad-only job is sent'); assert.strictEqual(pad.DB.jobs.find(j=>j.id==='j1').name,'Smith','Supabase wins on join');
@@ -103,5 +103,11 @@ const assert=require('assert');
  server.rows.set('u1|expenses|c1',{owner:'u1',kind:'expenses',id:'c1',job_id:'j1',data:{id:'c1',jobId:'j1',amount:12.34,addedBy:'Claude'},updated_at:new Date(Date.now()+5000).toISOString(),server_at:'2026-12-02T01:00:00.000Z',device:'claude',source:'claude',deleted_at:null});
  await ph.bpSB.syncNow(); assert.ok(ph.DB.expenses.find(e=>e.id==='c1'));
  r=await ph.bpSB.syncNow(); assert.strictEqual(r.sent,0,'pulled rows are not sent back');
+ // 11. v6.9.47: once the newest row is old, a round downloads only the newest rows, not everything near it
+ server.clock+=600000; let gets=[]; const of=global.__f||null;
+ const cnt=async(w)=>{ const f0=w.fetch; let n=0; w.fetch=async(u,o)=>{ const r=await f0(u,o); if(/rest\/v1\/bsp_items/.test(u)&&o.method==='GET'){ const j=await r.json(); n+=j.length; return {ok:true,status:200,json:async()=>j,text:async()=>''}; } return r; }; await w.bpSB.syncNow(); await w.bpSB.syncNow(); w.fetch=f0; return n; };
+ const realNow=Date.now; Date.now=()=>realNow()+3600000;
+ await mac.bpSB.syncNow(); const n2=await cnt(mac); Date.now=realNow;
+ assert.ok(n2<=2,'settled rounds re-download at most the newest rows, got '+n2);
  console.log('ALL PASS', server.rows.size,'rows');
 })().catch(e=>{console.error('FAIL',e);process.exit(1);});
