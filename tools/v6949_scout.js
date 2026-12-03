@@ -30,10 +30,17 @@
   /* ── Zillow link → address ── e.g. https://www.zillow.com/homedetails/1536-N-Peach-St-Philadelphia-PA-19131/10181231_zpid/ */
   var ST = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
   var SUF = ['St','Ave','Rd','Dr','Ln','Blvd','Ct','Pl','Way','Ter','Cir','Pkwy','Hwy','Sq','Trl','Aly','Row','Walk','Street','Avenue','Road','Drive','Lane','Court','Place','Terrace'];
+  function parseRedfin(url){
+    /* v6.9.50: https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169 — short redf.in links can't be opened from here, so they keep the link only */
+    var m = url.match(/redfin\.com\/([A-Z]{2})\/([^\/]+)\/([^\/?#]+)\/(?:unit-[^\/]+\/)?home\/(\d+)/i);
+    if (!m) return /redf\.in\/|redfin\.com\//i.test(url) ? { link: url.split('?')[0], zpid: '', address: '', city: '', state: '', zip: '' } : null;
+    var w = decodeURIComponent(m[3]).split('-'), zip = /^\d{5}$/.test(w[w.length - 1]) ? w.pop() : '';
+    return { link: url.split('?')[0], zpid: 'rf' + m[4], address: w.join(' '), city: decodeURIComponent(m[2]).replace(/-/g, ' '), state: m[1].toUpperCase(), zip: zip };
+  }
   function parseZillow(url){
     url = String(url || '').trim();
     var m = url.match(/zillow\.com\/(?:homedetails|homes|b)\/([^\/?#]+)/i);
-    if (!m) return null;
+    if (!m) return parseRedfin(url);
     var parts = decodeURIComponent(m[1]).replace(/_rb$/i, '').split('-').filter(Boolean);
     var zpid = (url.match(/(\d+)_zpid/) || [])[1] || '';
     var zip = '', state = '', i = parts.length;
@@ -137,8 +144,8 @@
     var all = list().slice().sort(function(a, b){ return String(b.updatedAt || b.created) < String(a.updatedAt || a.created) ? -1 : 1; });
     var shown = view.f === 'All' ? all : all.filter(function(p){ return (p.status || 'Looking') === view.f; });
     var h = '<div class="sc-card" style="padding:12px 14px">'
-      + '<div style="font-weight:800;font-size:13px;color:var(--muted,#8e8e93);margin-bottom:6px">Paste a Zillow link to start a property</div>'
-      + '<div style="display:flex;gap:8px"><input id="sc-z" class="sc-ta" style="min-height:0" placeholder="https://www.zillow.com/homedetails/…" autocomplete="off" autocapitalize="off">'
+      + '<div style="font-weight:800;font-size:13px;color:var(--muted,#8e8e93);margin-bottom:6px">Paste a Zillow or Redfin link to start a property</div>'
+      + '<div style="display:flex;gap:8px"><input id="sc-z" class="sc-ta" style="min-height:0" placeholder="Zillow or Redfin link" autocomplete="off" autocapitalize="off">'
       + '<button class="sc-ib" data-a="paste" aria-label="Paste link" style="color:#0A84FF">' + svg(I.paste) + '</button></div>'
       + '<button class="sc-btn" data-a="add">' + svg(I.plus, 18) + 'Add property</button></div>';
     h += '<div class="sc-chips" style="margin-bottom:12px">' + ['All','Looking','Offer','Bought','Passed'].map(function(s){
@@ -166,8 +173,8 @@
       + '<div><span>Comp value</span><b>' + (v ? money(v.value) : '—') + '</b></div>'
       + '<div><span>Deal</span><b style="color:' + (d == null ? 'inherit' : d >= 0 ? '#30D158' : '#FF453A') + '">' + (d == null ? '—' : (d >= 0 ? '+' : '−') + money(Math.abs(d))) + '</b></div></div>';
     h += '<div class="sc-card"><div class="sc-h">Property</div>' + row('Address', 'address', p, '123 Main St') + row('City', 'city', p) + row('State', 'state', p, 'PA') + row('Zip', 'zip', p, '', 'numeric')
-      + '<div class="sc-row"><label>Zillow</label><a class="sc-link" href="' + E(zillowFor(p)) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + (p.zillow ? 'Open listing' : 'Search Zillow') + '</a></div>'
-      + '<div class="sc-row"><input class="sc-in full" data-k="zillow" value="' + E(p.zillow || '') + '" placeholder="Paste Zillow link" autocapitalize="off"></div></div>';
+      + '<div class="sc-row"><label>Listing</label><a class="sc-link" href="' + E(zillowFor(p)) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + (p.zillow ? (/redf/i.test(p.zillow) ? 'Open on Redfin' : 'Open on Zillow') : 'Search Zillow') + '</a></div>'
+      + '<div class="sc-row"><input class="sc-in full" data-k="zillow" value="' + E(p.zillow || '') + '" placeholder="Paste Zillow or Redfin link" autocapitalize="off"></div></div>';
     h += '<div class="sc-card"><div class="sc-h">Rooms</div>' + step('Bedrooms', 'beds', p) + step('Full baths', 'bathsFull', p) + step('Half baths', 'bathsHalf', p) + step('Hallways', 'halls', p)
       + '<div class="sc-row"><label>Basement</label><div class="sc-chips">' + BASE.map(function(b){ var on = (p.basement || 'None') === b; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-base="' + b + '" style="' + (on ? 'background:#0A84FF;border-color:#0A84FF;color:#fff' : '') + '">' + b + '</button>'; }).join('') + '</div></div>'
       + row('Sq ft', 'sqft', p, '', 'numeric') + row('Year built', 'year', p, '', 'numeric') + '</div>';
@@ -184,7 +191,7 @@
           + (c.link ? '<a class="sc-ib" href="' + E(c.link) + '" target="_blank" rel="noopener" style="color:#0A84FF;width:34px;height:34px">' + svg(I.open, 16) + '</a>' : '')
           + '<button class="sc-sb" data-delcomp="' + c.id + '" aria-label="Remove comp" style="color:#FF453A">' + svg(I.trash, 16) + '</button></div>'; }).join('')
       + '<div style="padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)">'
-      + '<input class="sc-ta" id="sc-cl" style="min-height:0;margin-bottom:6px" placeholder="Paste a Zillow link of a sold home" autocapitalize="off">'
+      + '<input class="sc-ta" id="sc-cl" style="min-height:0;margin-bottom:6px" placeholder="Paste a Zillow or Redfin link of a sold home" autocapitalize="off">'
       + '<div style="display:flex;gap:6px"><input class="sc-ta" id="sc-cp" style="min-height:0" inputmode="decimal" placeholder="Sold $"><input class="sc-ta" id="sc-cs" style="min-height:0" inputmode="numeric" placeholder="Sq ft"><input class="sc-ta" id="sc-cbd" style="min-height:0" inputmode="numeric" placeholder="Bd"><input class="sc-ta" id="sc-cba" style="min-height:0" inputmode="decimal" placeholder="Ba"></div>'
       + '<button class="sc-btn ghost" data-a="comp">' + svg(I.plus, 18) + 'Add comp</button>'
       + '<a class="sc-link" style="margin-top:10px" href="' + E(compsSearch(p)) + '" target="_blank" rel="noopener">' + svg(I.link, 16) + 'Find sold homes nearby</a></div></div>';
@@ -204,7 +211,7 @@
 
   function addFrom(text){
     var z = parseZillow(text), p = { id: nid(), status: 'Looking', created: iso(), updatedAt: iso(), beds: 0, bathsFull: 0, bathsHalf: 0, halls: 0, basement: 'None', checks: {}, comps: [] };
-    if (z) { p.address = z.address; p.city = z.city; p.state = z.state; p.zip = z.zip; p.zillow = z.link; p.zpid = z.zpid; }
+    if (z) { p.address = z.address || 'New property'; p.city = z.city; p.state = z.state; p.zip = z.zip; p.zillow = z.link; p.zpid = z.zpid; }
     else if (String(text || '').trim()) p.address = String(text).trim();
     list().push(p); persist(); return p;
   }
@@ -287,6 +294,6 @@
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.49 — Property Scout');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.50 — Property Scout (Zillow + Redfin links)');
 })();
 </script>
