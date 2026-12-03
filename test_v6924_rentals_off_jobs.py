@@ -1,4 +1,4 @@
-"""v6.9.24 — rental properties stay out of the Jobs list (iPhone + Command Center) but remain in DB / Rentals.
+"""v6.9.24/v6.9.46 — rental properties show on the Jobs list marked Rental (iPhone + Command Center) but remain in DB / Rentals.
 Run from repo root: python3 test_v6924_rentals_off_jobs.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
@@ -25,7 +25,7 @@ async def run(b, name, url, fn, box, **kw):
     await pg.evaluate(SEED); await pg.evaluate(fn + '()'); await pg.wait_for_timeout(300)
     t = await pg.evaluate("(document.getElementById('%s')||{}).innerText || ''" % box)
     ok('Kitchen Remodel Zeta' in t, name + ': construction job on the Jobs list')
-    ok('Peach Rental Omega' not in t, name + ': rental property not on the Jobs list')
+    ok('Peach Rental Omega · Rental' in t, name + ': v6.9.46 rental property on the Jobs list, marked Rental')
     ok(await pg.evaluate("DB.jobs.some(function(j){ return j.id === 'rp1'; })"), name + ': rental still in the data')
     await pg.evaluate("bpRentOpen()"); await pg.wait_for_timeout(200)
     ok('Peach Rental Omega' in await pg.inner_text('#bp-rent'), name + ': rental shows in Rentals')
