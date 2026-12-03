@@ -64,6 +64,16 @@ const assert=require('assert');
  ph.localStorage.setItem('bp_sb_on','1'); await ph.bpSB.signIn('t@x','pw');
  r=await ph.bpSB.syncNow(); assert.strictEqual(r.sent,0); assert.strictEqual(ph.DB.jobs[0].name,'Smith'); assert.strictEqual(ph.DB.expenses.length,1); assert.strictEqual(ph.DB.budgets.j1,5000);
  assert.strictEqual(ph.DB.nextId,3,'nextId stays device-local');
+ // 3b. v6.9.45: a device joining sends what only it has, keeps what Supabase has, ignores sample rows
+ server.rows.set('u1|test.expenses|t1',{owner:'u1',kind:'test.expenses',id:'t1',job_id:null,data:{id:'t1',amount:1,sample:true},updated_at:new Date().toISOString(),server_at:'2026-12-02T00:00:59.000Z',device:'x',source:'app',deleted_at:null});
+ const pad=device('pad',{jobs:[{id:'j1',name:'STALE'},{id:'j9',name:'Only on pad'}],expenses:[],nextId:1});
+ pad.localStorage.setItem('bp_sb_on','1'); await pad.bpSB.signIn('t@x','pw');
+ r=await pad.bpSB.syncNow(); assert.strictEqual(r.sent,1,'only the pad-only job is sent'); assert.strictEqual(pad.DB.jobs.find(j=>j.id==='j1').name,'Smith','Supabase wins on join');
+ assert.ok(server.rows.get('u1|jobs|j9'),'pad-only job reached Supabase'); assert.ok(!pad.DB['test.expenses'],'sample rows stay out of the app');
+ r=await pad.bpSB.syncNow(); assert.strictEqual(r.sent,0,'nothing sent twice');
+ r=await mac.bpSB.syncNow(); assert.ok(mac.DB.jobs.find(j=>j.id==='j9'),'mac gets the pad-only job'); assert.ok(!mac.DB['test.expenses']);
+ mac.DB.jobs=mac.DB.jobs.filter(j=>j.id!=='j9'); await mac.bpSB.syncNow(); await pad.bpSB.syncNow(); await ph.bpSB.syncNow();
+ server.rows.delete('u1|test.expenses|t1');
  // 4. offline on phone: two expenses wait, survive "restart", send on signal
  server.offline=true;
  ph.DB.expenses.push({id:'e2',jobId:'j1',amount:25.5}); ph.DB.expenses.push({id:'e3',jobId:'j1',amount:4});
