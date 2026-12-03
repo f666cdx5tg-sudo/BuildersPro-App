@@ -200,6 +200,7 @@
       + '<div style="font-weight:800;font-size:13px;color:var(--muted,#8e8e93);margin-bottom:6px">Paste what Zillow, Redfin or Realtor.com shares (link and text) — price, beds and baths fill in</div>'
       + '<div style="display:flex;gap:8px"><input id="sc-z" class="sc-ta" style="min-height:0" placeholder="Zillow, Redfin or Realtor.com link" autocomplete="off" autocapitalize="off">'
       + '<button class="sc-ib" data-a="paste" aria-label="Paste link" style="color:#0A84FF">' + svg(I.paste) + '</button></div>'
+      + '<input id="sc-za" class="sc-ta" style="min-height:0;margin-top:8px" inputmode="decimal" placeholder="Asking price" autocomplete="off">'
       + '<button class="sc-btn" data-a="add">' + svg(I.plus, 18) + 'Add property</button></div>';
     h += '<div class="sc-chips" style="margin-bottom:12px">' + ['All','Looking','Offer','Bought','Passed'].map(function(s){
       var n = s === 'All' ? all.length : all.filter(function(p){ return (p.status || 'Looking') === s; }).length;
@@ -321,7 +322,9 @@
       if (a === 'close') return window.bpScoutClose();
       if (a === 'list') { view.id = null; return draw(); }
       if (a === 'paste') { try { navigator.clipboard.readText().then(function(tx){ var z = document.getElementById('sc-z'); if (z) z.value = tx || ''; }); } catch(e){} return; }
-      if (a === 'add') { var z = document.getElementById('sc-z'); var np = addFrom(z ? z.value : ''); view.id = np.id; return draw(); }
+      if (a === 'add') { var z = document.getElementById('sc-z'), za = document.getElementById('sc-za'); var np = addFrom(z ? z.value : '');
+        if (za && num(za.value) > 0) { np.asking = num(za.value); touch(np); }   /* v6.9.53: asking price typed with the link */
+        view.id = np.id; return draw(); }
       if (b.hasAttribute('data-f')) { view.f = b.getAttribute('data-f'); return draw(); }
       if (b.hasAttribute('data-open')) { view.id = b.getAttribute('data-open'); return draw(); }
       if (!p) return;
@@ -378,6 +381,6 @@
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.52 — Property Scout, price from shares (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.53 — Property Scout, asking price on add (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
