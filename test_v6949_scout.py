@@ -1,0 +1,74 @@
+"""v6.9.49 — Property Scout (iPhone field app + Command Center).
+Checks: menu entry; Zillow link → address/city/state/zip; counts; Good/Fair/Bad checks; comps from a Zillow link
++ comp value and deal; 'Bought it' makes a job with spaces from the counts and punch items from Fair/Bad checks;
+data saved in DB.prospects; delete; no page errors. Run from repo root.  Exit 0 = all pass."""
+import subprocess, time, asyncio, sys, os
+from playwright.async_api import async_playwright
+REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9049
+BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase')
+fails = []; checks = 0
+def ok(c, m):
+    global checks; checks += 1
+    print(('  PASS ' if c else '  FAIL ') + m)
+    if not c: fails.append(m)
+Z = 'https://www.zillow.com/homedetails/1536-N-Peach-St-Philadelphia-PA-19131/10181231_zpid/'
+C = 'https://www.zillow.com/homedetails/1540-N-Peach-St-Philadelphia-PA-19131/10181299_zpid/?x=1'
+async def run(b, name, url, **kw):
+    print('\n' + name)
+    ctx = await b.new_context(**kw); pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
+    ok(await pg.evaluate("APP_VERSION") == '6.9.49', name + ': version 6.9.49')
+    ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
+    z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
+    ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
+    await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
+    await pg.fill('#sc-z', Z); await pg.click('[data-a=add]'); await pg.wait_for_timeout(200)
+    top = await pg.inner_text('#bp-scout .sc-top b')
+    ok(top == '1536 N Peach St', name + ': property opened from the link — ' + top)
+    for k, n in (('beds', 3), ('bathsFull', 2), ('bathsHalf', 1), ('halls', 1)):
+        for _ in range(n): await pg.click('[data-inc=%s]' % k)
+    await pg.click('[data-base=Unfinished]')
+    await pg.click('[data-rate="electrical|bad"]'); await pg.click('[data-rate="gas|good"]'); await pg.click('[data-rate="structural|fair"]')
+    await pg.fill('[data-note=electrical]', 'Old fuse box'); await pg.dispatch_event('[data-note=electrical]', 'change')
+    await pg.fill('[data-k=asking]', '150000'); await pg.dispatch_event('[data-k=asking]', 'change')
+    await pg.fill('[data-k=sqft]', '1200'); await pg.dispatch_event('[data-k=sqft]', 'change')
+    await pg.fill('[data-k=repairs]', '20000'); await pg.dispatch_event('[data-k=repairs]', 'change')
+    await pg.fill('#sc-cl', C); await pg.fill('#sc-cp', '210000'); await pg.fill('#sc-cs', '1400'); await pg.click('[data-a=comp]')
+    p = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
+    ok(p['beds'] == 3 and p['bathsFull'] == 2 and p['bathsHalf'] == 1 and p['halls'] == 1 and p['basement'] == 'Unfinished', name + ': counts saved')
+    ok(p['checks']['electrical']['r'] == 'bad' and p['checks']['electrical']['note'] == 'Old fuse box' and p['checks']['gas']['r'] == 'good', name + ': checks saved')
+    ok(len(p['comps']) == 1 and p['comps'][0]['address'].startswith('1540 N Peach St') and p['comps'][0]['price'] == 210000, name + ': comp from Zillow link')
+    body = await pg.inner_text('#bp-scout .sc-sum')
+    # 210000/1400 = 150 $/sqft * 1200 = 180,000 value; deal = 180000 - 150000 - 20000 = +10,000
+    ok('$180,000.00' in body and '+$10,000.00' in body, name + ': comp value and deal — ' + body.replace('\n', ' '))
+    pid = p['id']; nj = await pg.evaluate("DB.jobs.length")
+    pg.once('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    await pg.click('[data-a=buy]'); await pg.wait_for_timeout(500)
+    j = await pg.evaluate("DB.jobs.find(function(j){ return j.fromProspect === %r; })" % pid)
+    ok(j and j['name'] == '1536 N Peach St' and j['city'] == 'Philadelphia', name + ': job made')
+    rooms = await pg.evaluate("DB.rooms.filter(function(r){ return r.jobId === %r; }).map(function(r){ return r.name; })" % j['id'])
+    ok(sorted(rooms) == sorted(['Bedroom 1','Bedroom 2','Bedroom 3','Bathroom 1','Bathroom 2','Half bath','Hallway','Basement']), name + ': spaces from counts ' + str(rooms))
+    pun = await pg.evaluate("DB.punchlist.filter(function(x){ return x.jobId === %r; }).map(function(x){ return x.text + '|' + x.trade; })" % j['id'])
+    ok(len(pun) == 2 and any('Electrical — Old fuse box|Electrical' == x for x in pun), name + ': punch items from Fair/Bad ' + str(pun))
+    ok(await pg.evaluate("DB.prospects.find(function(x){return x.id===%r;}).status" % pid) == 'Bought', name + ': marked Bought')
+    ok(not await pg.evaluate("!!document.getElementById('bp-scout')"), name + ': opened the job')
+    await pg.evaluate("bpScoutOpen(%r)" % pid); await pg.wait_for_timeout(200)
+    ok(await pg.evaluate("!!document.querySelector('[data-a=job]')"), name + ': Open the job button after buying')
+    pg.once('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    await pg.click('[data-a=del]'); await pg.wait_for_timeout(300)
+    ok(not await pg.evaluate("DB.prospects.some(function(x){return x.id===%r;})" % pid), name + ': deleted')
+    ok(not errs, name + ': no page errors ' + str(errs[:2]))
+    await ctx.close()
+async def main():
+    srv = subprocess.Popen(['python3','-m','http.server',str(PORT),'--directory',REPO], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    try:
+        async with async_playwright() as p:
+            b = await p.chromium.launch()
+            await run(b, 'iPhone field app', 'index.html', viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+            await run(b, 'Mac Command Center', 'desktop.html', viewport={'width': 1440, 'height': 900})
+            await b.close()
+    finally: srv.terminate()
+    print('\n%d checks, %d failed' % (checks, len(fails))); sys.exit(1 if fails else 0)
+asyncio.run(main())
