@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.47';
+var APP_VERSION = '6.9.48';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30324,6 +30324,11 @@ html,body{background:var(--bg) !important}
     await load();
     if (!window.DB) return 0;
     var now = items(window.DB), t = iso(), n = 0, uidv = (sess() || { user: {} }).user.id || null;
+    /* v6.9.48 guard: if this device suddenly holds far less than it last sent (a page that came up empty,
+       as after Reload in the Mac app), send nothing: it would mark everything deleted in Supabase */
+    ST.guard = null;
+    var had = Object.keys(SNAP).filter(function(k){ return SNAP[k] !== 'D'; }).length, have = Object.keys(now).length;
+    if (had >= 20 && have < had * 0.5) { ST.err = 'Your data didn’t load on this ' + (IS_DESK ? 'computer' : 'phone') + '. Nothing was sent. Quit BuildersPro and open it again.'; ST.guard = { had: had, have: have }; return 0; }
     Object.keys(now).forEach(function(key){
       if (SNAP[key] === now[key]) return;
       var p = splitKey(key), data = JSON.parse(now[key]);
@@ -30435,7 +30440,7 @@ html,body{background:var(--bg) !important}
       ST.busy = true; paint();
       var r = { sent: 0, got: 0 };
       try {
-        if (ls('bp_sb_joined') === '1') await scan();
+        if (ls('bp_sb_joined') === '1') { await scan(); if (ST.guard) throw new Error(ST.err); }   /* v6.9.48: stop the round */
         if (!sess()) throw new Error('Not signed in');
         if (navigator.onLine === false) throw new Error('No signal — saved on this ' + (IS_DESK ? 'computer' : 'phone') + ', sends when you have signal');
         if (ls('bp_sb_joined') !== '1') {

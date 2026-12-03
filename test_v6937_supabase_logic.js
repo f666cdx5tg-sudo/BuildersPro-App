@@ -109,5 +109,11 @@ const assert=require('assert');
  const realNow=Date.now; Date.now=()=>realNow()+3600000;
  await mac.bpSB.syncNow(); const n2=await cnt(mac); Date.now=realNow;
  assert.ok(n2<=2,'settled rounds re-download at most the newest rows, got '+n2);
+ // 12. v6.9.48: a page that comes up empty sends no deletes
+ const big2=device('big',{jobs:Array.from({length:30},(_,i)=>({id:'bj'+i,name:'J'+i})),expenses:[],nextId:1});
+ big2.localStorage.setItem('bp_sb_on','1'); await big2.bpSB.signIn('t@x','pw'); await big2.bpSB.syncNow();
+ assert.ok(server.rows.get('u1|jobs|bj29'));
+ big2.DB.jobs=[]; r=await big2.bpSB.syncNow(); assert.strictEqual(r.sent,0,'empty page sends nothing');
+ assert.ok(!server.rows.get('u1|jobs|bj5').deleted_at,'no job marked deleted'); assert.ok(/didn.t load/.test(big2.bpSB.status().err));
  console.log('ALL PASS', server.rows.size,'rows');
 })().catch(e=>{console.error('FAIL',e);process.exit(1);});
