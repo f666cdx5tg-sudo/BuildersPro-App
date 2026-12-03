@@ -1,4 +1,4 @@
-"""v6.9.49 — Property Scout (iPhone field app + Command Center).
+"""v6.9.49/50 — Property Scout (iPhone field app + Command Center).
 Checks: menu entry; Zillow link → address/city/state/zip; counts; Good/Fair/Bad checks; comps from a Zillow link
 + comp value and deal; 'Bought it' makes a job with spaces from the counts and punch items from Fair/Bad checks;
 data saved in DB.prospects; delete; no page errors. Run from repo root.  Exit 0 = all pass."""
@@ -19,10 +19,14 @@ async def run(b, name, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.49', name + ': version 6.9.49')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.50', name + ': version 6.9.49')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
+    r = await pg.evaluate("bpScoutParseZillow('https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169?utm_source=ios_share')")
+    ok(r and r['address'] == '5163 Funston St' and r['city'] == 'Philadelphia' and r['state'] == 'PA' and r['zip'] == '19139', name + ': Redfin link parsed ' + str(r))
+    s2 = await pg.evaluate("bpScoutParseZillow('https://redf.in/e9jOSQ')")
+    ok(s2 and s2['link'] == 'https://redf.in/e9jOSQ' and s2['address'] == '', name + ': Redfin short link kept')
     await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
     await pg.fill('#sc-z', Z); await pg.click('[data-a=add]'); await pg.wait_for_timeout(200)
     top = await pg.inner_text('#bp-scout .sc-top b')
