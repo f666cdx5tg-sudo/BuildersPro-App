@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.45';
+var APP_VERSION = '6.9.46';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -36248,7 +36248,8 @@ html,body{background:var(--bg) !important}
     var w = function(){
       var all = DB.jobs, r;
       if (!all || !all.some(function(j){ return j && j.rental; })) return orig.apply(this, arguments);
-      DB.jobs = all.filter(function(j){ return !(j && j.rental); });
+      /* v6.9.46: Stan (Dec 2) — rentals show on the Jobs list again, marked "· Rental" (they stay in Rentals too) */
+      DB.jobs = all.map(function(j){ return (j && j.rental) ? Object.assign({}, j, { name: (j.name || '') + ' · Rental' }) : j; });
       try { r = orig.apply(this, arguments); } finally { DB.jobs = all; }
       return r;
     };
