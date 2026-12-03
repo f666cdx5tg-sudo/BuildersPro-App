@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.44';
+var APP_VERSION = '6.9.45';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30368,6 +30368,7 @@ html,body{background:var(--bg) !important}
     var changed = 0, have = null;
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i], key = row.kind + '|' + row.id, mine = OUT[key];
+      if (/^test\./.test(row.kind)) continue;   /* v6.9.45: sample entries from the no-signal test stay out of the app */
       if (mine && Date.parse(mine.updated_at) >= Date.parse(row.updated_at)) continue;   /* our newer change is on its way */
       if (mine) delete OUT[key];
       var dead = !!row.deleted_at, data = row.data || {};
@@ -30435,8 +30436,11 @@ html,body{background:var(--bg) !important}
         if (ls('bp_sb_joined') !== '1') {
           /* a device joining: take what is already in Supabase first and send nothing old from here,
              so a stale copy on this device can't overwrite newer work (the Mac's one-time move sets joined itself) */
+          /* v6.9.45 (Stan, Dec 2): what is already in Supabase wins, then anything only this device has
+             (jobs, expenses, subs ...) is sent, so the first device moves everything and no device loses anything */
           await load(); r.got = await pull();
-          SNAP = items(window.DB); await keep(); ls('bp_sb_joined', '1');
+          ls('bp_sb_joined', '1'); await scan(); r.sent = await push();
+          ST.lastRound = { sent: r.sent, got: r.got, at: iso() }; ls('bp_sb_first', S(ST.lastRound));
         } else {
           r.sent = await push();
           r.got = await pull();
@@ -30483,7 +30487,9 @@ html,body{background:var(--bg) !important}
     var s = sess();
     if (!isOn()) {
       h += '<div style="' + M + '">Built in and switched off. Your data still saves the way it does today. It turns on when we move your data over.</div>';
-      if (s && s.user && s.user.email) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Login set up: ' + E(s.user.email) + '</span></div>' + testHTML();
+      if (s && s.user && s.user.email) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Login set up: ' + E(s.user.email) + '</span></div>'
+        + '<div style="' + M + ';margin-top:8px">Turn on Supabase saving for this ' + (IS_DESK ? 'computer' : 'phone') + '. What is already in Supabase comes in first, then everything only this ' + (IS_DESK ? 'computer' : 'phone') + ' has is sent up. Nothing here is deleted. The sample entries are removed.</div>'
+        + '<button type="button" id="bp945-on" style="margin-top:10px;width:100%;padding:13px;border-radius:12px;border:none;background:#30D158;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Turn on Supabase saving</button>' + testHTML();
       else h += '<div style="' + M + ';margin-top:8px">Set up your BuildersPro login: type your email and pick a password. Only you see the password. Supabase emails you a link to confirm; tap it, then come back and tap Sign in.</div>' + form(true);
       if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
       return h;
@@ -30491,8 +30497,11 @@ html,body{background:var(--bg) !important}
     if (ST.busy) h += '<div style="color:#0A84FF;font-weight:800;font-size:14px">Saving…</div>';
     else if (ST.err) h += '<div style="color:#FF9F0A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:flex-start">' + ic('off') + '<span>' + E(ST.err) + '</span></div>';
     else h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center">' + ic('ok') + '<span>On' + (ST.last ? ' · saved ' + E(new Date(ST.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '') + '</span></div>';
+    var fr = J('bp_sb_first', null);
+    if (fr) h += '<div style="' + M + ';margin-top:4px">First move: ' + fr.sent + ' item' + (fr.sent === 1 ? '' : 's') + ' sent up, ' + fr.got + ' brought in.</div>';
     h += '<div style="' + M + ';margin-top:4px">' + (ST.waiting ? ST.waiting + ' change' + (ST.waiting === 1 ? '' : 's') + ' waiting to send. ' : 'Nothing waiting. ') + (s && s.user && s.user.email ? 'Signed in as ' + E(s.user.email) + '.' : '') + '</div>';
     if (!s) h += form(false);
+    if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
     return h;
   }
   function paint(){
@@ -30507,8 +30516,17 @@ html,body{background:var(--bg) !important}
       function say(t, col){ UI.note = t; UI.noteColor = col || ''; }
       if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var v = vals(); if (!v.em || !v.pw) { say('Type your email and password first.', '#FF9F0A'); paint(); return; } try { await signIn(v.em, v.pw); ST.err = ''; say('Signed in.', '#30D158'); syncNow(); } catch(e){ ST.err = isOn() ? e.message : ''; say(/confirm/i.test(e.message) ? 'Tap the link in the email from Supabase first, then Sign in.' : 'Didn’t sign in: ' + e.message, '#FF453A'); } paint(); }; }
       testWire();
+      var on = document.getElementById('bp945-on');
+      if (on && !on.__w) { on.__w = 1; on.onclick = async function(){
+        on.disabled = true; on.textContent = 'Moving your data…';
+        try { await testRemove(); } catch(e){}
+        ls('bp_sb_on', '1'); ST.err = '';
+        var r = await syncNow();
+        if (ST.err) { say('Turned on, but not finished: ' + ST.err + '. It keeps trying by itself.', '#FF9F0A'); }
+        else say('Done. ' + (r.sent || 0) + ' item' + (r.sent === 1 ? '' : 's') + ' sent up, ' + (r.got || 0) + ' brought in.', '#30D158');
+        paint(); }; }
       var up = document.getElementById('bp937-up');
-      if (up && !up.__w) { up.__w = 1; up.onclick = async function(){ var v = vals(); if (!/.+@.+\..+/.test(v.em)) { say('Type your email first.', '#FF9F0A'); paint(); return; } if (v.pw.length < 8) { say('Pick a password of at least 8 characters.', '#FF9F0A'); paint(); return; } up.disabled = true; try { var r = await signUp(v.em, v.pw); say(r ? 'Login set up.' : 'Check your email for a link from Supabase and tap it. The page it opens may not load, that’s fine. Then come back here and tap Sign in.', r ? '#30D158' : '#0A84FF'); } catch(e){ say('Didn’t set up the login: ' + e.message, '#FF453A'); } paint(); }; }
+      if (up && !up.__w) { up.__w = 1; up.onclick = async function(){ var v = vals(); if (!/.+@.+\..+/.test(v.em)) { say('Type your email first.', '#FF9F0A'); paint(); return; } if (v.pw.length < 8) { say('Pick a password of at least 8 characters.', '#FF9F0A'); paint(); return; } up.disabled = true; try { var r = await signUp(v.em, v.pw); say(r ? 'Login set up.' : 'Check your email for a link from Supabase and tap it. The page it opens may not load, that’s fine. Then come back here and tap Sign in. No email? This login may already exist: tap Sign in instead.', r ? '#30D158' : '#0A84FF'); } catch(e){ say('Didn’t set up the login: ' + e.message, '#FF453A'); } paint(); }; }
     }
     var chip = document.getElementById('bp937-chip');
     if (isOn() && ST.waiting > 0) {
@@ -30595,6 +30613,6 @@ html,body{background:var(--bg) !important}
     _reset: function(){ SNAP = null; OUT = null; ready = null; }
   };
   if (isOn()) setTimeout(syncNow, 3000);
-  console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.37 — Supabase saving built in (' + (isOn() ? 'on' : 'off until the move') + ')');
+  console.log('[BP' + (IS_DESK ? ' Mac' : '') + '] v6.9.45 — Supabase saving (' + (isOn() ? 'on' : 'off until turned on on the Sync page') + ')');
 })();
 </script>
