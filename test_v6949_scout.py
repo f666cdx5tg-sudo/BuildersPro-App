@@ -2,7 +2,7 @@
 Checks: menu entry; Zillow link → address/city/state/zip; counts; Good/Fair/Bad checks; comps from a Zillow link
 + comp value and deal; 'Bought it' makes a job with spaces from the counts and punch items from Fair/Bad checks;
 data saved in DB.prospects; delete; no page errors. Run from repo root.  Exit 0 = all pass."""
-import subprocess, time, asyncio, sys, os
+import json, subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9049
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase')
@@ -20,12 +20,13 @@ async def run(b, name, url, **kw):
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     async def fn(route):
         body = route.request.post_data or ''
-        if 'redf.in' in body: res = '{"final":"https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169?utm_source=ios_share","title":""}'
+        if 'compass' in body: res = json.dumps({"final":"https://www.compass.com/listing/9-oak-st-philadelphia-pa-19121/1/","ogTitle":"9 Oak St, Philadelphia, PA 19121","details":{"price":150000,"beds":5,"baths":3,"halfBaths":0,"sqft":2072,"year":1915,"lotSqft":1600,"type":"Multi Family","units":4,"taxesYear":3060,"heat":"Gas, Hot water","history":[{"date":"2026-11-01","event":"Price Changed","price":150000},{"date":"2026-09-01","event":"Listed","price":175000},{"date":"2023-09-29","event":"Sold","price":249900}],"remarks":"Gutted 3-story rowhome near Temple. New roof in 2023. Zoned CMX-2, current layout supports 5 bed and 3 bath. Sold as-is, cash or 203k financing. Separate gas meters."}})
+        elif 'redf.in' in body: res = '{"final":"https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169?utm_source=ios_share","title":""}'
         else: res = '{"final":"https://www.realtor.com/x","ogTitle":"22 Elm Ave, Bergenfield, NJ 07621 | realtor.com","price":"$389,000"}'
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.55', name + ': version 6.9.55')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.56', name + ': version 6.9.56')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -55,6 +56,36 @@ async def run(b, name, url, **kw):
     await pg.evaluate("bpScoutAdd(%r)" % zs); await pg.wait_for_timeout(300)
     q4 = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
     ok(q4['asking'] == 389000 and q4['beds'] == 4 and q4['bathsFull'] == 2 and q4['bathsHalf'] == 1 and q4['address'] == '22 Elm Ave', name + ': Zillow share text $389K, 4 bd, 2.5 ba')
+    # v6.9.56 — what the listing page says goes in its place
+    await pg.evaluate("bpScoutAdd('https://www.compass.com/listing/9-oak-st-philadelphia-pa-19121/1/')"); await pg.wait_for_timeout(1200)
+    q5 = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
+    L = q5.get('listing') or {}
+    ok(q5['asking'] == 150000 and q5['beds'] == 5 and q5['bathsFull'] == 3 and q5['sqft'] == 2072 and q5['year'] == 1915 and q5['taxes'] == 255, name + ': link fills price, rooms, size, year, taxes/mo ' + str([q5.get('asking'), q5.get('beds'), q5.get('bathsFull'), q5.get('sqft'), q5.get('year'), q5.get('taxes')]))
+    ok([h['price'] for h in L.get('history', [])] == [150000, 175000, 249900] and L.get('lotSqft') == 1600 and L.get('units') == 4 and len(q5.get('units') or []) == 4, name + ': price history, lot, 4 units ' + str(L.get('history')))
+    ok('New roof in 2023' in (q5['checks'].get('roof') or {}).get('note', '') and 'Zoned CMX-2' in (q5['checks'].get('violations') or {}).get('note', '') and 'gas meters' in (q5['checks'].get('gas') or {}).get('note', '') and 'Gas, Hot water' in (q5['checks'].get('heat') or {}).get('note', ''), name + ': remarks go on the right checks')
+    ok(any('as-is' in s for s in L.get('highlights', [])) and any('New roof' in s for s in L.get('highlights', [])), name + ': stand-out points ' + str(L.get('highlights')))
+    page = r'''2123 N 22nd St, Philadelphia, PA 19121
+$149,900 Price 5 Beds 3 Baths 2,072 Sq Ft
+About this home
+Cleaned out 3-story rowhouse off 22nd & Diamond. Current layout supports 5 bd / 3 ba and could be up to 5 units. Unfinished basement, gas heat. Sold as-is. Motivated seller.
+Show more
+Property details
+Lot Size: 1,600 sq ft  Year Built: 1915  Zoning: CMX-2  Property taxes $255/mo  No HOA
+Price history
+Dec 1, 2026 Date Price Changed Bright MLS #PAPH2648592 $149,900 Price
+Oct 3, 2026 Date Listed (Active) Bright MLS #PAPH2648592 $175,000 Price
+Sep 29, 2023 Date Sold (Public Records) Public Records $249,900 Price
+Jun 12, 2015 Date Sold (Public Records) $100,000 Price'''
+    await pg.evaluate("(function(){ var p = bpScoutAdd(''); p.address = 'Test'; })()")
+    n = await pg.evaluate("bpScoutApply(DB.prospects[DB.prospects.length-1].id, %s)" % json.dumps(page))
+    q6 = await pg.evaluate("DB.prospects[DB.prospects.length-1]"); L6 = q6.get('listing') or {}
+    ok(q6['asking'] == 149900 and q6['beds'] == 5 and q6['bathsFull'] == 3 and q6['sqft'] == 2072 and q6['year'] == 1915 and q6['basement'] == 'Unfinished' and q6['taxes'] == 255, name + ': pasted page fills price, rooms, size, basement, taxes ' + str([q6.get(k) for k in ('asking','beds','bathsFull','sqft','year','basement','taxes')]))
+    ok([(h['date'], h['price']) for h in L6.get('history', [])] == [('2026-12-01', 149900), ('2026-10-03', 175000), ('2023-09-29', 249900), ('2015-06-12', 100000)], name + ': pasted price history ' + str(L6.get('history')))
+    ok(L6.get('zoning') == 'CMX-2' and L6.get('lotSqft') == 1600 and L6.get('mls') == 'PAPH2648592' and L6.get('hoa') == 0 and 'Motivated seller.' in L6.get('highlights', []), name + ': zoning, lot, MLS, HOA, highlights ' + str([L6.get('zoning'), L6.get('lotSqft'), L6.get('mls'), L6.get('highlights')]))
+    await pg.evaluate("bpScoutOpen(DB.prospects[DB.prospects.length-1].id)"); await pg.wait_for_timeout(150)
+    lc = await pg.inner_text('#bp-scout .sc-body')
+    lc = lc.lower(); ok('price history' in lc and '$149,900.00' in lc and '−$25,100.00' in lc and 'stand-out points' in lc and 'agent’s remarks' in lc and not q6.get('units'), name + ': Listing info card shows history with the cut')
+    await pg.evaluate("bpScoutClose()")
     ok(await pg.evaluate("bpScoutFacts('Rent $1,650/mo nearby, 3 beds').price") is None, name + ': rent per month is not taken as a price')
     await pg.evaluate("bpScoutClose()")
     await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
