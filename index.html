@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.63';
+var APP_VERSION = '6.9.64';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -37821,16 +37821,24 @@ html,body{background:var(--bg) !important}
     + '#bp-scout .sc-bul,#bp-scout .sc-rm summary{color:var(--sc-pink)!important}'
     + '#sc-toast{border:1px solid var(--sc-pink)}'
     + '#sc-sheet > div,#sc-pdf > div{position:relative;overflow:hidden}#sc-sheet > div::before,#sc-pdf > div::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--sc-grad)}#sc-sheet h3{color:var(--sc-pink)}';
-  CSS.textContent += '.sc-hd{display:flex;align-items:flex-start;gap:12px;margin:2px 2px 14px;padding-bottom:12px;border-bottom:1px solid var(--border,#2a2a2a)}'
-    + '.sc-hd-l{flex:1 1 auto;min-width:0}.sc-hd-r{flex:0 0 auto;text-align:right;padding-top:2px}'
-    + '.sc-hd-logo{display:inline-flex;flex-direction:column;align-items:center;gap:2px;color:var(--text,#fff);margin-bottom:6px}.sc-hd-logo img{display:block;border-radius:50%}.sc-hd-logo span{font-size:11px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap}'
-    + '.sc-hd-row{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;cursor:pointer}.sc-hd-row b{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis}'
-    + '.sc-hd-pin{width:16px;height:16px;stroke:#0A84FF;fill:none;stroke-width:2.4;flex-shrink:0}'
-    + '.sc-hd-date{font-size:14px;font-weight:700;color:var(--muted,#8e8e93);margin:2px 0 3px 23px;white-space:nowrap}'
-    + '.sc-hd-wx span{font-size:15px;font-weight:800;color:var(--muted,#8e8e93);overflow:hidden;text-overflow:ellipsis}.sc-hd-wi{display:inline-flex;width:18px;justify-content:center;color:var(--text,#fff)}.sc-hd-wi svg{width:18px;height:18px}'
-    + '.sc-hd-greet{font-size:30px;font-weight:400;line-height:1.1;white-space:nowrap;background:linear-gradient(90deg,#5B9BE8,#9FA39A,#F2A54A);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}'
-    + '.sc-hd-time{font-size:30px;font-weight:400;color:#2F86F6;white-space:nowrap;margin-top:6px;font-variant-numeric:tabular-nums}'
-    + '@media (max-width:420px){.sc-hd-greet,.sc-hd-time{font-size:25px}}';
+  /* v6.9.64 — Stan (Dec 4): "The header on property scout does not match Builderspro". The Scout header is now laid out and
+     sized exactly like the Home header: logo with the build number under it and the greeting beside it on the first line;
+     location and time on the second line; date; weather. Same sizes, weights, colors (light and dark) and the same
+     blue → orange greeting as Home. Only the logo differs: Scout keeps Stan's round TP logo. It still scrolls away under
+     Scout's Back / Report / Close bar. */
+  CSS.textContent += '.sc-hd{margin:0 -12px 12px;padding:0 16px 10px;border-bottom:1px solid var(--border,#2a2a2a)}'
+    + '.sc-hd-r1{display:flex;align-items:center;gap:10px;margin-bottom:8px}'
+    + '.sc-hd-logo{display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0}.sc-hd-logo img{display:block;width:42px;height:42px;border-radius:50%}'
+    + '.sc-hd-logo span{font-family:var(--font-condensed,inherit);font-size:9px;font-weight:800;color:var(--faint,#828282);white-space:nowrap}'
+    + '.sc-hd-greet{flex:1;min-width:0;font-size:32px;font-weight:400;line-height:1.1;white-space:normal;text-align:right;background:linear-gradient(135deg,#0A84FF,#FFAA33);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}'
+    + '.sc-hd-row{display:flex;align-items:center;gap:6px;margin-bottom:3px}'
+    + '.sc-hd-pin{width:13px;height:13px;stroke:#0A84FF;fill:none;stroke-width:2.5;flex-shrink:0}'
+    + '.sc-hd-loc{cursor:pointer;font-size:13px;font-weight:700;color:var(--text,#fff);flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere}'
+    + '.sc-hd-time{font-size:30px;line-height:1;font-weight:400;letter-spacing:0;color:#0A84FF;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;white-space:nowrap;flex:0 0 auto;min-width:7.6ch;text-align:right;margin:-8px 0 -8px auto}'
+    + '.sc-hd-date{font-size:13px;font-weight:600;color:var(--muted,#8e8e93);margin-left:19px;margin-bottom:2px}'
+    + '.sc-hd-wx{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}.sc-hd-wi{font-size:17px;line-height:1;flex-shrink:0}'
+    + '.sc-hd-wt{font-size:14px;font-weight:700;color:var(--muted,#8e8e93);overflow:hidden;text-overflow:ellipsis}'
+    + '[data-theme="light"] .sc-hd-time{color:#0066CC}[data-theme="light"] .sc-hd-loc,[data-theme="light"] .sc-hd-wt{color:#222}';
   document.head.appendChild(CSS);
 
   /* ── v6.9.55: slide to edit / delete (same pills and colors as BuildersPro documents and punch items) ── */
@@ -38047,13 +38055,14 @@ html,body{background:var(--bg) !important}
     var n = hdNow(), loc = txtOf(['info-loc-text', 'tb-loc']), wxi = htmlOf(['info-weather-icon', 'tb-wico']), wxt = txtOf(['info-weather-text', 'tb-wtxt']);
     if (/^(Detecting|Loading)/i.test(loc)) loc = ''; if (/^(Loading)/i.test(wxt)) wxt = '';
     var ver = window.APP_VERSION_LABEL || window.APP_VERSION || '';
-    return '<div class="sc-hd"><div class="sc-hd-l">'
-      + '<div class="sc-hd-logo">' + SCOUT_LOGO
-      + '<span>' + E(ver ? 'v' + ver : '') + '</span></div>'
-      + '<div class="sc-hd-row" data-a="geo"><svg viewBox="0 0 24 24" class="sc-hd-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><b>' + E(loc || 'Tap to find location') + '</b></div>'
+    return '<div class="sc-hd"><div class="sc-hd-r1">'
+      + '<div class="sc-hd-logo">' + SCOUT_LOGO + '<span>' + E(ver ? 'v' + ver : '') + '</span></div>'
+      + '<div class="sc-hd-greet">' + n.greet + '</div></div>'
+      + '<div class="sc-hd-row"><svg viewBox="0 0 24 24" class="sc-hd-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+      + '<span class="sc-hd-loc" data-a="geo">' + E(loc || 'Tap to find location') + '</span><span class="sc-hd-time">' + E(n.time) + '</span></div>'
       + '<div class="sc-hd-date sc-hd-dt">' + E(n.date) + '</div>'
-      + (wxt ? '<div class="sc-hd-row sc-hd-wx" data-a="geo"><span class="sc-hd-wi">' + wxi + '</span><span>' + E(wxt) + '</span></div>' : '')
-      + '</div><div class="sc-hd-r"><div class="sc-hd-greet">' + n.greet + '</div><div class="sc-hd-time">' + E(n.time) + '</div></div></div>';
+      + (wxt ? '<div class="sc-hd-wx" data-a="geo"><span class="sc-hd-wi">' + wxi + '</span><span class="sc-hd-wt">' + E(wxt) + '</span></div>' : '')
+      + '</div>';
   }
   setInterval(function(){ var r = document.getElementById('bp-scout'); if (!r) return; var n = hdNow();
     [].forEach.call(r.querySelectorAll('.sc-hd-time'), function(e){ if (e.textContent !== n.time) e.textContent = n.time; });
@@ -38577,6 +38586,6 @@ html,body{background:var(--bg) !important}
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.63 — Property Scout: round Stan logo, Home header, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.64 — Property Scout: header matches Home, round Stan logo, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
