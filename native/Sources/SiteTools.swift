@@ -28,9 +28,9 @@ enum SiteTools {
         #if canImport(RoomPlan)
         room = RoomCaptureSession.isSupported
         #endif
-        return "{measure:\(ar),lidar:\(lidar),roomScan:\(room),roomView3D:true,ai:true,drive:true,rentShortcuts:true}"
+        return "{measure:\(ar),lidar:\(lidar),roomScan:\(room),roomView3D:true,ai:true,drive:true,rentShortcuts:true,listing:true}"
         #else
-        return "{measure:false,lidar:false,roomScan:false,ai:true,drive:true,rentShortcuts:true}"
+        return "{measure:false,lidar:false,roomScan:false,ai:true,drive:true,rentShortcuts:true,listing:true}"
         #endif
     }
 

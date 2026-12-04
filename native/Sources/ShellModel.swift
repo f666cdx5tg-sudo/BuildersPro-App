@@ -22,6 +22,7 @@ final class ShellModel: NSObject, ObservableObject {
 
     let webView: WKWebView
     @Published var popup: WKWebView?
+    @Published var listing: ListingReader?      // v6.9.65: Property Scout reads a listing page in the app
     @Published var offline = false
 
     private(set) var page: BPPage
@@ -101,6 +102,20 @@ final class ShellModel: NSObject, ObservableObject {
 
     func closePopup() { popup = nil }
 
+    /// v6.9.65 — Property Scout asks to open a listing (Zillow, Redfin, Realtor.com…) so it can read it.
+    func openListing(_ body: [String: Any]) {
+        guard let raw = body["url"] as? String, let url = URL(string: raw), ListingReader.allowed(url),
+              let pid = body["id"] as? String, !pid.isEmpty else { return }
+        listing = ListingReader(url: url, prospectID: pid) { [weak self] id, page in
+            guard let self else { return }
+            self.listing = nil
+            self.webView.callAsyncJavaScript("return window.bpScoutFromPage ? window.bpScoutFromPage(id, page) : 0",
+                                             arguments: ["id": id, "page": page], in: nil, in: .page, completionHandler: nil)
+        }
+    }
+
+    func closeListing() { listing = nil }
+
     /// v6.6.4 — the app is going to the background: ask the page to save (both copies + iCloud)
     /// and keep the app awake until it says it's done, or 10 seconds at most.
     func saveBeforeLeaving() {
@@ -145,6 +160,8 @@ final class ShellModel: NSObject, ObservableObject {
             // v6.9.23: statements for the Shortcuts app ("Get Rent Statements"); reply with what Shortcuts already sent
             RentStatementStore.save(body["items"] as? [[String: Any]] ?? [])
             webView.evaluateJavaScript("window.bpRentNativeSent && window.bpRentNativeSent(\(RentStatementStore.sentJSON()))")
+        case "listingOpen":
+            openListing(body)
         case "backupBegin", "backupChunk", "backupEnd":
             DailyBackup.shared.handle(kind, body, reply: { [weak self] js in self?.webView.evaluateJavaScript(js) })
         default:

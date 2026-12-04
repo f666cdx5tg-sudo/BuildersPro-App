@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.64';
+var APP_VERSION = '6.9.65';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -31506,6 +31506,93 @@ html,body{background:var(--bg) !important}
     L.updated = iso();
     return n;
   }
+  /* ══ v6.9.65 — READ THE LISTING PAGE IN THE APP (X only) ══
+     Stan (Dec 4, 12:13 PM): "Ai should read the link and put the info to fill-in the information in the app".
+     Redfin and Zillow block the server reader, so the iPhone / Mac app opens the real listing page in a sheet
+     (the page he would see in Safari). One tap on "Use this listing" reads that page — the site's own data
+     (schema.org, the page's embedded listing data) plus the words on screen — and fills every blank field.
+     Nothing he typed is overwritten. The web version (W) has no sheet, so it keeps Paste. ══ */
+  function canView(){ try { return !!(window.BPShell && BPShell.caps && BPShell.caps.listing && window.webkit && webkit.messageHandlers && webkit.messageHandlers.bp); } catch(e){ return false; } }
+  window.bpScoutCanView = canView;
+  function viewListing(p, link){
+    var u = String(link || p.zillow || '').trim(); if (!u || !ANY.test(u)) return false;
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try { webkit.messageHandlers.bp.postMessage({ kind: 'listingOpen', url: u, id: p.id }); return true; } catch(e){ return false; }
+  }
+  function decP(s){ return String(s || '').replace(/&amp;/g, '&').replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/\\u002F/gi, '/').replace(/\\u0026/gi, '&').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function walkP(o, f, d){ d = d || 0; if (!o || typeof o !== 'object' || d > 12) return; f(o); for (var k in o) walkP(o[k], f, d + 1); }
+  /* the same reader the listing-link function uses, run on the page the app opened */
+  function pageDetails(html){
+    var d = {}; if (!html) return d;
+    function set(k, v){ if (v === undefined || v === null || v === '' || (typeof v === 'number' && !v)) return; if (d[k] === undefined || d[k] === '' || d[k] === 0) d[k] = v; }
+    var re = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi, m;
+    while ((m = re.exec(html))) { var j; try { j = JSON.parse(m[1].trim()); } catch(e){ continue; }
+      walkP(j, function(o){ var t = String(o['@type'] || '');
+        if (o.numberOfBedrooms || o.numberOfRooms) set('beds', num(o.numberOfBedrooms || o.numberOfRooms));
+        if (o.numberOfBathroomsTotal || o.numberOfFullBathrooms) set('baths', num(o.numberOfBathroomsTotal || o.numberOfFullBathrooms));
+        if (o.numberOfPartialBathrooms) set('halfBaths', num(o.numberOfPartialBathrooms));
+        if (o.floorSize) set('sqft', num(o.floorSize.value != null ? o.floorSize.value : o.floorSize));
+        if (o.yearBuilt) set('year', num(o.yearBuilt));
+        if (/Residence|House|Apartment|SingleFamily|Product|RealEstateListing|Place/i.test(t) && typeof o.description === 'string' && o.description.length > 60) set('remarks', decP(o.description));
+        if (o.offers && (o.offers.price || o.offers.lowPrice)) set('price', num(o.offers.price || o.offers.lowPrice));
+        if (o.address && typeof o.address === 'object' && o.address.streetAddress) { set('address', decP(o.address.streetAddress)); set('city', decP(o.address.addressLocality)); set('state', decP(o.address.addressRegion)); set('zip', decP(o.address.postalCode)); }
+        if (/Residence|House|Apartment|SingleFamily/i.test(t)) set('type', t.replace(/([a-z])([A-Z])/g, '$1 $2'));
+      }); }
+    var u = html.replace(/\\\\"/g, '"').replace(/\\"/g, '"');
+    function g(rx){ var mm = u.match(rx); return mm ? mm[1] : ''; }
+    set('price', num(g(/"(?:listingPrice|listPrice|list_price)"\s*:\s*\{?\s*"?(?:amount|value)?"?\s*:?\s*"?([\d.]+)/)));
+    set('beds', num(g(/"(?:beds|bedrooms|numBeds)"\s*:\s*"?(\d+)/)));
+    set('baths', num(g(/"(?:baths|bathrooms|numBaths|baths_consolidated)"\s*:\s*"?([\d.]+)/)));
+    set('halfBaths', num(g(/"(?:numPartialBaths|baths_half|bathroomsHalf)"\s*:\s*"?(\d+)/)));
+    set('sqft', num(g(/"(?:livingArea|sqFt|sqft|finishedSqFt)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(\d{3,6})/)));
+    set('lotSqft', num(g(/"(?:lotSize|lotSqFt|lot_sqft)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*acre)/)));
+    set('fullBaths', num(g(/"(?:bathroomsFull|numFullBaths|baths_full|fullBaths)"\s*:\s*"?(\d+)/)));
+    set('year', num(g(/"(?:yearBuilt|year_built)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(1[6-9]\d\d|20\d\d)/)));
+    set('stories', num(g(/"(?:stories|numStories)"\s*:\s*"?(\d+)/)));
+    set('mls', g(/"(?:mlsId|listingId|mls_id|mlsNumber)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?([A-Z]{0,6}\d{5,})/));
+    set('dom', num(g(/"(?:daysOnMarket|timeOnRedfin|days_on_market|dom)"\s*:\s*"?(\d+)/)));
+    set('hoa', num(g(/"(?:hoaDues|monthlyHoaFee|hoa_fee|monthlyHoa)"\s*:\s*"?([\d.]+)/)));
+    set('taxesYear', num(g(/"(?:taxesDue|taxAnnualAmount|annualTax|taxes)"\s*:\s*"?([\d.]+)/)));
+    set('type', decP(g(/"(?:propertyType|homeType|propertyTypeName)"\s*:\s*"([A-Za-z ,\-_]{3,40})"/)).replace(/_/g, ' '));
+    set('remarks', decP(g(/"(?:marketingRemark|publicRemarks|description|remarks)"\s*:\s*\{?\s*"?(?:text)?"?\s*:?\s*"((?:[^"\\]|\\.){80,4000})"/)));
+    var hist = [], seen = {};
+    function add(date, ev, price){ ev = decP(ev); if (!date || !ev) return; var k = date + ev + price; if (seen[k]) return; seen[k] = 1; hist.push({ date: date, event: ev, price: price || 0 }); }
+    var rx1 = /"eventDescription"\s*:\s*"([^"]{2,60})"[^{}]{0,400}?"price"\s*:\s*(\d+)[^{}]{0,400}?"eventDate"\s*:\s*(\d{12,13})/g;
+    while ((m = rx1.exec(u))) add(new Date(+m[3]).toISOString().slice(0, 10), m[1], +m[2]);
+    var rx1b = /"price"\s*:\s*(\d+)[^{}]{0,400}?"eventDescription"\s*:\s*"([^"]{2,60})"[^{}]{0,400}?"eventDate"\s*:\s*(\d{12,13})/g;
+    while ((m = rx1b.exec(u))) add(new Date(+m[3]).toISOString().slice(0, 10), m[2], +m[1]);
+    var rx2 = /"date"\s*:\s*"(\d{4}-\d\d-\d\d)"[^{}]{0,300}?"event"\s*:\s*"([^"]{2,60})"[^{}]{0,300}?"price"\s*:\s*(\d+)/g;
+    while ((m = rx2.exec(u))) add(m[1], m[2], +m[3]);
+    var rx2b = /"date"\s*:\s*"(\d{4}-\d\d-\d\d)"[^{}]{0,300}?"price"\s*:\s*(\d+)[^{}]{0,300}?"event"\s*:\s*"([^"]{2,60})"/g;   /* Zillow puts price before event */
+    while ((m = rx2b.exec(u))) add(m[1], m[3], +m[2]);
+    var rx3 = /"date"\s*:\s*"(\d{4}-\d\d-\d\d)[^"]*"[^{}]{0,300}?"event_name"\s*:\s*"([^"]{2,60})"[^{}]{0,300}?"price"\s*:\s*(\d+)/g;
+    while ((m = rx3.exec(u))) add(m[1], m[2], +m[3]);
+    if (hist.length) d.history = hist.sort(function(a, b){ return a.date < b.date ? 1 : -1; }).slice(0, 25);
+    return d;
+  }
+  window.bpScoutPageDetails = pageDetails;
+  /* page data first (the site's own numbers), then what the words on screen say fills the rest */
+  function mergeRead(a, b){
+    var o = {}, k; for (k in b) o[k] = b[k];
+    for (k in a) { var v = a[k]; if (v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && !v) && k !== 'history' && k !== 'remarks') o[k] = v; }
+    var h = (a.history || []).concat(b.history || []), seen = {}; o.history = h.filter(function(x){ var key = x.date + '|' + Math.round(num(x.price)); if (seen[key]) return false; seen[key] = 1; return true; });
+    if (!o.history.length) delete o.history;
+    o.remarks = String(a.remarks || '').length >= String(b.remarks || '').length ? (a.remarks || '') : b.remarks;
+    return o;
+  }
+  window.bpScoutFromPage = function(id, json){
+    var p = get(id), pg = {}; if (!p) return 0;
+    try { pg = typeof json === 'string' ? JSON.parse(json) : (json || {}); } catch(e){ pg = {}; }
+    var pd = pageDetails(String(pg.html || ''));
+    var o = mergeRead(pd, readListing(String(pg.text || '') + (pd.remarks ? '\n' + pd.remarks : '')));
+    if (o.fullBaths) { o.baths = o.fullBaths; if (!o.halfBaths) o.halfBaths = 0; }   /* Zillow counts a half bath in "bathrooms" */
+    if (!o.address && pg.url) { var z = parseZillow(String(pg.url)); if (z && z.address) { o.address = z.address; o.city = o.city || z.city; o.state = o.state || z.state; o.zip = o.zip || z.zip; } }
+    if (pg.url && /^https?:\/\//i.test(pg.url) && ANY.test(pg.url) && (!p.zillow || SHORT.test(p.zillow))) p.zillow = String(pg.url).split('?')[0];
+    var n = applyListing(p, o, 'page'); delete p.note2; delete p.resolving; touch(p);
+    if (document.getElementById('bp-scout')) { view.id = p.id; draw(); }
+    toastInfo(n ? 'Filled in ' + n + ' item' + (n > 1 ? 's' : '') + ' from the listing' : 'Nothing new on that page — scroll to the listing details, then tap Use this listing again');
+    return n;
+  };
   window.bpScoutApply = function(i, text){ var p = get(i); if (!p) return 0; var n = applyListing(p, readListing(text), 'pasted'); touch(p); if (document.getElementById('bp-scout')) draw(); return n; };
   function dLabel(d){ if (!d) return 'Now'; if (/^\d{4}$/.test(d)) return d; if (/^\d{4}-\d\d$/.test(d)) return new Date(d + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
   function listingCard(p){
@@ -31527,9 +31614,10 @@ html,body{background:var(--bg) !important}
       if ((L.highlights || []).length) h += '<div class="sc-sub">Stand-out points</div>' + L.highlights.map(function(s){ return '<div class="sc-row" style="align-items:flex-start"><span class="sc-bul" style="font-weight:900">–</span><span style="font-size:14px;font-weight:600;line-height:1.4">' + E(s) + '</span></div>'; }).join('');
       if (L.remarks) h += '<details class="sc-rm"><summary>Agent’s remarks</summary><div>' + E(L.remarks) + '</div></details>';
     } else h += '<div class="sc-hint">Nothing read from the listing yet.</div>';
+    if (canView() && p.zillow) h += '<div style="padding:10px 14px 0;border-top:1px solid var(--border,#2a2a2a)"><button class="sc-btn" data-a="lview" style="margin-top:0">' + svg(I.open, 18) + 'View listing · fill in</button></div>';
     h += '<div style="padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)"><textarea class="sc-ta" id="sc-lt" rows="2" placeholder="Paste the listing (copy the page or the share text) — price history, size, rooms and remarks fill in"></textarea>'
       + '<div style="display:flex;gap:8px"><button class="sc-btn ghost" data-a="lpaste" style="flex:1">' + svg(I.paste, 18) + 'Paste</button><button class="sc-btn" data-a="lread" style="flex:1">Fill in</button></div>'
-      + (p.zillow ? '<button class="sc-btn ghost" data-a="lfetch">' + svg(I.link, 18) + 'Read the listing link again</button>' : '') + '</div></div>';
+      + (p.zillow && !canView() ? '<button class="sc-btn ghost" data-a="lfetch">' + svg(I.link, 18) + 'Read the listing link again</button>' : '') + '</div></div>';
     return h;
   }
   function addFrom(text){
@@ -31541,6 +31629,7 @@ html,body{background:var(--bg) !important}
     if (raw.replace(/https?:\/\/\S+/g, '').trim().length > 20) applyListing(p, readListing(raw), 'share');   /* v6.9.56 */
     text = url || raw;
     list().push(p); persist();
+    if (ANY.test(String(text || '')) && canView()) setTimeout(function(){ viewListing(p, url || raw); }, 350);   /* v6.9.65: X opens the listing to read it */
     if (ANY.test(String(text || ''))) { p.resolving = !p.address || p.address === 'New property';
       resolve(String(text).trim()).then(function(r){ delete p.resolving;
         if (r && r.address && (!p.address || p.address === 'New property' || p.address === raw.trim())) { p.address = r.address; p.city = r.city || p.city; p.state = r.state || p.state; p.zip = r.zip || p.zip; p.zillow = r.link || p.zillow; if (r.zpid) p.zpid = r.zpid; }
@@ -31594,6 +31683,7 @@ html,body{background:var(--bg) !important}
       if (a === 'unit') { p.units = p.units || []; p.units.push({ id: nid(), name: 'Unit ' + (p.units.length + 1), beds: '', rent: '' }); touch(p); return draw(); }
       if (a === 'lpaste') { try { navigator.clipboard.readText().then(function(tx){ var el = document.getElementById('sc-lt'); if (el) el.value = tx || ''; if (tx) { var n = applyListing(p, readListing(tx), 'pasted'); touch(p); draw(); toastInfo(n ? 'Filled in ' + n + ' item' + (n > 1 ? 's' : '') + ' from the listing' : 'Nothing new in that text'); } }); } catch(e){} return; }
       if (a === 'lread') { var tx2 = (document.getElementById('sc-lt') || {}).value || ''; if (!tx2.trim()) return; var n2 = applyListing(p, readListing(tx2), 'pasted'); touch(p); draw(); return toastInfo(n2 ? 'Filled in ' + n2 + ' item' + (n2 > 1 ? 's' : '') + ' from the listing' : 'Nothing new in that text'); }
+      if (a === 'lview') { if (!viewListing(p)) toastInfo('Add the listing link first'); return; }
       if (a === 'lfetch') { b.disabled = true; b.textContent = 'Reading the listing…';
         resolve(p.zillow).then(function(r){ var n3 = r && r.details ? applyListing(p, r.details, 'link') : 0; if (r && r.price && !p.asking) { p.asking = num(r.price); n3++; } touch(p); if (document.getElementById('bp-scout')) draw();
           toastInfo(n3 ? 'Filled in ' + n3 + ' item' + (n3 > 1 ? 's' : '') + ' from the listing' : 'The site didn’t share its details with the app — copy the listing and Paste it here'); }); return; }
@@ -31652,6 +31742,6 @@ html,body{background:var(--bg) !important}
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.64 — Property Scout: header matches Home, round Stan logo, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.65 — Property Scout: View listing in the app fills every blank field (X), header matches Home, round Stan logo, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
