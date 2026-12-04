@@ -26,7 +26,7 @@ async def run(b, name, url, **kw):
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.56', name + ': version 6.9.56')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.57', name + ': version 6.9.57')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -160,11 +160,11 @@ Jun 12, 2015 Date Sold (Public Records) $100,000 Price'''
     await pg.evaluate("bpScoutAct('del', 'unit', '1')")
     ok(await pg.evaluate("DB.prospects[DB.prospects.length-1].units.length") == nu - 1, name + ': unit deleted by slide')
     await pg.click('#sc-toast button')
+    await pg.click('[data-a=list]'); await pg.wait_for_timeout(100)
     await pg.click('#bp-scout [data-a=size]'); await pg.wait_for_timeout(150)
     zs = await pg.evaluate("(function(){ var w = document.getElementById('bp-gs-wrap'); return [w.classList.contains('open'), +getComputedStyle(w).zIndex > +getComputedStyle(document.getElementById('bp-scout')).zIndex]; })()")
     ok(zs == [True, True], name + ': Aa opens text size above Scout ' + str(zs))
     await pg.evaluate("bpGlassClose()")
-    await pg.click('[data-a=list]'); await pg.wait_for_timeout(100)
     if 'iPhone' in name:
         sw = await pg.evaluate("""(function(){ var f = document.querySelector('.sc-swr[data-sk=prop] .sc-front'), r = f.getBoundingClientRect(), y = r.top + 20;
           function T(type, x){ var t = new Touch({ identifier: 1, target: f, clientX: x, clientY: y }); f.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); }

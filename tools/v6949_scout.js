@@ -125,8 +125,8 @@
      the same Text size control as the rest of the app. */
   var GROUPS = [
     ['Systems', [ ['electrical','Electrical','Electrical'], ['gas','Gas','Plumbing'], ['plumbing','Plumbing','Plumbing'], ['waterheater','Water heater','Plumbing'], ['sewer','Sewer line','Plumbing'], ['heat','Heat / boiler','HVAC'] ]],
-    ['Building', [ ['structural','Structural','Carpentry'], ['roof','Roof','Roofing'], ['windows','Windows & doors','Carpentry'], ['basementwater','Basement water','General'], ['pests','Pests / termites','General'], ['cleanliness','Cleanliness','General'] ]],
-    ['Paperwork', [ ['violations','L&I violations / permits','General'], ['tenants','Tenants / occupancy','General'] ]]
+    ['Building', [ ['structural','Structural','Carpentry'], ['roof','Roof','Roofing'], ['windows','Windows & doors','Carpentry'], ['basementwater','Basement water','General'], ['pests','Pests','General'], ['cleanliness','Cleanliness','General'] ]],
+    ['Paperwork', [ ['violations','L&I / permits','General'], ['tenants','Tenants','General'] ]]
   ];
   var CHECKS = []; GROUPS.forEach(function(g){ CHECKS = CHECKS.concat(g[1]); });
   var RATE = { good: ['Good','#30D158'], fair: ['Fair','#FFD60A'], bad: ['Bad','#FF453A'] };
@@ -193,7 +193,8 @@
   CSS.textContent =
     '#bp-scout{position:fixed;inset:0;z-index:2147480000;background:var(--bg,#000);color:var(--text,#f0f0f0);display:flex;flex-direction:column;font-family:inherit}'
   + '#bp-scout .sc-top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid var(--border,#2a2a2a);background:var(--card,#1c1c1e)}'
-  + '#bp-scout .sc-top b{flex:1;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  + '#bp-scout .sc-top{gap:6px!important}#bp-scout .sc-top .sc-ib{width:38px;height:38px;border-radius:19px}#bp-scout .sc-top .sc-ib svg{width:20px!important;height:20px!important}'
+  + '#bp-scout .sc-top b{flex:1 1 0;min-width:0;font-size:19px;font-weight:900;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;word-break:normal!important;display:block}'
   + '.sc-ib{width:42px;height:42px;border-radius:21px;border:none;background:var(--card2,#2c2c2e);color:var(--text,#fff);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;text-decoration:none}'
   + '#bp-scout .sc-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px));width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}'
   + '#bp-scout .sc-body.wide{max-width:none}'
@@ -202,7 +203,7 @@
   + '.sc-sub{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#0A84FF;padding:10px 14px 2px;border-top:1px solid var(--border,#2a2a2a)}'
   + '.sc-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--border,#2a2a2a);min-height:30px}'
   + '.sc-row:first-of-type{border-top:none}#bp-scout .sc-row label{flex:1;font-weight:700!important;font-size:15px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0!important;color:inherit!important;text-transform:none!important;letter-spacing:0!important}'
-  + '.sc-row .v{font-weight:900;font-size:15px;white-space:nowrap}.sc-row.tot{background:var(--card2,#2c2c2e)}'
+  + '#bp-scout .sc-row .v{font-weight:900;font-size:15px;white-space:nowrap!important;flex:0 0 auto!important;max-width:none}#bp-scout .sc-row label{overflow:hidden!important;text-overflow:ellipsis!important}.sc-row.tot{background:var(--card2,#2c2c2e)}'
   + '.sc-in{background:transparent;border:none;color:var(--text,#fff);font:inherit;font-size:15px;font-weight:700;text-align:right;outline:none;width:120px;min-width:0}'
   + '.sc-in.full{width:100%;text-align:left}.sc-ta{width:100%;box-sizing:border-box;background:var(--card2,#2c2c2e);border:none;border-radius:10px;color:var(--text,#fff);font:inherit;font-size:14px;padding:8px 10px;min-height:38px;resize:vertical;outline:none}'
   + '.sc-cost{width:92px!important;flex-shrink:0;text-align:right;min-height:0!important}'
@@ -211,6 +212,7 @@
   + '.sc-chips{display:flex;gap:6px;flex-wrap:wrap}.sc-chip{border:1.5px solid var(--border,#3a3a3c);background:transparent;color:var(--text,#fff);border-radius:16px;padding:6px 11px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}'
   + '.sc-chip.on{color:#000}.sc-chip.sm{padding:3px 8px;font-size:11.5px;border-radius:11px}'
   + '.sc-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:none;border-radius:13px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;background:#0A84FF;color:#fff;margin-top:8px}'
+  + '#bp-scout .sc-btn{white-space:nowrap}'
   + '.sc-btn.green{background:#30D158;color:#000}.sc-btn.ghost{background:var(--card2,#2c2c2e);color:#0A84FF}.sc-btn.red{background:transparent;color:#FF453A}'
   + '.sc-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border,#2a2a2a);cursor:pointer}.sc-item:first-child{border-top:none}'
   + '.sc-item .t{flex:1;min-width:0;overflow:hidden}.sc-item .t > b{display:block!important;white-space:nowrap!important;font-size:16px;font-weight:900;overflow:hidden;text-overflow:ellipsis}'
@@ -219,7 +221,7 @@
   + '.sc-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}@media (max-width:560px){.sc-sum{grid-template-columns:1fr 1fr}}.sc-sum div{flex:1;background:var(--card,#1c1c1e);border-radius:14px;padding:10px 12px;min-width:0}'
   + '.sc-sum b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-sum span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#8e8e93);white-space:nowrap}'
   + '.sc-ph{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}.sc-ph img{width:58px;height:58px;object-fit:cover;border-radius:9px}'
-  + '.sc-chk{padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)}.sc-chk .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sc-chk .hd b{flex:1;min-width:0;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-chk .hd .sc-chips{flex-wrap:nowrap}'
+  + '#bp-scout .sc-chk .hd b{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}.sc-chk{padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)}.sc-chk .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sc-chk .hd b{flex:1;min-width:0;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-chk .hd .sc-chips{flex-wrap:nowrap;gap:5px}.sc-chk .hd .sc-chip{padding:6px 9px}'
   + '.sc-link{color:#0A84FF;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-size:14px}'
   + '.sc-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}.sc-tbl table{border-collapse:collapse;min-width:100%}.sc-tbl th,.sc-tbl td{padding:9px 12px;border-top:1px solid var(--border,#2a2a2a);white-space:nowrap;text-align:right;font-size:13.5px;font-weight:700}'
   + '.sc-tbl th{font-weight:900;cursor:pointer;color:#0A84FF;max-width:170px;overflow:hidden;text-overflow:ellipsis}.sc-tbl td:first-child,.sc-tbl th:first-child{text-align:left;position:sticky;left:0;background:var(--card,#1c1c1e);color:var(--muted,#8e8e93);font-weight:800}'
@@ -353,13 +355,15 @@
     var sc = r.querySelector('.sc-body'), keep = sc && view._last === (view.id || (view.cmp ? 'cmp' : 'list')) ? sc.scrollTop : 0;
     r.innerHTML = '<div class="sc-top">'
       + ((p || view.cmp) ? '<button class="sc-ib" data-a="list" aria-label="Back">' + svg(I.back) + '</button>' : '')
-      + '<b>' + (p ? E(p.resolving ? 'Opening link…' : (p.address || 'New property')) : view.cmp ? 'Compare' : 'Property Scout') + '</b>'
+      + '<b class="sc-title">' + (p ? E(p.resolving ? 'Opening link…' : String(p.address || 'New property').split(',')[0]) : view.cmp ? 'Compare' : 'Property Scout') + '</b>'
       + (!p && !view.cmp && list().length > 1 ? '<button class="sc-ib" data-a="cmp" aria-label="Compare" style="color:#0A84FF">' + svg(I.cols) + '</button>' : '')
       + (p ? '<button class="sc-ib" data-a="pdf" aria-label="Report PDF" style="color:#0A84FF">' + svg(I.doc) + '</button>' : '')
-      + '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button>'
+      + (p ? '' : '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button>')
       + '<button class="sc-ib" data-a="close" aria-label="Close">' + svg(I.x) + '</button></div>'
       + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
     view._last = view.id || (view.cmp ? 'cmp' : 'list');
+    /* names never wrap: shrink to fit (same rule as job names) */
+    [].forEach.call(r.querySelectorAll('.sc-title, .sc-chk .hd b, #bp-scout .sc-row > label'), function(el){ var fs = parseFloat(getComputedStyle(el).fontSize) || 15, lo = el.classList.contains('sc-title') ? 10 : 11; el.style.setProperty('font-size', fs + 'px', 'important'); while (el.scrollWidth > el.clientWidth + 1 && fs > lo) { fs -= 0.5; el.style.setProperty('font-size', fs + 'px', 'important'); } });
     if (keep) r.querySelector('.sc-body').scrollTop = keep;
     wire(r, p);
   }
@@ -394,7 +398,10 @@
     return h;
   }
 
-  function row(lbl, key, p, ph, mode, extra){ return '<div class="sc-row"><label>' + lbl + '</label><input class="sc-in" data-k="' + key + '" inputmode="' + (mode || 'text') + '" value="' + E(p[key] == null ? '' : p[key]) + '" placeholder="' + E(ph || '') + '"' + (extra || '') + '></div>'; }
+  /* v6.9.57: dollar boxes show $175,000.00 (to the penny); % and count boxes are narrow so their labels never get cut */
+  var MONEYK = /^(asking|offer|repairsOther|arv|taxes|ins|util)$/, NARROW = /^(contPct|costsPct|vacPct|maintPct|mgmtPct|downPct|rate|years|zip|year|state)$/;
+  function shown(key, v){ if (v == null || v === '') return ''; return MONEYK.test(key) && num(v) ? money(num(v)) : v; }
+  function row(lbl, key, p, ph, mode, extra){ return '<div class="sc-row"><label>' + lbl + '</label><input class="sc-in" data-k="' + key + '" inputmode="' + (mode || 'text') + '" value="' + E(shown(key, p[key])) + '" placeholder="' + E(ph || '') + '"' + (NARROW.test(key) ? ' style="width:64px;flex:0 0 64px"' : ' style="flex:0 0 auto;width:' + Math.max(7, String(shown(key, p[key]) || ph || '').length + 1) + 'ch"') + (extra || '') + '></div>'; }
   function out(lbl, val, color, tot){ return '<div class="sc-row' + (tot ? ' tot' : '') + '"><label>' + lbl + '</label><span class="v" style="' + (color ? 'color:' + color : '') + '">' + val + '</span></div>'; }
   function step(lbl, key, p){ return '<div class="sc-row"><label>' + lbl + '</label><div class="sc-step"><button class="sc-sb" data-dec="' + key + '" aria-label="Less">' + svg(I.minus, 16) + '</button><b>' + (+p[key] || 0) + '</b><button class="sc-sb" data-inc="' + key + '" aria-label="More">' + svg(I.plus, 16) + '</button></div></div>'; }
 
@@ -422,13 +429,13 @@
         return '<div class="sc-chk"><div class="hd"><b>' + c[1] + '</b><div class="sc-chips">' + Object.keys(RATE).map(function(k){ var on = x.r === k; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-rate="' + c[0] + '|' + k + '" style="' + (on ? 'background:' + RATE[k][1] + ';border-color:' + RATE[k][1] : '') + '">' + RATE[k][0] + '</button>'; }).join('')
           + '</div></div>'
           + '<div style="display:flex;gap:8px;align-items:flex-start"><textarea class="sc-ta" data-note="' + c[0] + '" rows="1" placeholder="Notes">' + E(x.note) + '</textarea>'
-          + (needCost ? '<input class="sc-ta sc-cost" data-cost="' + c[0] + '" inputmode="decimal" placeholder="$ fix" value="' + (num(x.cost) ? E(x.cost) : '') + '" style="color:#FF453A;font-weight:800">' : '')
+          + (needCost ? '<input class="sc-ta sc-cost" data-cost="' + c[0] + '" inputmode="decimal" placeholder="$ fix" value="' + (num(x.cost) ? E(money(num(x.cost))) : '') + '" style="color:#FF453A;font-weight:800">' : '')
           + '<button class="sc-sb" data-cam="' + c[0] + '" aria-label="Photo" style="color:#0A84FF;width:38px;height:38px">' + svg(I.cam, 18) + '</button></div>'
           + ((x.photos || []).length ? '<div class="sc-ph" style="padding:8px 0 0">' + x.photos.map(function(src, n){ return '<img src="' + E(src) + '" data-pic="' + c[0] + '|' + n + '" alt="">'; }).join('') + '</div>' : '') + '</div>'; }).join(''); }).join('') + '</div>';
     /* price + repairs */
     h += '<div class="sc-card"><div class="sc-h">Price &amp; repairs</div>' + row('Asking', 'asking', p, '$0', 'decimal') + row('My offer', 'offer', p, '$0', 'decimal')
       + out('From checklist', money(R.checks), '#FF453A') + row('Other repairs', 'repairsOther', p, '$0', 'decimal') + row('Contingency %', 'contPct', p, '10', 'decimal')
-      + out('Repairs total' + (R.contAmt ? ' (incl. ' + money(R.contAmt) + ')' : ''), money(R.total), '#FF453A', true) + '</div>';
+      + (R.contAmt ? out('+ Contingency', money(R.contAmt), '#FF453A') : '') + out('Repairs total', money(R.total), '#FF453A', true) + '</div>';
     /* comps — as-is vs after rehab */
     h += '<div class="sc-card"><div class="sc-h">Comps</div>'
       + '<div class="sc-hint">Mark each sale <b style="color:var(--text,#fff)">As-is</b> (same condition as this one) or <b style="color:var(--text,#fff)">After rehab</b> (fixed up — that sets the after-rehab value).</div>'
@@ -442,7 +449,7 @@
       + '<div style="padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)">'
       + '<input class="sc-ta" id="sc-cl" style="min-height:0;margin-bottom:6px" placeholder="Paste a sold home’s link or share" autocapitalize="off">'
       + '<div style="display:flex;gap:6px"><input class="sc-ta" id="sc-cp" style="min-height:0" inputmode="decimal" placeholder="Sold $"><input class="sc-ta" id="sc-cs" style="min-height:0" inputmode="numeric" placeholder="Sq ft"><input class="sc-ta" id="sc-cbd" style="min-height:0" inputmode="numeric" placeholder="Bd"><input class="sc-ta" id="sc-cba" style="min-height:0" inputmode="decimal" placeholder="Ba"></div>'
-      + '<div style="display:flex;gap:6px"><button class="sc-btn ghost" data-a="comp" data-kind="asis">' + svg(I.plus, 18) + 'As-is comp</button><button class="sc-btn ghost" data-a="comp" data-kind="arv" style="color:#BF5AF2">' + svg(I.plus, 18) + 'After-rehab comp</button></div>'
+      + '<div style="display:flex;gap:6px"><button class="sc-btn ghost" data-a="comp" data-kind="asis">' + svg(I.plus, 18) + 'As-is</button><button class="sc-btn ghost" data-a="comp" data-kind="arv" style="color:#BF5AF2">' + svg(I.plus, 18) + 'After rehab</button></div>'
       + '<a class="sc-link" style="margin-top:10px" href="' + E(compsSearch(p)) + '" target="_blank" rel="noopener">' + svg(I.link, 16) + 'Find sold homes nearby</a></div></div>';
     /* flip numbers */
     h += '<div class="sc-card"><div class="sc-h">Flip numbers</div>'
@@ -846,13 +853,15 @@
         var j = makeJob(p); window.bpScoutClose(); try { if (typeof bpSetActiveJob === 'function') bpSetActiveJob(j.id, true); openJobDetail(j.id); } catch(e){} return; }
       if (a === 'del') return delProp(p);
     };
+    r.onfocusin = function(ev){ var el = ev.target; if (el && el.classList && (el.classList.contains('sc-in') || el.classList.contains('sc-cost')) && /\$/.test(el.value)) { el.value = String(num(el.value)); try { el.select(); } catch(e){} } };
+    r.onfocusout = function(ev){ var el = ev.target; if (el && el.getAttribute && MONEYK.test(el.getAttribute('data-k') || '') && num(el.value) && !/\$/.test(el.value)) el.value = money(num(el.value)); };
     r.onchange = function(ev){
       if (!p) return; var el = ev.target;
       if (el.hasAttribute('data-k')) { var k = el.getAttribute('data-k'), v = el.value;
         if (k === 'zillow') { var z = parseZillow(v); p.zillow = z ? z.link : v.trim(); if (z) { p.zpid = z.zpid; ['address','city','state','zip'].forEach(function(f){ if (z[f] && (!p[f] || p[f] === 'New property')) p[f] = z[f]; }); }
           if (ANY.test(v)) resolve(v.trim()).then(function(r){ if (!r) return; p.zillow = r.link || p.zillow; ['address','city','state','zip'].forEach(function(f){ if (r[f] && (!p[f] || p[f] === 'New property')) p[f] = r[f]; }); if (r.details) applyListing(p, r.details, 'link'); if (r.price && !p.asking) p.asking = num(r.price); touch(p); if (document.getElementById('bp-scout')) draw(); });
           touch(p); return draw(); }
-        p[k] = v; touch(p); if (k !== 'notes' && !/^(address|city|state|zip|year)$/.test(k)) draw(); return; }
+        p[k] = MONEYK.test(k) ? (num(v) || '') : v; touch(p); if (k !== 'notes' && !/^(address|city|state|zip|year)$/.test(k)) draw(); return; }
       if (el.hasAttribute('data-note')) { chk(p, el.getAttribute('data-note')).note = el.value; touch(p); }
       if (el.hasAttribute('data-cost')) { chk(p, el.getAttribute('data-cost')).cost = num(el.value) || ''; touch(p); return draw(); }
       if (el.hasAttribute('data-unit')) { var uq = el.getAttribute('data-unit').split('|'), u = (p.units || [])[+uq[0]]; if (u) { u[uq[1]] = uq[1] === 'name' ? el.value : (num(el.value) || ''); touch(p); if (uq[1] !== 'name') draw(); } }
@@ -875,6 +884,6 @@
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.56 — Property Scout: listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.57 — Property Scout: no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
