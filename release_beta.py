@@ -22,9 +22,16 @@ function seed(){ var d=new Date(), t=d.toISOString().slice(0,10), id=function(){
   DB.shopping=(DB.shopping||[]).concat([{id:id(),jobId:j1,text:'Wax ring',qty:2,unit:'ea',price:6.98,created:t},{id:id(),jobId:j1,text:'3/4 in. PEX',qty:100,unit:'ft',price:0.62,created:t}]);
   sv(); try { localStorage.setItem('bp_active_job', j1); } catch(e){} location.reload(); }
 function offer(){ if (!window.DB || (DB.jobs||[]).length || document.getElementById('bp-beta-demo')) return;
-  var b=document.createElement('button'); b.id='bp-beta-demo'; b.type='button'; b.textContent='Beta: load a sample job to try it';
-  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:2147483646;padding:12px 18px;border-radius:14px;border:none;font:800 15px -apple-system,sans-serif;color:#fff;background:linear-gradient(90deg,#2E9E3F,#D12E6E);box-shadow:0 8px 24px rgba(0,0,0,.35)';
-  b.onclick=seed; document.body.appendChild(b); }
+  try { if (localStorage.getItem('bp_beta_demo_hide')) return; } catch(e){}
+  /* small chip bottom-left, clear of the dock and mic; X hides it for good */
+  var w=document.createElement('div'); w.id='bp-beta-demo';
+  w.style.cssText='position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:90;display:flex;align-items:center;gap:2px;border-radius:999px;background:rgba(24,28,33,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(200,129,74,.5);box-shadow:0 4px 14px rgba(0,0,0,.3);font:700 12px -apple-system,sans-serif';
+  var b=document.createElement('button'); b.type='button'; b.textContent='Load sample job';
+  b.style.cssText='all:unset;cursor:pointer;padding:7px 4px 7px 12px;color:#E3A66F';
+  var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Hide'); x.textContent='\u00d7';
+  x.style.cssText='all:unset;cursor:pointer;padding:5px 10px 7px 6px;color:#9aa3ad;font-size:15px;line-height:1';
+  b.onclick=seed; x.onclick=function(){ try { localStorage.setItem('bp_beta_demo_hide','1'); } catch(e){} w.remove(); };
+  w.appendChild(b); w.appendChild(x); document.body.appendChild(w); }
 setTimeout(offer, 2500); setTimeout(offer, 6000); })();
 </script>
 """
@@ -32,7 +39,7 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
 iso = """<script>/* BETA copy: private storage so it never touches the main app's data */
 (function(){var ls=window.localStorage,P='beta_';var w={getItem:function(k){return ls.getItem(P+k)},setItem:function(k,v){ls.setItem(P+k,v)},removeItem:function(k){ls.removeItem(P+k)},key:function(i){var ks=[];for(var j=0;j<ls.length;j++){var k=ls.key(j);if(k.indexOf(P)===0)ks.push(k.slice(P.length))}return ks[i]===undefined?null:ks[i]},clear:function(){var ks=[];for(var j=0;j<ls.length;j++){var k=ls.key(j);if(k.indexOf(P)===0)ks.push(k)}ks.forEach(function(k){ls.removeItem(k)})}};Object.defineProperty(w,'length',{get:function(){var n=0;for(var j=0;j<ls.length;j++)if(ls.key(j).indexOf(P)===0)n++;return n}});try{Object.defineProperty(window,'localStorage',{value:w,configurable:true})}catch(e){}})();
 </script>
-<style>body::after{content:"BETA";position:fixed;top:calc(env(safe-area-inset-top) + 2px);right:6px;z-index:2147483647;font:800 10px -apple-system,sans-serif;letter-spacing:.08em;color:#fff;background:#FF9F0A;padding:2px 6px;border-radius:6px;pointer-events:none;opacity:.9}</style>
+<style>body::after{content:"BETA";position:fixed;top:calc(env(safe-area-inset-top) + 2px);right:6px;z-index:2147483647;font:800 8px -apple-system,sans-serif;letter-spacing:.06em;color:#fff;background:#B06A33;padding:1px 4px;border-radius:4px;pointer-events:none;opacity:.75}</style>
 """
 out = src.replace('<meta charset="UTF-8"/>', '<meta charset="UTF-8"/>\n' + iso, 1)
 out = out.replace("indexedDB.open('bp_idb'", "indexedDB.open('bp_idb_beta'")
