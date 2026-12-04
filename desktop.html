@@ -356,6 +356,7 @@ body, button, input, textarea, select,
 .topbar::after,header.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--bp-brand);pointer-events:none}
 div:has(> div > #home-greeting){border-bottom:0!important;background:color-mix(in srgb,var(--bg) 86%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);z-index:60!important}
 #s-home{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.ni{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}   /* v7.0: iPad sidebar labels stay on one line */
 div:has(> div > #home-greeting)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--bp-brand);pointer-events:none}
 .job-progress-fill,#jd-bar{background:var(--bp-brand)!important}
 .kpi{position:relative;overflow:hidden}
@@ -1668,7 +1669,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.66';
+var APP_VERSION = '7.0.0';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -25076,7 +25077,7 @@ html,body{background:var(--bg) !important}
             + (T.money ? '<b style="white-space:nowrap;font-variant-numeric:tabular-nums">' + M(T.amt ? r[T.amt] : (r.amount || r.total)) + '</b>' : '') + '</label>';
         });
       });
-      if (jid && typeof window.bpAISpending === 'function') h += '<button type="button" onclick="bpDupClose();bpAISpending(\'' + E(jid) + '\')" style="margin:8px 0 2px;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid rgba(191,90,242,.55);background:transparent;color:#BF5AF2;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer">Ask AI to check this job\'s money</button>';
+      if (jid && typeof window.bpAISpending === 'function') h += '<button type="button" onclick="bpDupClose();if(window.bpMoneyCheck)bpMoneyCheck(\'' + E(jid) + '\');setTimeout(function(){bpAISpending(\'' + E(jid) + '\')},150)" style="margin:8px 0 2px;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid rgba(191,90,242,.55);background:transparent;color:#BF5AF2;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer">Ask AI to check this job\'s money</button>';
     });
     if (f.jobs.length) {
       h += '<div style="' + H + '">Jobs made twice</div>';
