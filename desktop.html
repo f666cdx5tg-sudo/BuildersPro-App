@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.54';
+var APP_VERSION = '6.9.55';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30746,6 +30746,11 @@ html,body{background:var(--bg) !important}
         units with rents → cash flow, cap rate, cash-on-cash (mortgage only when a rate is entered).
      3. More checks — roof, windows, heat, water heater, sewer line, basement water, pests, L&I, tenants.
      4. Compare side by side + one-page PDF report to send a partner or lender. ══ */
+  /* v6.9.55 — Stan (Dec 3, 10:47 PM): "Property scout missing features: Edit, delete, font size. Follow the same pattern
+     built into Builderspro. Slide to edit. And minimize taps." → every row (properties, comps, units) slides left for the
+     same Edit / Delete pills as documents and punch items (right-click on the Command Center); tap a comp to edit it;
+     comp and unit deletes are instant with Undo (property delete still asks, then Recently Deleted); the Aa button opens
+     the same Text size control as the rest of the app. */
   var GROUPS = [
     ['Systems', [ ['electrical','Electrical','Electrical'], ['gas','Gas','Plumbing'], ['plumbing','Plumbing','Plumbing'], ['waterheater','Water heater','Plumbing'], ['sewer','Sewer line','Plumbing'], ['heat','Heat / boiler','HVAC'] ]],
     ['Building', [ ['structural','Structural','Carpentry'], ['roof','Roof','Roofing'], ['windows','Windows & doors','Carpentry'], ['basementwater','Basement water','General'], ['pests','Pests / termites','General'], ['cleanliness','Cleanliness','General'] ]],
@@ -30846,21 +30851,129 @@ html,body{background:var(--bg) !important}
   + '.sc-link{color:#0A84FF;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-size:14px}'
   + '.sc-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}.sc-tbl table{border-collapse:collapse;min-width:100%}.sc-tbl th,.sc-tbl td{padding:9px 12px;border-top:1px solid var(--border,#2a2a2a);white-space:nowrap;text-align:right;font-size:13.5px;font-weight:700}'
   + '.sc-tbl th{font-weight:900;cursor:pointer;color:#0A84FF;max-width:170px;overflow:hidden;text-overflow:ellipsis}.sc-tbl td:first-child,.sc-tbl th:first-child{text-align:left;position:sticky;left:0;background:var(--card,#1c1c1e);color:var(--muted,#8e8e93);font-weight:800}'
-  + '.sc-hint{font-size:12px;font-weight:700;color:var(--muted,#8e8e93);padding:2px 14px 10px;line-height:1.45}';
+  + '.sc-hint{font-size:12px;font-weight:700;color:var(--muted,#8e8e93);padding:2px 14px 10px;line-height:1.45}'
+  /* v6.9.55: slide a row left for Edit / Delete — same pills as documents and punch items */
+  + '.sc-swr{position:relative;overflow:hidden;border-top:1px solid var(--border,#2a2a2a)}.sc-card > .sc-swr:first-child,.sc-hint + .sc-swr{border-top:none}'
+  + '.sc-swr > .sc-acts{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:center;gap:4px;padding:0 8px 0 6px}'
+  + '.sc-swr > .sc-front{position:relative;z-index:1;background:var(--card,#1c1c1e);transition:transform .2s ease;touch-action:pan-y;border-top:none!important}'
+  + '.sc-swr .bp-pill-edit .bp-pill-b{background:#0A84FF}'
+  + 'body:has(#bp-scout) #bp-gs-wrap{z-index:2147480500!important}'
+  + '#sc-sheet{position:fixed;inset:0;z-index:2147480400;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}'
+  + '#sc-sheet > div{background:var(--card,#1c1c1e);color:var(--text,#fff);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box}'
+  + '#sc-sheet h3{margin:0 2px 8px;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  + '#sc-sheet .sc-row{background:var(--card2,#2c2c2e);border-top:none;border-radius:12px;margin-bottom:6px}'
+  + '#sc-sheet .sc-foot{display:flex;gap:8px;margin-top:8px}#sc-sheet .sc-foot .sc-btn{margin:0}'
+  + '#sc-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147480450;background:#2c2c2e;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5);white-space:nowrap}'
+  + '#sc-toast button{border:none;background:none;color:#0A84FF;font:inherit;font-weight:900;cursor:pointer;padding:6px 8px}';
   document.head.appendChild(CSS);
+
+  /* ── v6.9.55: slide to edit / delete (same pills and colors as BuildersPro documents and punch items) ── */
+  var PIL = { edit: ['Edit', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'],
+              del: ['Delete', '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12"/><path d="M9 7V4h6v3"/>'] };
+  function pills(acts){ return acts.map(function(k){ return '<button type="button" class="bp-pill bp-pill-' + k + '" data-sact="' + k + '" aria-label="' + PIL[k][0] + '"><span class="bp-pill-b"><svg viewBox="0 0 24 24" aria-hidden="true">' + PIL[k][1] + '</svg></span><span class="bp-pill-l">' + PIL[k][0] + '</span></button>'; }).join(''); }
+  function swr(kind, id, acts, front){ return '<div class="sc-swr" data-sk="' + kind + '" data-sid="' + E(id) + '" data-sw="' + (acts.length * 62 + (acts.length - 1) * 4 + 16) + '"><div class="sc-acts">' + pills(acts) + '</div>' + front + '</div>'; }
+  var swOpen = null, swAt = 0;
+  function swShut(){ if (swOpen) { swOpen.style.transform = ''; swOpen = null; } }
+  function swSet(front){ swShut(); var w = +front.parentNode.getAttribute('data-sw'); front.style.transform = 'translateX(' + (-w) + 'px)'; swOpen = front; }
+  function swipeWire(r){
+    if (r.__sw) return; r.__sw = 1; var s = null;
+    r.addEventListener('touchstart', function(e){
+      var f = e.target.closest && e.target.closest('.sc-swr > .sc-front');
+      if (swOpen && swOpen !== f && !(e.target.closest && e.target.closest('.sc-acts'))) swShut();
+      if (!f || e.touches.length !== 1) { s = null; return; }
+      var w = +f.parentNode.getAttribute('data-sw');
+      s = { f: f, w: w, x: e.touches[0].clientX, y: e.touches[0].clientY, base: swOpen === f ? -w : 0, mode: null }; f.style.transition = 'none';
+    }, { passive: true });
+    r.addEventListener('touchmove', function(e){
+      if (!s) return; var t0 = e.touches[0], dx = t0.clientX - s.x, dy = t0.clientY - s.y; s.lx = t0.clientX;
+      if (!s.mode) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; s.mode = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; }
+      if (s.mode !== 'h') return; if (e.cancelable) e.preventDefault();
+      s.f.style.transform = 'translateX(' + Math.max(-s.w - 20, Math.min(0, s.base + dx)) + 'px)';
+    }, { passive: false });
+    r.addEventListener('touchend', function(){
+      if (!s) return; var was = s; s = null; was.f.style.transition = '';
+      if (was.mode !== 'h') return;
+      var x = was.base + ((was.lx || was.x) - was.x);
+      if (x < -was.w / 2) swSet(was.f); else { was.f.style.transform = ''; if (swOpen === was.f) swOpen = null; }
+      swAt = Date.now();
+    });
+    /* Command Center: right-click a row for the same pills */
+    r.addEventListener('contextmenu', function(e){ var f = e.target.closest && e.target.closest('.sc-swr > .sc-front'); if (!f || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; e.preventDefault(); if (swOpen === f) swShut(); else swSet(f); });
+    /* a tap right after a slide, or on an open row, only closes it */
+    r.addEventListener('click', function(e){
+      var f = e.target.closest && e.target.closest('.sc-swr > .sc-front');
+      if (f && Date.now() - swAt < 400) { e.stopPropagation(); e.preventDefault(); return; }
+      if (f && swOpen === f) { e.stopPropagation(); e.preventDefault(); swShut(); }
+    }, true);
+  }
+  function toastUndo(msg, undo){
+    var o = document.getElementById('sc-toast'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'sc-toast'; o.innerHTML = '<span>' + E(msg) + '</span><button type="button">Undo</button>';
+    document.body.appendChild(o); var tm = setTimeout(function(){ o.remove(); }, 5000);
+    o.querySelector('button').onclick = function(){ clearTimeout(tm); o.remove(); undo(); };
+  }
+  function field(lbl, key, val, mode, ph){ return '<div class="sc-row"><label>' + lbl + '</label><input class="sc-in" data-ek="' + key + '" inputmode="' + (mode || 'text') + '" value="' + E(val == null ? '' : val) + '" placeholder="' + E(ph || '') + '" style="flex:1 1 55%;width:auto;min-width:0;padding:0!important;margin:0!important;border:none!important;background:transparent!important;text-align:right"></div>'; }
+  function sheet(title, body, onSave){
+    var o = document.getElementById('sc-sheet'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'sc-sheet';
+    o.innerHTML = '<div><h3>' + E(title) + '</h3>' + body + '<div class="sc-foot"><button type="button" class="sc-btn ghost" data-x="no" style="color:var(--text,#fff)">Cancel</button><button type="button" class="sc-btn green" data-x="ok">Save</button></div></div>';
+    document.body.appendChild(o);
+    var first = o.querySelector('input'); if (first && MAC) first.focus();
+    function vals(){ var v = {}; [].forEach.call(o.querySelectorAll('[data-ek]'), function(i){ v[i.getAttribute('data-ek')] = i.value; }); var on = o.querySelector('[data-ev].on'); if (on) v[on.getAttribute('data-ev')] = on.getAttribute('data-val'); [].forEach.call(o.querySelectorAll('[data-ev].on'), function(b){ v[b.getAttribute('data-ev')] = b.getAttribute('data-val'); }); return v; }
+    o.onclick = function(e){
+      if (e.target === o) return o.remove();
+      var ch = e.target.closest('[data-ev]'); if (ch) { [].forEach.call(o.querySelectorAll('[data-ev="' + ch.getAttribute('data-ev') + '"]'), function(b){ b.classList.remove('on'); b.style.background = ''; b.style.borderColor = ''; }); ch.classList.add('on'); ch.style.background = ch.getAttribute('data-c'); ch.style.borderColor = ch.getAttribute('data-c'); return; }
+      var x = e.target.closest('[data-x]'); if (!x) return;
+      if (x.getAttribute('data-x') === 'ok') onSave(vals());
+      o.remove(); };
+    o.onkeydown = function(e){ if (e.key === 'Enter' && e.target.tagName === 'INPUT') { onSave(vals()); o.remove(); } if (e.key === 'Escape') o.remove(); };
+  }
+  function choice(key, opts, cur){ return '<div class="sc-row"><div class="sc-chips">' + opts.map(function(o){ var on = o[0] === cur; return '<button type="button" class="sc-chip' + (on ? ' on' : '') + '" data-ev="' + key + '" data-val="' + o[0] + '" data-c="' + o[2] + '" style="' + (on ? 'background:' + o[2] + ';border-color:' + o[2] : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }
+  function editProp(p){
+    sheet('Edit property', field('Address', 'address', p.address) + field('City', 'city', p.city) + field('State', 'state', p.state, 'text', 'PA') + field('Zip', 'zip', p.zip, 'numeric')
+      + field('Asking', 'asking', p.asking, 'decimal', '$0') + field('My offer', 'offer', p.offer, 'decimal', '$0')
+      + choice('status', Object.keys(STATUS).map(function(s){ return [s, s, STATUS[s]]; }), p.status || 'Looking'),
+      function(v){ ['address','city','state','zip'].forEach(function(k){ p[k] = String(v[k] || '').trim(); }); p.asking = num(v.asking) || ''; p.offer = num(v.offer) || ''; if (v.status) p.status = v.status; touch(p); draw(); });
+  }
+  function editComp(p, c){
+    sheet('Edit comp', field('Address', 'address', c.address) + field('Sold $', 'price', c.price || '', 'decimal', '$0') + field('Sq ft', 'sqft', c.sqft || '', 'numeric') + field('Beds', 'beds', c.beds || '', 'numeric') + field('Baths', 'baths', c.baths || '', 'decimal') + field('Sold date', 'date', c.date, 'text', 'Oct 2026') + field('Link', 'link', c.link, 'url')
+      + choice('kind', [['asis', 'As-is', '#8E8E93'], ['arv', 'After rehab', '#BF5AF2']], c.kind || 'asis'),
+      function(v){ c.address = String(v.address || '').trim(); ['price','sqft','beds','baths'].forEach(function(k){ c[k] = num(v[k]); }); c.date = String(v.date || '').trim(); c.link = String(v.link || '').trim(); if (v.kind) c.kind = v.kind; touch(p); draw(); });
+  }
+  function delProp(p){
+    if (!confirm('Delete ' + (p.address || 'this property') + '? It goes to Recently Deleted.')) return;
+    try { bpRemoveFrom('prospects', function(x){ return x.id !== p.id; }); } catch(e){ DB.prospects = list().filter(function(x){ return x.id !== p.id; }); }
+    persist(); view.id = null; draw();
+  }
+  function swAct(act, kind, id){
+    swShut();
+    var p = view.id ? get(view.id) : null;
+    if (kind === 'prop') { var q = get(id); if (!q) return; return act === 'edit' ? editProp(q) : delProp(q); }
+    if (!p) return;
+    if (kind === 'comp') { var c = (p.comps || []).find(function(x){ return x.id === id; }); if (!c) return;
+      if (act === 'edit') return editComp(p, c);
+      var at = p.comps.indexOf(c); p.comps.splice(at, 1); touch(p); draw();
+      return toastUndo('Comp removed', function(){ p.comps.splice(at, 0, c); touch(p); draw(); }); }
+    if (kind === 'unit') { var n = +id, u = (p.units || [])[n]; if (!u) return;
+      p.units.splice(n, 1); touch(p); draw();
+      return toastUndo((u.name || 'Unit') + ' removed', function(){ p.units.splice(n, 0, u); touch(p); draw(); }); }
+  }
+  window.bpScoutAct = swAct;
 
   /* ── shell ── */
   var view = { id: null, f: 'All', cmp: false };
   function root(){
     var r = document.getElementById('bp-scout');
     if (!r) { r = document.createElement('div'); r.id = 'bp-scout'; document.body.appendChild(r); }
+    swipeWire(r);
     return r;
   }
   window.bpScoutOpen = function(i){ view.id = i || null; view.cmp = false; root(); draw(); };
   window.bpScoutCompare = function(){ view.id = null; view.cmp = true; root(); draw(); };
-  window.bpScoutClose = function(){ var r = document.getElementById('bp-scout'); if (r) r.remove(); try { if (typeof renderAll === 'function') renderAll(); } catch(e){} };
+  window.bpScoutClose = function(){ ['bp-scout', 'sc-sheet', 'sc-toast', 'sc-pdf'].forEach(function(x){ var e = document.getElementById(x); if (e) e.remove(); }); try { if (typeof renderAll === 'function') renderAll(); } catch(e){} };
 
   function draw(){
+    swOpen = null;
     var r = root(), p = view.id && get(view.id);
     if (view.id && !p) view.id = null;
     var sc = r.querySelector('.sc-body'), keep = sc && view._last === (view.id || (view.cmp ? 'cmp' : 'list')) ? sc.scrollTop : 0;
@@ -30869,6 +30982,7 @@ html,body{background:var(--bg) !important}
       + '<b>' + (p ? E(p.resolving ? 'Opening link…' : (p.address || 'New property')) : view.cmp ? 'Compare' : 'Property Scout') + '</b>'
       + (!p && !view.cmp && list().length > 1 ? '<button class="sc-ib" data-a="cmp" aria-label="Compare" style="color:#0A84FF">' + svg(I.cols) + '</button>' : '')
       + (p ? '<button class="sc-ib" data-a="pdf" aria-label="Report PDF" style="color:#0A84FF">' + svg(I.doc) + '</button>' : '')
+      + '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button>'
       + '<button class="sc-ib" data-a="close" aria-label="Close">' + svg(I.x) + '</button></div>'
       + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
     view._last = view.id || (view.cmp ? 'cmp' : 'list');
@@ -30896,11 +31010,12 @@ html,body{background:var(--bg) !important}
     h += '<div class="sc-card">' + shown.map(function(p){
       var t = tally(p), N = numbers(p), st = p.status || 'Looking', under = N.maxOffer != null && N.buy ? N.buy <= N.maxOffer : null;
       var sub = [p.asking ? money(num(p.asking)) : '', (p.beds || 0) + ' bd · ' + ((+p.bathsFull || 0) + (+p.bathsHalf || 0) / 2) + ' ba', (p.units || []).length > 1 ? p.units.length + ' units' : '', [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-      return '<div class="sc-item" data-open="' + p.id + '"><div class="t"><b>' + E(p.address || 'New property') + '</b><span>' + E(sub) + '</span>'
+      return swr('prop', p.id, ['edit', 'del'], '<div class="sc-item sc-front" data-open="' + p.id + '"><div class="t"><b>' + E(p.address || 'New property') + '</b><span>' + E(sub) + '</span>'
         + '<span style="margin-top:3px"><i class="sc-dot" style="background:#30D158"></i> ' + t.good + ' &nbsp;<i class="sc-dot" style="background:#FFD60A"></i> ' + t.fair + ' &nbsp;<i class="sc-dot" style="background:#FF453A"></i> ' + t.bad
         + (N.maxOffer != null ? ' &nbsp;·&nbsp; Max <b style="display:inline;font-size:12.5px;color:' + (under ? '#30D158' : '#FF453A') + '">' + money(Math.max(0, N.maxOffer)) + '</b>' : '')
         + (N.rent ? ' &nbsp;·&nbsp; <b style="display:inline;font-size:12.5px;color:' + (N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + signed(N.rent.cf) + '/mo</b>' : '') + '</span></div>'
-        + '<span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span></div>'; }).join('') + '</div>';
+        + '<span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span></div>'); }).join('') + '</div>'
+      + '<div class="sc-hint" style="padding:0 4px 10px">' + (MAC ? 'Right-click or slide a row left' : 'Slide a row left') + ' to edit or delete.</div>';
     if (shown.length > 1) h += '<button class="sc-btn ghost" data-a="cmp">' + svg(I.cols, 18) + 'Compare these ' + shown.length + ' side by side</button>';
     return h;
   }
@@ -30943,10 +31058,10 @@ html,body{background:var(--bg) !important}
     h += '<div class="sc-card"><div class="sc-h">Comps</div>'
       + '<div class="sc-hint">Mark each sale <b style="color:var(--text,#fff)">As-is</b> (same condition as this one) or <b style="color:var(--text,#fff)">After rehab</b> (fixed up — that sets the after-rehab value).</div>'
       + (p.comps || []).map(function(c){ var k = c.kind || 'asis';
-          return '<div class="sc-item" style="cursor:default"><div class="t"><b>' + E(c.address || 'Comp') + '</b><span>' + [c.price ? money(num(c.price)) : 'no price', c.sqft ? num(c.sqft).toLocaleString() + ' sq ft' : '', c.price && c.sqft ? money(num(c.price) / num(c.sqft)) + '/sq ft' : '', c.beds ? c.beds + ' bd' : '', c.baths ? c.baths + ' ba' : '', c.date || ''].filter(Boolean).join(' · ') + '</span></div>'
+          return swr('comp', c.id, ['edit', 'del'], '<div class="sc-item sc-front" data-ecomp="' + c.id + '"><div class="t"><b>' + E(c.address || 'Comp') + '</b><span>' + [c.price ? money(num(c.price)) : 'no price', c.sqft ? num(c.sqft).toLocaleString() + ' sq ft' : '', c.price && c.sqft ? money(num(c.price) / num(c.sqft)) + '/sq ft' : '', c.beds ? c.beds + ' bd' : '', c.baths ? c.baths + ' ba' : '', c.date || ''].filter(Boolean).join(' · ') + '</span></div>'
           + '<button class="sc-chip sm on" data-ckind="' + c.id + '" style="background:' + (k === 'arv' ? '#BF5AF2' : '#8E8E93') + ';border-color:transparent">' + (k === 'arv' ? 'After rehab' : 'As-is') + '</button>'
           + (c.link ? '<a class="sc-ib" href="' + E(c.link) + '" target="_blank" rel="noopener" style="color:#0A84FF;width:34px;height:34px">' + svg(I.open, 16) + '</a>' : '')
-          + '<button class="sc-sb" data-delcomp="' + c.id + '" aria-label="Remove comp" style="color:#FF453A">' + svg(I.trash, 16) + '</button></div>'; }).join('')
+          + '</div>'); }).join('')
       + (N.asis ? out('As-is value · ' + N.asis.n + ' sale' + (N.asis.n > 1 ? 's' : '') + (N.asis.ppsf ? ' · ' + money(N.asis.ppsf) + '/sq ft' : ''), money(N.asis.value)) : '')
       + (N.arvC ? out('After-rehab value · ' + N.arvC.n + ' sale' + (N.arvC.n > 1 ? 's' : '') + (N.arvC.ppsf ? ' · ' + money(N.arvC.ppsf) + '/sq ft' : ''), money(N.arvC.value)) : '')
       + '<div style="padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)">'
@@ -30965,7 +31080,7 @@ html,body{background:var(--bg) !important}
     /* rental numbers */
     var units = p.units || [];
     h += '<div class="sc-card"><div class="sc-h">Rental numbers' + (units.length ? ' · ' + units.length + ' unit' + (units.length > 1 ? 's' : '') : '') + '</div>'
-      + units.map(function(u, n){ return '<div class="sc-row"><input class="sc-in" data-unit="' + n + '|name" value="' + E(u.name || ('Unit ' + (n + 1))) + '" style="text-align:left;flex:1;width:auto"><input class="sc-in" data-unit="' + n + '|beds" inputmode="numeric" value="' + E(u.beds || '') + '" placeholder="bd" style="width:44px"><input class="sc-in" data-unit="' + n + '|rent" inputmode="decimal" value="' + E(u.rent || '') + '" placeholder="$ rent/mo" style="width:100px;color:#FF9F0A"><button class="sc-sb" data-delunit="' + n + '" aria-label="Remove unit" style="color:#FF453A">' + svg(I.trash, 15) + '</button></div>'; }).join('')
+      + units.map(function(u, n){ return swr('unit', String(n), ['del'], '<div class="sc-row sc-front"><input class="sc-in" data-unit="' + n + '|name" value="' + E(u.name || ('Unit ' + (n + 1))) + '" style="text-align:left;flex:1;width:auto"><input class="sc-in" data-unit="' + n + '|beds" inputmode="numeric" value="' + E(u.beds || '') + '" placeholder="bd" style="width:44px"><input class="sc-in" data-unit="' + n + '|rent" inputmode="decimal" value="' + E(u.rent || '') + '" placeholder="$ rent/mo" style="width:100px;color:#FF9F0A"></div>'); }).join('')
       + '<div style="padding:0 14px 10px"><button class="sc-btn ghost" data-a="unit">' + svg(I.plus, 18) + 'Add unit</button></div>';
     if (units.length) {
       h += '<div class="sc-sub">Monthly costs</div>' + row('Property taxes / mo', 'taxes', p, '$0', 'decimal') + row('Insurance / mo', 'ins', p, '$0', 'decimal') + row('Utilities you pay / mo', 'util', p, '$0', 'decimal')
@@ -31161,10 +31276,12 @@ html,body{background:var(--bg) !important}
 
   function wire(r, p){
     r.onclick = function(ev){
-      var b = ev.target.closest('[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-delcomp],[data-pic],[data-ckind],[data-delunit]');
+      var b = ev.target.closest('[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-pic],[data-ckind],[data-sact],[data-ecomp]');
       if (!b) return;
       var a = b.getAttribute('data-a');
       if (a === 'close') return window.bpScoutClose();
+      if (a === 'size') { try { (window.bpGlassOpen || window.cycleFontSize)(); } catch(e){} return; }
+      if (b.hasAttribute('data-sact')) { var sw = b.closest('.sc-swr'); return swAct(b.getAttribute('data-sact'), sw.getAttribute('data-sk'), sw.getAttribute('data-sid')); }
       if (a === 'list') { if (view.id) view.id = null; else view.cmp = false; return draw(); }
       if (a === 'cmp') { view.id = null; view.cmp = true; return draw(); }
       if (a === 'paste') { try { navigator.clipboard.readText().then(function(tx){ var z = document.getElementById('sc-z'); if (z) z.value = tx || ''; }); } catch(e){} return; }
@@ -31177,7 +31294,6 @@ html,body{background:var(--bg) !important}
       if (a === 'pdf') { try { reportSheet(p); } catch(e){ alert('Could not make the report: ' + e.message); } return; }
       if (b.hasAttribute('data-ckind')) { var kc = (p.comps || []).find(function(c){ return c.id === b.getAttribute('data-ckind'); }); if (kc) { kc.kind = (kc.kind || 'asis') === 'asis' ? 'arv' : 'asis'; touch(p); } return draw(); }
       if (a === 'unit') { p.units = p.units || []; p.units.push({ id: nid(), name: 'Unit ' + (p.units.length + 1), beds: '', rent: '' }); touch(p); return draw(); }
-      if (b.hasAttribute('data-delunit')) { (p.units || []).splice(+b.getAttribute('data-delunit'), 1); touch(p); return draw(); }
       if (b.hasAttribute('data-st')) { p.status = b.getAttribute('data-st'); touch(p); return draw(); }
       if (b.hasAttribute('data-inc')) { var k = b.getAttribute('data-inc'); p[k] = (+p[k] || 0) + 1; touch(p); return draw(); }
       if (b.hasAttribute('data-dec')) { var k2 = b.getAttribute('data-dec'); p[k2] = Math.max(0, (+p[k2] || 0) - 1); touch(p); return draw(); }
@@ -31186,7 +31302,7 @@ html,body{background:var(--bg) !important}
       if (b.hasAttribute('data-cam')) { var ck = b.getAttribute('data-cam'), fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.setAttribute('capture', 'environment'); fi.multiple = true;
         fi.onchange = function(){ var fs = Array.prototype.slice.call(fi.files || []), left = fs.length; fs.forEach(function(f){ shrink(f, function(src){ chk(p, ck).photos.push(src); if (--left === 0) { touch(p); draw(); } }); }); }; fi.click(); return; }
       if (b.hasAttribute('data-pic')) { var pq = b.getAttribute('data-pic').split('|'); if (confirm('Remove this photo?')) { chk(p, pq[0]).photos.splice(+pq[1], 1); touch(p); draw(); } return; }
-      if (b.hasAttribute('data-delcomp')) { var cid = b.getAttribute('data-delcomp'); p.comps = (p.comps || []).filter(function(c){ return c.id !== cid; }); touch(p); return draw(); }
+      if (b.hasAttribute('data-ecomp')) { var ec = (p.comps || []).find(function(c){ return c.id === b.getAttribute('data-ecomp'); }); if (ec) editComp(p, ec); return; }
       if (a === 'comp') {
         var ltxt = (document.getElementById('sc-cl') || {}).value || '', link = urlOf(ltxt) || ltxt, z2 = parseZillow(link), cf = facts(ltxt), ct = (!z2 || !z2.address) ? fromTitle(ltxt) : null;
         if (ct) z2 = { link: z2 ? z2.link : '', address: ct.address, city: ct.city };
@@ -31200,9 +31316,7 @@ html,body{background:var(--bg) !important}
       if (a === 'job') { var jid = p.jobId; window.bpScoutClose(); try { openJobDetail(jid); } catch(e){} return; }
       if (a === 'buy') { if (!confirm('Make "' + (p.address || 'this property') + '" a job? Spaces come from your room counts and every Fair / Bad check becomes a punch item.')) return;
         var j = makeJob(p); window.bpScoutClose(); try { if (typeof bpSetActiveJob === 'function') bpSetActiveJob(j.id, true); openJobDetail(j.id); } catch(e){} return; }
-      if (a === 'del') { if (!confirm('Delete ' + (p.address || 'this property') + '? It goes to Recently Deleted.')) return;
-        try { bpRemoveFrom('prospects', function(x){ return x.id !== p.id; }); } catch(e){ DB.prospects = list().filter(function(x){ return x.id !== p.id; }); }
-        persist(); view.id = null; return draw(); }
+      if (a === 'del') return delProp(p);
     };
     r.onchange = function(ev){
       if (!p) return; var el = ev.target;
@@ -31232,7 +31346,7 @@ html,body{background:var(--bg) !important}
       es.parentNode.insertBefore(c, es.nextSibling); }
   }
   addNav(); setTimeout(addNav, 1200);
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.54 — Property Scout: repair $ per check, max offer + rental math, 14 checks, compare + PDF report (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.55 — Property Scout: slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
