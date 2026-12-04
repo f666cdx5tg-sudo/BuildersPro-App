@@ -196,7 +196,7 @@
   + '#bp-scout .sc-top{gap:6px!important}#bp-scout .sc-top .sc-ib{width:38px;height:38px;border-radius:19px}#bp-scout .sc-top .sc-ib svg{width:20px!important;height:20px!important}'
   + '#bp-scout .sc-top b{flex:1 1 0;min-width:0;font-size:19px;font-weight:900;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;word-break:normal!important;display:block}'
   + '.sc-ib{width:42px;height:42px;border-radius:21px;border:none;background:var(--card2,#2c2c2e);color:var(--text,#fff);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;text-decoration:none}'
-  + '#bp-scout .sc-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px));width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}'
+  + '#bp-scout .sc-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(96px + env(safe-area-inset-bottom,0px));width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}'
   + '#bp-scout .sc-body.wide{max-width:none}'
   + '.sc-card{background:var(--card,#1c1c1e);border-radius:16px;margin-bottom:12px;overflow:hidden}'
   + '.sc-h{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#8e8e93);padding:12px 14px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -237,7 +237,7 @@
   + '#sc-sheet h3{margin:0 2px 8px;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
   + '#sc-sheet .sc-row{background:var(--card2,#2c2c2e);border-top:none;border-radius:12px;margin-bottom:6px}'
   + '#sc-sheet .sc-foot{display:flex;gap:8px;margin-top:8px}#sc-sheet .sc-foot .sc-btn{margin:0}'
-  + '#sc-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147480450;background:#2c2c2e;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5);white-space:nowrap}'
+  + '#sc-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147480450;background:#2c2c2e;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5);white-space:nowrap}'
   + '.sc-rm{border-top:1px solid var(--border,#2a2a2a);padding:10px 14px}.sc-rm summary{font-weight:900;color:#0A84FF;cursor:pointer;font-size:14px}.sc-rm div{font-size:14px;line-height:1.5;margin-top:8px;color:var(--text,#fff);white-space:pre-wrap}'
   + '#sc-toast button{border:none;background:none;color:#0A84FF;font:inherit;font-weight:900;cursor:pointer;padding:6px 8px}';
   document.head.appendChild(CSS);
@@ -344,9 +344,75 @@
     swipeWire(r);
     return r;
   }
+  /* ══ v6.9.58 — Stan (Dec 4, 5:53 AM): "Property scout is missing my floating function buttons."
+     Scout covered the floating buttons. Now they sit on top of Scout and work for Scout while it is open:
+       iPhone dock — Back (property → list → close Scout), + (list: add the listing you copied, or open the
+         link box; property: add a comp), Menu (closes Scout, opens the menu), Save, and the mic as always.
+       Command Center ••• — Scout's own actions (Add property, Compare, Report PDF, Text size, Back, Close),
+         and the mic. When Scout closes, every button goes back to what it did before. ══ */
+  var FLOAT = ['bp-dock', 'bp-voice-fab', 'bp-master', 'bp-dict'], fz = {};
+  function floatUp(on){
+    FLOAT.forEach(function(id){ var el = document.getElementById(id); if (!el) return;
+      if (on) { if (!(id in fz)) fz[id] = [el.style.getPropertyValue('z-index'), el.style.getPropertyPriority('z-index')]; el.style.setProperty('z-index', '2147480200', 'important'); }
+      else if (id in fz) { if (fz[id][0]) el.style.setProperty('z-index', fz[id][0], fz[id][1]); else el.style.removeProperty('z-index'); delete fz[id]; } });
+    var dock = document.getElementById('bp-dock'), add = document.getElementById('bp-dock-add'), back = document.getElementById('bp-dock-back');
+    if (dock) {
+      if (on) { dock.classList.add('sc-dock'); try { window.bpDockShow ? window.bpDockShow() : dock.classList.add('bp-dock-on'); } catch(e){}
+        if (add && add.__scIcon == null) { add.__scIcon = add.innerHTML; add.__scHid = add.hidden; add.__scLbl = add.getAttribute('aria-label'); }
+        if (back && back.__scHid == null) back.__scHid = back.hidden;
+        dockSet();
+        if (!dock.__scObs) { dock.__scObs = new MutationObserver(function(){ if (document.getElementById('bp-scout')) dockSet(); }); dock.__scObs.observe(dock, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-label'], childList: true }); } }
+      else { dock.classList.remove('sc-dock');
+        if (add && add.__scIcon != null) { add.innerHTML = add.__scIcon; add.hidden = add.__scHid; if (add.__scLbl) add.setAttribute('aria-label', add.__scLbl); add.__scIcon = null; add.__scHid = null; }
+        if (back && back.__scHid != null) { back.hidden = back.__scHid; back.__scHid = null; }
+        try { window.__bpDockSoon && window.__bpDockSoon(); } catch(e){} }
+    }
+    var pop = document.getElementById('bp-master'); if (pop && !on) pop.classList.remove('open');
+  }
+  /* the app's own dock painter runs on its own timers — keep Scout's buttons while Scout is open (only touch what differs) */
+  function dockSet(){
+    var add = document.getElementById('bp-dock-add'), back = document.getElementById('bp-dock-back'), lbl = view.id ? 'Add comp' : 'Add property', bl = view.id || view.cmp ? 'Back to Property Scout' : 'Close Property Scout';
+    if (add) { if (add.hidden) add.hidden = false; if (add.getAttribute('aria-label') !== lbl) add.setAttribute('aria-label', lbl); if (!add.querySelector('svg[data-sc]')) add.innerHTML = '<svg data-sc="1" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'; }
+    if (back) { if (back.hidden) back.hidden = false; if (back.getAttribute('aria-label') !== bl) back.setAttribute('aria-label', bl); }
+  }
+  function scoutBack(){ if (document.getElementById('sc-sheet')) return document.getElementById('sc-sheet').remove(); if (view.id || view.cmp) { view.id = null; view.cmp = false; draw(); } else window.bpScoutClose(); }
+  function scoutAdd(){
+    if (view.id) { var cl = document.getElementById('sc-cl'); if (cl) { cl.scrollIntoView({ block: 'center', behavior: 'smooth' }); cl.focus(); } return; }
+    if (view.cmp) { view.cmp = false; draw(); }
+    var go = function(tx){ tx = String(tx || '').trim();
+      if (tx && (ANY.test(tx) || /\$\s?[\d,]{4,}|\bbeds?\b|\bsq\.?\s?ft\b/i.test(tx)) && !list().some(function(q){ return q.zillow && tx.indexOf(String(q.zillow).split('?')[0]) >= 0; })) { var np = addFrom(tx); view.id = np.id; draw(); return toastInfo('Added from what you copied'); }
+      var z = document.getElementById('sc-z'); if (z) { z.scrollIntoView({ block: 'center' }); z.focus(); } };
+    try { if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText().then(go, function(){ go(''); }); } catch(e){}
+    go('');
+  }
+  window.bpScoutBack = scoutBack; window.bpScoutAddBtn = scoutAdd;
+  function masterPop(){
+    var w = document.getElementById('bp-master'), pop = document.getElementById('bp-master-pop'); if (!w || !pop) return;
+    var p = view.id && get(view.id), items = [];
+    items.push(['Add property', I.plus, function(){ view.id = null; view.cmp = false; draw(); scoutAdd(); }]);
+    if (p) { items.push(['Add comp', I.plus, scoutAdd]); items.push(['Report (PDF)', I.doc, function(){ reportSheet(p); }]); items.push(['Edit property', '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', function(){ editProp(p); }]); }
+    if (list().length > 1 && !view.cmp) items.push(['Compare side by side', I.cols, function(){ view.id = null; view.cmp = true; draw(); }]);
+    items.push(['Text size', '<path d="M4 18l5-12 5 12M5.8 14h6.4"/><path d="M15 18l3-7 3 7M15.9 16h4.2"/>', function(){ try { (window.bpGlassOpen || window.cycleFontSize)(); } catch(e){} }]);
+    if (p || view.cmp) items.push(['Back to list', I.back, scoutBack]);
+    items.push(['Close Property Scout', I.x, function(){ window.bpScoutClose(); }]);
+    pop.innerHTML = '<div class="mh">Property Scout</div>';
+    items.forEach(function(it){ var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24">' + it[1] + '</svg><span>' + E(it[0]) + '</span>'; b.onclick = function(ev){ ev.stopPropagation(); w.classList.remove('open'); it[2](); }; pop.appendChild(b); });
+    w.classList.toggle('open');
+  }
+  if (!window.__scFloat) { window.__scFloat = 1;
+    document.addEventListener('click', function(e){
+      if (!document.getElementById('bp-scout') || !e.target.closest) return;
+      var b = e.target.closest('#bp-dock-back, #bp-dock-add, #bp-dock-menu, #bp-master-btn'); if (!b) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (b.id === 'bp-dock-back') return scoutBack();
+      if (b.id === 'bp-dock-add') return scoutAdd();
+      if (b.id === 'bp-dock-menu') { window.bpScoutClose(); try { toggleNavDrawer(); } catch(x){} return; }
+      if (b.id === 'bp-master-btn') return masterPop();
+    }, true);
+  }
   window.bpScoutOpen = function(i){ view.id = i || null; view.cmp = false; root(); draw(); };
   window.bpScoutCompare = function(){ view.id = null; view.cmp = true; root(); draw(); };
-  window.bpScoutClose = function(){ ['bp-scout', 'sc-sheet', 'sc-toast', 'sc-pdf'].forEach(function(x){ var e = document.getElementById(x); if (e) e.remove(); }); try { if (typeof renderAll === 'function') renderAll(); } catch(e){} };
+  window.bpScoutClose = function(){ ['bp-scout', 'sc-sheet', 'sc-toast', 'sc-pdf'].forEach(function(x){ var e = document.getElementById(x); if (e) e.remove(); }); floatUp(false); try { if (typeof renderAll === 'function') renderAll(); } catch(e){} };
 
   function draw(){
     swOpen = null;
@@ -362,6 +428,7 @@
       + '<button class="sc-ib" data-a="close" aria-label="Close">' + svg(I.x) + '</button></div>'
       + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
     view._last = view.id || (view.cmp ? 'cmp' : 'list');
+    floatUp(true);
     /* names never wrap: shrink to fit (same rule as job names) */
     [].forEach.call(r.querySelectorAll('.sc-title, .sc-chk .hd b, #bp-scout .sc-row > label'), function(el){ var fs = parseFloat(getComputedStyle(el).fontSize) || 15, lo = el.classList.contains('sc-title') ? 10 : 11; el.style.setProperty('font-size', fs + 'px', 'important'); while (el.scrollWidth > el.clientWidth + 1 && fs > lo) { fs -= 0.5; el.style.setProperty('font-size', fs + 'px', 'important'); } });
     if (keep) r.querySelector('.sc-body').scrollTop = keep;
@@ -594,7 +661,7 @@
     var file = null; try { file = new File([res.blob], name, { type: 'application/pdf' }); } catch(e){}
     var canShare = !!(file && navigator.canShare && navigator.share && (function(){ try { return navigator.canShare({ files: [file] }); } catch(e){ return false; } })());
     var sh = document.createElement('div'); sh.id = 'sc-pdf';
-    sh.style.cssText = 'position:fixed;inset:0;z-index:2147480001;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
+    sh.style.cssText = 'position:fixed;inset:0;z-index:2147480400;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
     sh.innerHTML = '<div style="background:var(--card,#1c1c1e);color:var(--text,#fff);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))">'
       + '<div style="font-size:19px;font-weight:900;margin-bottom:4px">Report ready</div><div style="font-size:13px;color:var(--muted,#8e8e93);font-weight:700;margin-bottom:8px">' + E(name) + ' · ' + res.pages + ' page' + (res.pages > 1 ? 's' : '') + ' · ' + Math.round(res.blob.size / 1024) + ' KB</div>'
       + (canShare ? '<button class="sc-btn" data-x="share">' + svg(I.share, 18) + 'Send — Mail, Messages…</button>' : '')
@@ -884,6 +951,6 @@
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.57 — Property Scout: no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.58 — Property Scout: floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
