@@ -354,7 +354,8 @@ body, button, input, textarea, select,
 #home-greeting,.cc-greet,#bp-lock-title{background:var(--bp-brand-t)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
 .topbar,header.topbar{border-bottom:0!important;box-shadow:none;position:relative}
 .topbar::after,header.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--bp-brand);pointer-events:none}
-div:has(> div > #home-greeting){border-bottom:0!important}
+div:has(> div > #home-greeting){border-bottom:0!important;background:color-mix(in srgb,var(--bg) 86%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);z-index:60!important}
+#s-home{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 div:has(> div > #home-greeting)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--bp-brand);pointer-events:none}
 .job-progress-fill,#jd-bar{background:var(--bp-brand)!important}
 .kpi{position:relative;overflow:hidden}
@@ -773,7 +774,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   <div class="view-header">
     <div>
       <button class="btn btn-ghost" onclick="showView('jobs')" style="margin-bottom:10px;font-size:12px;padding:6px 12px">← Jobs</button>
-      <div class="view-title" id="jd2-name" data-bp-wrap="1" style="color:#C8935A;white-space:normal;overflow-wrap:anywhere;line-height:1.2">Job</div>
+      <div class="view-title" id="jd2-name" style="color:#C8935A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.2">Job</div>
       <div class="view-sub" id="jd2-meta"></div>
     </div>
     <div class="view-actions" id="jd2-actions"></div>
@@ -2672,9 +2673,8 @@ function bpAttentionItems() {
 
   (DB.jobs||[]).forEach(function(j){
     if (!j.contract) return;
-    var spend = jobActualSpend(j.id).total;
-    var over = spend - bpRevisedContract(j.id);
-    if (over > 0) items.push({ icon:'💸', text: esc(j.name) + ' is ' + fmt$(over) + ' over budget', color:'#EF5350', bg:'rgba(255,59,48,.12)', border:'rgba(255,59,48,.35)', action:"showView('finance')" });
+    var over = (typeof window.bpMoneyCheckData === 'function') ? -window.bpMoneyCheckData(j.id).left : jobActualSpend(j.id).total - bpRevisedContract(j.id);   /* v7.0: same math as the phone (full sub values) */
+    if (over > 0.004) items.push({ icon:'💸', text: esc(j.name) + ' is ' + fmt$(over) + ' over budget', color:'#EF5350', bg:'rgba(255,59,48,.12)', border:'rgba(255,59,48,.35)', action:"showView('finance')" });
   });
 
   var openPunch = (DB.punchlist||[]).filter(function(p){ return !p.done; }).length;
@@ -3312,6 +3312,7 @@ function toggleCheckInRoomDetail(itemId, roomId){ toggleCheck(itemId); openRoomD
 function closeRoomDetailAnd(fn){ var m=document.getElementById('modal-room-detail'); if(m) m.remove(); fn(); }
 function openRoomDetail(roomId){
   var r=(DB.rooms||[]).find(function(x){return x.id===roomId;}); if(!r) return;
+  window.__bpOpenRoom = r.id;   /* v7.0: new items go to the space on screen */
   document.getElementById('modal-room-detail') && document.getElementById('modal-room-detail').remove();
   var job=DB.jobs.find(function(j){return j.id===r.jobId;});
   var cons=roomContractorObjs(r);
@@ -3352,7 +3353,7 @@ function openRoomDetail(roomId){
     +'<div class="sec-hdr" style="display:flex;align-items:center;justify-content:space-between">Checklist ('+items.filter(function(n){return n.done;}).length+'/'+items.length+')'
       +'<span><button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;margin-right:6px" onclick="closeRoomDetailAnd(function(){openBulkCheck(\''+(r.jobId||'')+'\',\''+r.id+'\');})">☑️ Add List</button>'
       +'<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="closeRoomDetailAnd(function(){openNewCheckItem(\''+(r.jobId||'')+'\',\''+r.id+'\');})">+ Add Item</button></span></div>'
-    +'<div style="max-height:240px;overflow-y:auto;margin-bottom:18px">'+itemRows+'</div>'
+    +'<div style="margin-bottom:18px">'+itemRows+'</div>'   /* v7.0: the whole checklist shows — no little scroll box */
     +'<div style="display:flex;gap:8px">'
       +'<button class="btn btn-ghost" style="flex:1" onclick="closeRoomDetailAnd(function(){editRoom(\''+r.id+'\');})">✏️ Edit Space</button>'
       +'<button class="btn btn-danger" style="flex:1" onclick="document.getElementById(\'modal-room-detail\').remove();deleteRoom(\''+r.id+'\')">🗑 Delete Space</button>'
@@ -4176,7 +4177,10 @@ function viewReceiptPhoto(expId){
   setPhotoViewerDeleteVisible(false);
   openModal('modal-photo-viewer');
 }
+/* v7.0: the space window that's open right now (if any), and its job */
+function bpOpenSpace(){ var m = document.getElementById('modal-room-detail'); var id = m ? window.__bpOpenRoom : ''; return (DB.rooms||[]).find(function(x){ return x.id === id; }) || null; }
 function openNewCheckItem(jobId, roomId){
+  var _os = bpOpenSpace(); if (!roomId && _os) roomId = _os.id; if (!jobId) jobId = (_os && _os.jobId) || (typeof bpActiveJob === 'function' ? bpActiveJob() : '') || '';
   document.getElementById('nc2-text').value='';document.getElementById('nc2-priority').value='Normal';
   var v=document.getElementById('nc2-value'); if(v) v.value='';
   openModal('modal-new-check'); // openModal() itself calls populateJobSelects() — set values after
@@ -4304,7 +4308,7 @@ function bpGatherDay(dayKey, jobId) {
   var punch = (DB.punchlist || []).filter(match);
   return {
     photos:   (DB.photos || []).filter(function(p){ return match(p) && bpRecordDayKey(p) === dayKey; }),
-    notes:    (DB.notes  || []).filter(function(n){ return match(n) && bpRecordDayKey(n) === dayKey; }),
+    notes:    (DB.notes  || []).concat(DB.jobNotes || []).filter(function(n){ return n && match(n) && bpRecordDayKey(n) === dayKey; }),   /* v7.0: job notes too */
     closed:   punch.filter(function(p){ return p.done && p.completedAt && bpDayKeyOf(p.completedAt) === dayKey; }),
     opened:   punch.filter(function(p){ return !p.done && bpRecordDayKey(p) === dayKey; }),
     estimates:(DB.estimates || []).filter(function(e){ return match(e) && (bpRecordDayKey(e) === dayKey || bpDayKeyOf(e.updatedAt) === dayKey); }),
@@ -4385,6 +4389,7 @@ function bpDraftEodFromDay() {
     // Archived jobs are stripped out of DB.jobs entirely, so anything still here is live.
     var jobs = DB.jobs || [];
     if (jobs.length === 1) jobId = jobs[0].id;
+    else { try { jobId = bpActiveJob() || ''; } catch(e){} }   /* v7.0: a client report is one job — the On Site job, never every job */
   }
   var g = bpGatherDay(day, jobId);
   var anything = g.photos.length + g.notes.length + g.closed.length + g.opened.length;
@@ -6268,7 +6273,7 @@ function getCalendarEvents(year, month) {
     if (inMonth(c.end)) events.push({id:c.id,date:c.end,time:'',title:c.name+' Ends',kind:'con-end',color:'#BF5AF2',jobId:c.jobId||'',notes:c.trade||'',source:'contractor',editable:false,view:'finance'});
   });
   (DB.invoices||[]).forEach(function(inv){
-    if (inv.status!=='Paid' && inMonth(inv.date)) events.push({id:inv.id,date:inv.date,time:'',title:'Invoice Due: '+inv.desc+' ('+fmt$(inv.amount)+')',kind:'invoice-due',color:'#5E5CE6',jobId:inv.jobId||'',notes:'',source:'invoice',editable:false,view:'finance'});
+    if (inv.status!=='Paid' && inMonth(inv.date)) events.push({id:inv.id,date:inv.date,time:'',title:'Invoice Due: '+(inv.desc||'Invoice')+' ('+fmt$(inv.amount)+')',kind:'invoice-due',color:'#5E5CE6',jobId:inv.jobId||'',notes:'',source:'invoice',editable:false,view:'finance'});
   });
   events.sort(function(a,b){ return a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||''); });
   return events;
@@ -6566,7 +6571,8 @@ function openNewPunch(presetJobId, presetRoomId){
   // BEFORE we set the preset job/room values, never after, or the preset is
   // wiped right after being set.
   openModal('modal-new-punch');
-  var j=document.getElementById('punch-job'); if(j) j.value=presetJobId||document.getElementById('punch-job-filter')?.value||'';
+  var _os = bpOpenSpace(); if (!presetRoomId && _os) presetRoomId = _os.id;
+  var j=document.getElementById('punch-job'); if(j) j.value=presetJobId||(_os&&_os.jobId)||document.getElementById('punch-job-filter')?.value||(typeof bpActiveJob==='function'?bpActiveJob():'')||'';
   if (!TRADE_CATEGORIES[_punchCategory]) _punchCategory = TRADE_CATEGORY_ORDER[0];
   renderPunchRoomOptions();
   var r=document.getElementById('punch-room'); if(r&&presetRoomId) r.value=presetRoomId;
@@ -6751,7 +6757,13 @@ function jobFunding(jobId) {
   var job = (DB.jobs||[]).find(function(j){ return j.id===jobId; }) || {};
   var contract = (typeof bpRevisedContract==='function') ? bpRevisedContract(jobId) : (+job.contract||0);
   var received = (DB.invoices||[]).filter(function(i){ return i.jobId===jobId && i.status==='Paid'; }).reduce(function(s,i){ return s+(+i.amount||0); },0);
-  return { contract: contract, received: received, owed: Math.max(0, contract - received) };
+  /* v7.0 — Stan (Dec 3 2026): "all monies spent is for the project regardless of who paid". Money the client paid
+     directly (a receipt marked client-paid, or a sub payment marked Paid by: Client) counts as received. */
+  var subIds = (DB.contractors||[]).filter(function(c){ return c.jobId===jobId; }).map(function(c){ return c.id; });
+  received += (DB.expenses||[]).filter(function(e){ return e.jobId===jobId && e.paidBy==='client'; }).reduce(function(s,e){ return s+(+e.amount||0); },0);
+  received += (DB.payments||[]).filter(function(p){ return p.paidBy==='client' && (p.jobId===jobId || subIds.indexOf(p.contractorId)>-1); }).reduce(function(s,p){ return s+(+p.amount||0); },0);
+  received = Math.round(received*100)/100;
+  return { contract: contract, received: received, owed: Math.round((contract - received)*100)/100 };
 }
 function jobRoomPunchSummary(jobId){
   var items=(DB.punchlist||[]).filter(function(x){return x.jobId===jobId && x.roomId;});
@@ -8612,6 +8624,9 @@ window.onload = function() {
   });
 };
 </script>
+<script>/* v7.0: the Command Center opens with no signal too (it never registered the offline copy) */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+</script>
 </body>
 </html>
 <script>
@@ -9167,6 +9182,7 @@ function duplicateJobDesktop(jobId) {
     completionDate: '',
     created: now()
   });
+  delete newJob.security; delete newJob.rentalArchived;   /* v7.0: door codes / Wi-Fi never copy to a new job (same as the iPhone) */
   DB.jobs.push(newJob);
 
   var roomIdMap = {};
@@ -17852,8 +17868,14 @@ console.log('[BP] v2.92–2.94 Voice everywhere ready (live voice ' + (liveOK() 
     if (cs.display === '-webkit-box') el.style.display = 'block';
     var q = el.parentElement, i = 0;                                         // let flex parents shrink past their content
     while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) q.style.minWidth = '0'; q = q.parentElement; }
+    var sig = (el.textContent || '').length + '|' + el.clientWidth;   /* v7.0 speed: already fitted at this width = nothing to do */
+    if (el.__bpFitSig === sig) return; 
     var fs = +el.dataset.bpFs0; el.style.fontSize = fs + 'px';
-    while (el.scrollWidth > el.clientWidth + 1 && fs > 8) { fs -= 0.5; el.style.fontSize = fs + 'px'; }   /* v6.9.32: names may go to 8px so the whole name shows on one line */
+    if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {   /* one step to the right size, then at most a few nudges */
+      fs = Math.max(12, Math.floor(fs * el.clientWidth / el.scrollWidth * 2) / 2); el.style.fontSize = fs + 'px';
+      var g2 = 0; while (el.scrollWidth > el.clientWidth + 1 && fs > 12 && g2++ < 6) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    }
+    el.__bpFitSig = (el.textContent || '').length + '|' + el.clientWidth;   /* v6.9.32: names may go to 8px so the whole name shows on one line */
     if (el.scrollWidth > el.clientWidth + 1 && !el.title) el.title = (el.textContent || '').replace(/\s+/g, ' ').trim();   /* a name that still ends in … shows in full on long-press / hover */
   }
   var seen = [];
@@ -20300,7 +20322,7 @@ document.addEventListener('mousemove', function(e){
 document.addEventListener('mouseup', function(){ if (press && press.mouse) press = null; finish(); });
 document.addEventListener('click', function(e){ if (Date.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', function(e){ if (drag || press) e.preventDefault(); });
-setInterval(function(){ try { if (localStorage.getItem('bpDndHint') || !document.querySelector(SEL) || typeof toast !== 'function') return; localStorage.setItem('bpDndHint','1'); toast('💡 Press and hold a space, then drag to arrange'); } catch(e){} }, 4000);
+setInterval(function(){ try { if (localStorage.getItem('bpDndHint') || ![].some.call(document.querySelectorAll(SEL), function(e){ return e.offsetParent && e.getBoundingClientRect().height > 0; }) || typeof toast !== 'function') return; localStorage.setItem('bpDndHint','1'); toast('Press and hold a space, then drag to arrange'); } catch(e){} }, 4000);
 var st = document.createElement('style');
 st.textContent = SEL.split(',').map(function(s){ return s; }).join(',') + '{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
 document.head.appendChild(st);
@@ -20405,7 +20427,7 @@ function gather(opts){
     function add(p, label){
       var src = (p && typeof p === 'object') ? p.src : p;
       var when = (p && typeof p === 'object') ? p.date : '';
-      var d = dayKey(when) || dayKey(it.completedAt);          // undated → the day it was finished
+      var d = dayKey(when) || dayKey(it.completedAt) || dayKey(it.updatedAt) || dayKey(it.created || it.createdAt);   // v7.0: undated → finished, else last touched / added (open items' photos were dropped)
       if (d !== day) return;
       out.push({ src: src, label: label });
     }
@@ -20429,6 +20451,11 @@ function gather(opts){
 
   var photos = (DB.photos || []).filter(function(p){
     return p && (!jobId || p.jobId === jobId) && dayKey(p.date || p.created || p.createdAt || p.updatedAt) === day;
+  });
+  /* v7.0 — Stan's rule: the client PDF has ALL the day's photos. Photos on today's job notes were never included. */
+  (DB.jobNotes || []).forEach(function(n){
+    if (!n || n.jobId !== jobId || dayKey(n.created || n.createdAt || n.updatedAt || n.date) !== day) return;
+    (n.photos || []).forEach(function(ph){ var src = (ph && typeof ph === 'object') ? (ph.src || ph.data) : ph; if (src && !photos.some(function(x){ return x.src === src; })) photos.push({ src: src, roomId: n.roomId || '', jobId: jobId, caption: String(n.text || '').slice(0, 120), date: day }); });
   });
 
   return { r: r, job: job, jobId: jobId, day: day, rooms: rooms, rows: rows, photos: photos, seen: seen };
@@ -24012,7 +24039,7 @@ console.log('[BP] v3.62 notes ready');
     return {
       job: job, base: base, co: co, contract: base + co, exps: exps.slice().sort(function(a, b){ return day(b.date) < day(a.date) ? -1 : day(b.date) > day(a.date) ? 1 : 0; }),
       subs: subs.map(function(s){ return { s: s, paid: pays.filter(function(p){ return p.contractorId === s.id; }).reduce(function(t, p){ return t + (+p.amount || 0); }, 0) }; }),
-      expTotal: expTotal, subTotal: subTotal, permTime: (window.bpPermTimeParts ? window.bpPermTimeParts(jobId) : {perm:0,time:0}), left: base + co - expTotal - subTotal - (window.bpPermTimeCost?window.bpPermTimeCost(jobId):0),   /* v6.9.27 */
+      expTotal: expTotal, subTotal: subTotal, permTime: (window.bpPermTimeParts ? window.bpPermTimeParts(jobId) : {perm:0,time:0}), left: Math.round((base + co - expTotal - subTotal - (window.bpPermTimeCost?window.bpPermTimeCost(jobId):0)) * 100) / 100,   /* v7.0: to the cent */   /* v6.9.27 */
       flags: flags, flaggedCount: flagged.length, flaggedTotal: flagged.reduce(function(s, e){ return s + (+e.amount || 0); }, 0)
     };
   };
@@ -24747,7 +24774,7 @@ console.log('[BP] v3.62 notes ready');
     if (getComputedStyle(e).display === 'inline') e.style.display = 'inline-block';
     var q = e.parentElement, i = 0; while (q && i++ < 3 && q !== document.body) { if (getComputedStyle(q).display.indexOf('flex') >= 0) { q.style.minWidth = '0'; } q = q.parentElement; }
     var f0 = parseFloat(getComputedStyle(e).fontSize) || 14, fs = f0;   /* v6.9.32: shrink a long name to fit on one line before it ever cuts */
-    while (e.scrollWidth > e.clientWidth + 1 && fs > 8) { fs -= 0.5; e.style.fontSize = fs + 'px'; }
+    while (e.scrollWidth > e.clientWidth + 1 && fs > 12) { fs -= 0.5; e.style.fontSize = fs + 'px'; }   /* v7.0: 12px floor, then … */
     if (!e.title) e.title = String(txt).trim();
   }
   function fitRow(row, box){
@@ -24773,9 +24800,11 @@ console.log('[BP] v3.62 notes ready');
         if (e.closest(SKIPSEL)) continue;
         var txt = ''; for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) txt += n.nodeValue;
         if (!txt.trim()) continue;
+        var okSig = txt.length + '|' + e.clientWidth + '|' + vw;   /* v7.0 speed: unchanged and fine last time = skip */
+        if (e.__bpOk === okSig) continue;
         var c = getComputedStyle(e);
         var isCut = cut(e, c), box = isCut ? null : spills(e);
-        if (!isCut && !box) continue;
+        if (!isCut && !box) { e.__bpOk = okSig; continue; }
         if (scrollsSideways(e)) continue;
         if (box && !isCut) {
           /* a spill: fix the whole line inside the card when the line has several pieces */
@@ -25570,7 +25599,7 @@ html,body{background:var(--bg) !important}
     document.head.appendChild(st0);
     var inApp = !!window.BPShell;
     window.bpICloudTurnOn = function(){ try { (window.toast || alert)(inApp ? 'Sync needs the newest BuildersPro app: in Xcode pick this device and press Run.' : 'Sync works in the BuildersPro app on iPhone, iPad and Mac.'); } catch(e){} };
-    window.__bpCk = function(){ return { ready: true, on: true, user: true, last: '', err: inApp ? 'update this app (Xcode › pick this device › Run) to sync without signing in' : 'sync works in the BuildersPro app, not in a browser', busy: false, pending: false }; };
+    window.__bpCk = function(){ return { ready: !!inApp, on: true, user: true, last: '', err: inApp ? 'update this app (Xcode › pick this device › Run) to sync without signing in' : 'sync works in the BuildersPro app, not in a browser', busy: false, pending: false }; };
     window.bpICloudSync = function(){ return Promise.resolve(null); };
     return;
   }
@@ -27408,7 +27437,9 @@ html,body{background:var(--bg) !important}
       window.renderDesktopPunchlist = function(){
         var self = this, args = arguments;
         if (!document.getElementById('modal-room-detail')) return _rp.apply(self, args);
-        clearTimeout(tq); tq = setTimeout(function(){ try { _rp.apply(self, args); } catch(e){} }, 900);
+        /* v7.0 speed: while the space window is open, wait — redraw the hidden list once, after it closes */
+        var later = function(){ var m = document.getElementById('modal-room-detail'); if (m && m.offsetParent !== null && getComputedStyle(m).display !== 'none' && !/hidden/.test(m.className)) { tq = setTimeout(later, 1200); return; } try { _rp.apply(self, args); } catch(e){} };
+        clearTimeout(tq); tq = setTimeout(later, 900);
       };
       try { renderDesktopPunchlist = window.renderDesktopPunchlist; } catch(e){}
     }
