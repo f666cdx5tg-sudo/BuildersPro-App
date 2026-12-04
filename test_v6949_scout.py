@@ -26,7 +26,7 @@ async def run(b, name, url, **kw):
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.67', name + ': version 6.9.67')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.68', name + ': version 6.9.68')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -45,6 +45,7 @@ async def run(b, name, url, **kw):
     pgs = await pg.evaluate("""(function(){ var mac = !document.getElementById('s-home'), h = document.getElementById(mac ? 'view-scout' : 's-scout'), s = document.getElementById('bp-scout');
       return [!!h && h.classList.contains('active'), s.parentNode === h, getComputedStyle(s).position, document.querySelectorAll(mac ? '.view.active' : '.screen.active').length, !document.querySelector('#bp-scout [data-a=close]')]; })()""")
     ok(pgs == [True, True, 'relative', 1, True], name + ': Scout is its own page (no pop-up, no Close) ' + str(pgs))
+    await pg.evaluate("document.getElementById('bp-lock')?.remove(); 1")
     await pg.fill('#sc-z', 'https://redf.in/e9jOSQ'); await pg.click('[data-a=add]'); await pg.wait_for_timeout(1200)
     q = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
     ok(q['address'] == '5163 Funston St' and q['zip'] == '19139' and 'redfin.com/PA/Philadelphia' in q['zillow'], name + ': short redf.in link opened and filled — ' + str((q['address'], q['zillow'])))

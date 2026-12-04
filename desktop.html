@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.67';
+var APP_VERSION = '6.9.68';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30895,6 +30895,10 @@ html,body{background:var(--bg) !important}
      blue → orange greeting as Home. Only the logo differs: Scout keeps Stan's round TP logo. It still scrolls away under
      Scout's Back / Report / Close bar. */
   CSS.textContent += '.sc-hd{margin:0 -12px 12px;padding:0 16px 10px;border-bottom:1px solid var(--border,#2a2a2a)}'
+    + '.sc-nobar .sc-hd{padding-top:calc(12px + env(safe-area-inset-top,0px));position:relative;border-bottom:none}'
+    + '.sc-nobar .sc-hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--sc-grad)}'
+    + '#bp-scout .sc-hd-name{font-weight:900!important;font-size:25px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;background:var(--sc-grad)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}'
+    + '#bp-scout .sc-hd-btns{display:flex;gap:6px;flex:0 0 auto;margin-left:6px}#bp-scout .sc-hd-btns .sc-ib{width:38px;height:38px;border-radius:19px}'
     + '.sc-hd-r1{display:flex;align-items:center;gap:10px;margin-bottom:8px}'
     + '.sc-hd-logo{display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0}.sc-hd-logo img{display:block;width:42px;height:42px;border-radius:50%}'
     + '.sc-hd-logo span{font-family:var(--font-condensed,inherit);font-size:9px;font-weight:800;color:var(--faint,#828282);white-space:nowrap}'
@@ -31066,7 +31070,7 @@ html,body{background:var(--bg) !important}
         if (add && add.__scIcon == null) { add.__scIcon = add.innerHTML; add.__scHid = add.hidden; add.__scLbl = add.getAttribute('aria-label'); }
         if (back && back.__scHid == null) back.__scHid = back.hidden;
         dockSet();
-        if (!dock.__scObs) { dock.__scObs = new MutationObserver(function(){ if (on()) dockSet(); }); dock.__scObs.observe(dock, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-label'], childList: true }); } }
+        if (!dock.__scObs) { dock.__scObs = new MutationObserver(function(){ var h = document.getElementById(MAC ? 'view-scout' : 's-scout'); if (h && h.classList.contains('active')) dockSet(); });   /* v6.9.68: 'on' is the flag here, not the function */ dock.__scObs.observe(dock, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-label'], childList: true }); } }
       else { dock.classList.remove('sc-dock');
         if (add && add.__scIcon != null) { add.innerHTML = add.__scIcon; add.hidden = add.__scHid; if (add.__scLbl) add.setAttribute('aria-label', add.__scLbl); add.__scIcon = null; add.__scHid = null; }
         if (back && back.__scHid != null) { back.hidden = back.__scHid; back.__scHid = null; }
@@ -31128,14 +31132,15 @@ html,body{background:var(--bg) !important}
     var r = root(), p = view.id && get(view.id);
     if (view.id && !p) view.id = null;
     var sc = r.querySelector('.sc-body'), keep = sc && view._last === (view.id || (view.cmp ? 'cmp' : 'list')) ? sc.scrollTop : 0;
-    r.innerHTML = '<div class="sc-top">'
+    var bar = !!(p || view.cmp);   /* v6.9.68 — Stan: "Move the name into header": the list page has no title bar; "Property Scout" is the header title */
+    r.innerHTML = (bar ? '<div class="sc-top">'
       + ((p || view.cmp) ? '<button class="sc-ib" data-a="list" aria-label="Back">' + svg(I.back) + '</button>' : '')
       + '<b class="sc-title">' + (p ? E(p.resolving ? 'Opening link…' : AIBUSY[p.id] ? 'AI reading listing…' : String(p.address || 'New property').split(',')[0]) : view.cmp ? 'Compare' : 'Property Scout') + '</b>'
       + (!p && !view.cmp && list().length > 1 ? '<button class="sc-ib" data-a="cmp" aria-label="Compare" style="color:#0A84FF">' + svg(I.cols) + '</button>' : '')
       + (p ? '<button class="sc-ib" data-a="pdf" aria-label="Report PDF" style="color:#0A84FF">' + svg(I.doc) + '</button>' : '')
       + (p ? '' : '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button>')
-      + '</div>'
-      + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + headerHTML() + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
+      + '</div>' : '')
+      + '<div class="sc-body' + (bar ? '' : ' sc-nobar') + (view.cmp ? ' wide' : '') + '">' + headerHTML() + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
     view._last = view.id || (view.cmp ? 'cmp' : 'list'); keepView();
     floatUp(true);
     /* names never wrap: shrink to fit (same rule as job names) */
@@ -31167,7 +31172,10 @@ html,body{background:var(--bg) !important}
     var ver = window.APP_VERSION_LABEL || window.APP_VERSION || '';
     return '<div class="sc-hd"><div class="sc-hd-r1">'
       + '<div class="sc-hd-logo">' + SCOUT_LOGO + '<span>' + E(ver ? 'v' + ver : '') + '</span></div>'
-      + '<div class="sc-hd-greet">' + n.greet + '</div></div>'
+      + '<div class="sc-hd-greet sc-hd-name">Property Scout</div>'
+      + ((!view.id && !view.cmp) ? '<div class="sc-hd-btns">'
+        + '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button></div>' : '')
+      + '</div>'
       + '<div class="sc-hd-row"><svg viewBox="0 0 24 24" class="sc-hd-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
       + '<span class="sc-hd-loc" data-a="geo">' + E(loc || 'Tap to find location') + '</span><span class="sc-hd-time">' + E(n.time) + '</span></div>'
       + '<div class="sc-hd-date sc-hd-dt">' + E(n.date) + '</div>'
@@ -31176,7 +31184,6 @@ html,body{background:var(--bg) !important}
   }
   setInterval(function(){ var r = document.getElementById('bp-scout'); if (!r || !on()) return; var n = hdNow();
     [].forEach.call(r.querySelectorAll('.sc-hd-time'), function(e){ if (e.textContent !== n.time) e.textContent = n.time; });
-    [].forEach.call(r.querySelectorAll('.sc-hd-greet'), function(e){ if (e.textContent !== n.greet) e.textContent = n.greet; });
     [].forEach.call(r.querySelectorAll('.sc-hd-dt'), function(e){ if (e.textContent !== n.date) e.textContent = n.date; }); }, 15000);
 
   function filtered(){
