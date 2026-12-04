@@ -477,14 +477,21 @@ body[data-zoom="xxl"] .ftab { padding: 8px 1px !important; }
 /* v7.0 beta — Stan (Dec 4 2026): "New colors pink and green". Brand look only: the green → pink of Scout
    on greetings, the line under every top bar, progress bars and the tops of number tiles. Color MEANINGS
    stay (red open, green done/add, orange money coming, blue links/actions, yellow waiting, purple extras). */
-:root{--bp-g1:#5DC461;--bp-g2:#B9786A;--bp-g3:#E8457F;--bp-brand:linear-gradient(90deg,#5DC461 0%,#B9786A 52%,#E8457F 100%);--bp-brand-t:linear-gradient(135deg,#5DC461,#E8457F)}
-[data-theme="light"]{--bp-g1:#2E9E3F;--bp-g3:#D12E6E;--bp-brand:linear-gradient(90deg,#2E9E3F 0%,#9A5E57 52%,#D12E6E 100%);--bp-brand-t:linear-gradient(135deg,#2E9E3F,#D12E6E)}
+/* v7.0 beta — Stan (Dec 4 2026, 3:25 pm): "Use colors base brown, orange, yellow, tan, autumn green". Warm autumn base:
+   brown in dark mode, tan in light mode; the brown → orange → yellow → autumn-green gradient on greetings, the line under
+   every top bar, progress bars and tile tops. Color MEANINGS stay (red open, green done, orange money coming, blue actions,
+   yellow waiting, purple change orders). */
+html:root{--bg:#1C140E;--card:#271C14;--card2:#32251A;--border:#4A3626;
+  --bp-brand:linear-gradient(90deg,#8B5A2B 0%,#D9822B 35%,#E8B931 65%,#7A9A2E 100%);--bp-brand-t:linear-gradient(135deg,#D9822B,#E8B931 50%,#8DB33A)}
+html:root{--bp-gl-back:radial-gradient(110% 55% at 0% 0%,rgba(217,130,43,.26) 0%,transparent 60%),radial-gradient(90% 55% at 100% 35%,rgba(232,185,49,.16) 0%,transparent 58%),radial-gradient(120% 65% at 25% 100%,rgba(122,154,46,.22) 0%,transparent 60%),#1C140E!important}
+html[data-theme="light"]{--bp-gl-back:radial-gradient(110% 55% at 0% 0%,#f3d7b5 0%,transparent 60%),radial-gradient(90% 55% at 100% 35%,#f7e7b4 0%,transparent 58%),radial-gradient(120% 65% at 25% 100%,#dfe8c4 0%,transparent 60%),#F4EBDD!important}
+html[data-theme="light"]{--bg:#F4EBDD;--card:#FFFAF2;--card2:#F0E3CF;--border:#DDC9AC;
+  --bp-brand:linear-gradient(90deg,#7A4E24 0%,#C46E1C 35%,#C9971A 65%,#5E7F1F 100%);--bp-brand-t:linear-gradient(135deg,#9C5A1E,#C46E1C 45%,#5E7F1F)}
 #home-greeting,.cc-greet,#bp-lock-title{background:var(--bp-brand-t)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
 .topbar,header.topbar{border-bottom:0!important;box-shadow:none;position:relative}
 .topbar::after,header.topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--bp-brand);pointer-events:none}
 div:has(> div > #home-greeting){border-bottom:0!important;background:color-mix(in srgb,var(--bg) 86%,transparent)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);z-index:60!important}
 #s-home{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-.screen{scroll-padding-bottom:110px}
 .screen::after{content:"";display:block;height:calc(96px + env(safe-area-inset-bottom));pointer-events:none}   /* v7.0: the dock and mic never cover the last buttons on a screen */
 #s-job-detail .detail-header{position:relative!important}
 #s-job-detail .detail-header > div:first-child{position:sticky;top:0;z-index:11;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding-top:var(--safe-top);margin-top:calc(-1 * var(--safe-top))}
