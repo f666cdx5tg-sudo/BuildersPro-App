@@ -26,7 +26,7 @@ async def run(b, name, url, **kw):
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '7.0.0', name + ': version 7.0.0')
+    ok(await pg.evaluate("APP_VERSION") == '7.0.2', name + ': version 7.0.2')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
