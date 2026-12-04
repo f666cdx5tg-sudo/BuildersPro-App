@@ -9,7 +9,7 @@ from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9045
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
-SHELL = "window.BPShell={version:'6.9.62',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
+SHELL = "window.BPShell={version:'6.9.63',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 SESSION = json.dumps({'access_token':'at','refresh_token':'rt','expires_at':4102444800000,'user':{'id':'u1','email':'t@x'}})
 fails = []
 def ok(c, m):
@@ -44,7 +44,7 @@ async def run(b, page, where):
     await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(2500)
     await pg.evaluate("""() => { var s = JSON.parse(localStorage.getItem('bp_seed_t')); DB.jobs = s.jobs; DB.expenses = s.expenses; }""")
     v = await pg.evaluate("() => APP_VERSION")
-    ok(v == '6.9.62', page + ' ' + where + ': version 6.9.49')
+    ok(v == '6.9.63', page + ' ' + where + ': version 6.9.49')
     await pg.evaluate("""() => { var a = document.getElementById('bp-cksync-card'); if (!a) { a = document.createElement('div'); a.id = 'bp-cksync-card'; document.body.appendChild(a); } }""")
     await pg.wait_for_timeout(600)
     btn = await pg.query_selector('#bp945-on')
