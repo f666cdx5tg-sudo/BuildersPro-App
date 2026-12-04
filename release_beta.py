@@ -18,6 +18,14 @@ out = out.replace('<title>BuildersPro</title>', '<title>BuildersPro Beta</title>
 out = out.replace("register('sw.js')", "register('sw.js')")  # beta/sw.js (own scope)
 assert "bp_idb_beta" in out
 open('beta/index.html', 'w', encoding='utf-8').write(out)
+# v7.0: Command Center beta too (Mac / iPad), same private beta storage as the beta field app
+dsrc = open('desktop.html', encoding='utf-8').read()
+dout = dsrc.replace('<meta charset="UTF-8"/>', '<meta charset="UTF-8"/>\n' + iso, 1) if '<meta charset="UTF-8"/>' in dsrc else dsrc.replace('<head>', '<head>\n' + iso, 1)
+dout = dout.replace("indexedDB.open('bp_idb'", "indexedDB.open('bp_idb_beta'")
+dout = dout.replace('href="splash/', 'href="../splash/').replace('src="assets/', 'src="../assets/').replace("'assets/", "'../assets/")
+dout = dout.replace('<title>BuildersPro', '<title>BuildersPro Beta', 1)
+assert "bp_idb_beta" in dout and 'beta_' in dout
+open('beta/desktop.html', 'w', encoding='utf-8').write(dout)
 open('beta/manifest.webmanifest', 'w').write('{\n  "name": "BuildersPro Beta",\n  "short_name": "BP Beta",\n  "start_url": "./index.html",\n  "scope": "./",\n  "display": "standalone",\n  "background_color": "#f0f5ff",\n  "theme_color": "#f0f5ff"\n}\n')
 sw = open('sw.js').read().replace("'bp-app-v1'", "'bp-beta-v1'")
 open('beta/sw.js', 'w').write(sw)
