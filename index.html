@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.58';
+var APP_VERSION = '6.9.59';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -37803,6 +37803,24 @@ html,body{background:var(--bg) !important}
   + '#sc-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147480450;background:#2c2c2e;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.5);white-space:nowrap}'
   + '.sc-rm{border-top:1px solid var(--border,#2a2a2a);padding:10px 14px}.sc-rm summary{font-weight:900;color:#0A84FF;cursor:pointer;font-size:14px}.sc-rm div{font-size:14px;line-height:1.5;margin-top:8px;color:var(--text,#fff);white-space:pre-wrap}'
   + '#sc-toast button{border:none;background:none;color:#0A84FF;font:inherit;font-weight:900;cursor:pointer;padding:6px 8px}';
+  /* v6.9.59 — Stan (Dec 4, 6:41 AM): "Change Property scout color scheme to green and pink" — he chose "Look only",
+     then sent his Home screen (6:42 AM): "Use this color scheme". So Scout matches Home: the app's own dark (or light)
+     surfaces with soft grey-edged cards, the green → pink gradient of "Good Morning" on the title and accent lines,
+     pink for selected choices and headings. Meaning colors stay (green good, red bad / repairs, orange money,
+     blue actions and links, yellow pending, purple after-rehab). */
+  CSS.textContent += '#bp-scout,#sc-sheet,#sc-pdf,#sc-toast{--sc-green:#5DC461;--sc-pink:#E8457F;--sc-grad:linear-gradient(90deg,#5DC461 0%,#B9786A 52%,#E8457F 100%)}'
+    + '[data-theme="light"] #bp-scout,[data-theme="light"] #sc-sheet,[data-theme="light"] #sc-pdf,[data-theme="light"] #sc-toast{--sc-green:#2E9E3F;--sc-pink:#D12E6E;--sc-grad:linear-gradient(90deg,#2E9E3F 0%,#9A5E57 52%,#D12E6E 100%)}'
+    + '#bp-scout .sc-top{position:relative;border-bottom:none!important}#bp-scout .sc-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--sc-grad)}'
+    + '#bp-scout .sc-top b{flex:0 1 auto!important;width:fit-content;max-width:100%;margin-right:auto;background:var(--sc-grad);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}'
+    + '#bp-scout .sc-card{border:1px solid var(--border,#2a2a2a)}'
+    + '#bp-scout .sc-h{color:var(--muted,#8e8e93)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}#bp-scout .sc-sub{color:var(--sc-pink)!important}'
+    + '#bp-scout .sc-sum div{border:1px solid var(--border,#2a2a2a);position:relative;overflow:hidden}#bp-scout .sc-sum div::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--sc-grad)}'
+    + '#bp-scout .sc-sum span{color:var(--muted,#8e8e93);letter-spacing:.08em}'
+    + '#bp-scout .sc-chip.sc-pk{background:var(--sc-pink)!important;border-color:var(--sc-pink)!important;color:#fff!important}'
+    + '#bp-scout .sc-row.tot{background:rgba(232,69,127,.10)}'
+    + '#bp-scout .sc-bul,#bp-scout .sc-rm summary{color:var(--sc-pink)!important}'
+    + '#sc-toast{border:1px solid var(--sc-pink)}'
+    + '#sc-sheet > div,#sc-pdf > div{position:relative;overflow:hidden}#sc-sheet > div::before,#sc-pdf > div::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--sc-grad)}#sc-sheet h3{color:var(--sc-pink)}';
   document.head.appendChild(CSS);
 
   /* ── v6.9.55: slide to edit / delete (same pills and colors as BuildersPro documents and punch items) ── */
@@ -38012,8 +38030,8 @@ html,body{background:var(--bg) !important}
       + '<button class="sc-btn" data-a="add">' + svg(I.plus, 18) + 'Add property</button></div>';
     h += '<div class="sc-chips" style="margin-bottom:12px">' + ['All','Looking','Offer','Bought','Passed'].map(function(s){
       var n = s === 'All' ? all.length : all.filter(function(p){ return (p.status || 'Looking') === s; }).length;
-      var on = view.f === s, c = STATUS[s] || '#0A84FF';
-      return '<button class="sc-chip' + (on ? ' on' : '') + '" data-f="' + s + '" style="' + (on ? 'background:' + c + ';border-color:' + c : '') + '">' + s + ' ' + n + '</button>'; }).join('') + '</div>';
+      var on = view.f === s, c = STATUS[s];
+      return '<button class="sc-chip' + (on ? ' on' + (c ? '' : ' sc-pk') : '') + '" data-f="' + s + '" style="' + (on && c ? 'background:' + c + ';border-color:' + c : '') + '">' + s + ' ' + n + '</button>'; }).join('') + '</div>';
     if (!shown.length) return h + '<div style="text-align:center;color:var(--muted,#8e8e93);font-weight:700;padding:30px 10px">No properties yet.</div>';
     h += '<div class="sc-card">' + shown.map(function(p){
       var t = tally(p), N = numbers(p), st = p.status || 'Looking', under = N.maxOffer != null && N.buy ? N.buy <= N.maxOffer : null;
@@ -38051,7 +38069,7 @@ html,body{background:var(--bg) !important}
       + '<div class="sc-row"><input class="sc-in full" data-k="zillow" value="' + E(p.zillow || '') + '" placeholder="Paste Zillow, Redfin or Realtor.com link" autocapitalize="off"></div></div>';
     h += listingCard(p);
     h += '<div class="sc-card"><div class="sc-h">Rooms</div>' + step('Bedrooms', 'beds', p) + step('Full baths', 'bathsFull', p) + step('Half baths', 'bathsHalf', p) + step('Hallways', 'halls', p)
-      + '<div class="sc-row"><label>Basement</label><div class="sc-chips">' + BASE.map(function(b){ var on = (p.basement || 'None') === b; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-base="' + b + '" style="' + (on ? 'background:#0A84FF;border-color:#0A84FF;color:#fff' : '') + '">' + b + '</button>'; }).join('') + '</div></div>'
+      + '<div class="sc-row"><label>Basement</label><div class="sc-chips">' + BASE.map(function(b){ var on = (p.basement || 'None') === b; return '<button class="sc-chip' + (on ? ' on sc-pk' : '') + '" data-base="' + b + '" style="' + '' + '">' + b + '</button>'; }).join('') + '</div></div>'
       + row('Sq ft', 'sqft', p, '', 'numeric') + row('Year built', 'year', p, '', 'numeric') + '</div>';
     /* checklist with a cost on every Fair / Bad item */
     h += '<div class="sc-card"><div class="sc-h">Checklist · ' + t.good + ' good · ' + t.fair + ' fair · ' + t.bad + ' bad' + (t.open ? ' · ' + t.open + ' open' : '') + '</div>'
@@ -38387,7 +38405,7 @@ html,body{background:var(--bg) !important}
           return '<div class="sc-row"><label>' + E(dLabel(x.date)) + ' · <span style="color:' + (/sold/i.test(x.event) ? '#30D158' : /cut|decrease|drop|reduc/i.test(x.event) || ch < 0 ? '#FF453A' : /removed|delist|withdraw|expired|off/i.test(x.event) ? '#8E8E93' : '#0A84FF') + '">' + E(x.event) + '</span></label>'
             + '<span class="v" style="color:#FF9F0A">' + (x.price ? money(x.price) : '—') + (ch ? ' <small style="color:' + (ch < 0 ? '#FF453A' : '#30D158') + '">' + (ch < 0 ? '−' : '+') + money(Math.abs(ch)) + '</small>' : '') + '</span></div>'; }).join('');
       }
-      if ((L.highlights || []).length) h += '<div class="sc-sub">Stand-out points</div>' + L.highlights.map(function(s){ return '<div class="sc-row" style="align-items:flex-start"><span style="color:#0A84FF;font-weight:900">–</span><span style="font-size:14px;font-weight:600;line-height:1.4">' + E(s) + '</span></div>'; }).join('');
+      if ((L.highlights || []).length) h += '<div class="sc-sub">Stand-out points</div>' + L.highlights.map(function(s){ return '<div class="sc-row" style="align-items:flex-start"><span class="sc-bul" style="font-weight:900">–</span><span style="font-size:14px;font-weight:600;line-height:1.4">' + E(s) + '</span></div>'; }).join('');
       if (L.remarks) h += '<details class="sc-rm"><summary>Agent’s remarks</summary><div>' + E(L.remarks) + '</div></details>';
     } else h += '<div class="sc-hint">Nothing read from the listing yet.</div>';
     h += '<div style="padding:10px 14px;border-top:1px solid var(--border,#2a2a2a)"><textarea class="sc-ta" id="sc-lt" rows="2" placeholder="Paste the listing (copy the page or the share text) — price history, size, rooms and remarks fill in"></textarea>'
@@ -38514,6 +38532,6 @@ html,body{background:var(--bg) !important}
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.58 — Property Scout: floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.59 — Property Scout: green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
