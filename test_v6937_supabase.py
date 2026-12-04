@@ -10,7 +10,7 @@ import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9037
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
-SHELL = "window.BPShell={version:'6.9.64',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
+SHELL = "window.BPShell={version:'6.9.65',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 fails = []
 def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
@@ -25,7 +25,7 @@ async def run(b, page, where):
     await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(3000)
     s = await pg.evaluate("() => ({ v: APP_VERSION, has: !!window.bpSB, on: window.bpSB && bpSB.isOn(), saved: (function(){ try { var f = window.saveDB || window.save; f(); return true; } catch(e){ return String(e); } })() })")
     await pg.wait_for_timeout(2500)
-    ok(s['v'] == '6.9.64', page + ' ' + where + ': version 6.9.49')
+    ok(s['v'] == '6.9.65', page + ' ' + where + ': version 6.9.49')
     ok(s['has'] and s['on'] is False, page + ' ' + where + ': Supabase saving built in and off')
     ok(s['saved'] is True, page + ' ' + where + ': saving still works (' + str(s['saved']) + ')')
     ok(not sb, page + ' ' + where + ': nothing sent to Supabase ' + str(sb[:2]))

@@ -17,6 +17,12 @@ struct ShellView: View {
                                         set: { if !$0 { model.closePopup() } })) {
                 if let pop = model.popup { PopupView(model: model, webView: pop) }
             }
+            .background(
+                // v6.9.65: the listing page Property Scout reads (its own sheet, so it never fights the pop-up sheet)
+                Color.clear.sheet(item: Binding(get: { model.listing }, set: { if $0 == nil { model.closeListing() } })) { r in
+                    ListingSheet(reader: r) { model.closeListing() }
+                }
+            )
     }
 }
 
