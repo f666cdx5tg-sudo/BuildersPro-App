@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.59';
+var APP_VERSION = '6.9.60';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -37821,6 +37821,16 @@ html,body{background:var(--bg) !important}
     + '#bp-scout .sc-bul,#bp-scout .sc-rm summary{color:var(--sc-pink)!important}'
     + '#sc-toast{border:1px solid var(--sc-pink)}'
     + '#sc-sheet > div,#sc-pdf > div{position:relative;overflow:hidden}#sc-sheet > div::before,#sc-pdf > div::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--sc-grad)}#sc-sheet h3{color:var(--sc-pink)}';
+  CSS.textContent += '.sc-hd{display:flex;align-items:flex-start;gap:12px;margin:2px 2px 14px;padding-bottom:12px;border-bottom:1px solid var(--border,#2a2a2a)}'
+    + '.sc-hd-l{flex:1 1 auto;min-width:0}.sc-hd-r{flex:0 0 auto;text-align:right;padding-top:2px}'
+    + '.sc-hd-logo{display:inline-flex;flex-direction:column;align-items:center;gap:2px;color:var(--text,#fff);margin-bottom:6px}.sc-hd-logo span{font-size:11px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap}'
+    + '.sc-hd-row{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;cursor:pointer}.sc-hd-row b{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis}'
+    + '.sc-hd-pin{width:16px;height:16px;stroke:#0A84FF;fill:none;stroke-width:2.4;flex-shrink:0}'
+    + '.sc-hd-date{font-size:14px;font-weight:700;color:var(--muted,#8e8e93);margin:2px 0 3px 23px;white-space:nowrap}'
+    + '.sc-hd-wx span{font-size:15px;font-weight:800;color:var(--muted,#8e8e93);overflow:hidden;text-overflow:ellipsis}.sc-hd-wi{display:inline-flex;width:18px;justify-content:center;color:var(--text,#fff)}.sc-hd-wi svg{width:18px;height:18px}'
+    + '.sc-hd-greet{font-size:30px;font-weight:400;line-height:1.1;white-space:nowrap;background:linear-gradient(90deg,#5B9BE8,#9FA39A,#F2A54A);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}'
+    + '.sc-hd-time{font-size:30px;font-weight:400;color:#2F86F6;white-space:nowrap;margin-top:6px;font-variant-numeric:tabular-nums}'
+    + '@media (max-width:420px){.sc-hd-greet,.sc-hd-time{font-size:25px}}';
   document.head.appendChild(CSS);
 
   /* ── v6.9.55: slide to edit / delete (same pills and colors as BuildersPro documents and punch items) ── */
@@ -38007,7 +38017,7 @@ html,body{background:var(--bg) !important}
       + (p ? '<button class="sc-ib" data-a="pdf" aria-label="Report PDF" style="color:#0A84FF">' + svg(I.doc) + '</button>' : '')
       + (p ? '' : '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button>')
       + '<button class="sc-ib" data-a="close" aria-label="Close">' + svg(I.x) + '</button></div>'
-      + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
+      + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + headerHTML() + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
     view._last = view.id || (view.cmp ? 'cmp' : 'list');
     floatUp(true);
     /* names never wrap: shrink to fit (same rule as job names) */
@@ -38015,6 +38025,35 @@ html,body{background:var(--bg) !important}
     if (keep) r.querySelector('.sc-body').scrollTop = keep;
     wire(r, p);
   }
+
+  /* ══ v6.9.60 — Stan (Dec 4, 6:50 AM) sent his Home header — "Add to property scout header":
+     the B logo with the build number, Good Morning (blue → orange), the time, location, date and weather.
+     It reads the same live values Home shows (location, weather) and keeps the clock ticking while Scout is open.
+     It sits at the top of Scout's page and scrolls away, so the short bar with Back / Report / Close stays. ══ */
+  function txtOf(ids){ for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); var s = e && String(e.textContent || '').trim(); if (s) return s; } return ''; }
+  function htmlOf(ids){ for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && e.innerHTML.trim()) return e.innerHTML; } return ''; }
+  function hdNow(){
+    var d = new Date(), h = d.getHours();
+    return { greet: h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : h < 19 ? 'Good Evening' : 'Good Night',
+      time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+      date: d.toLocaleDateString('en-US', { weekday: 'short' }) + ', ' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2) + '/' + d.getFullYear() };
+  }
+  function headerHTML(){
+    var n = hdNow(), loc = txtOf(['info-loc-text', 'tb-loc']), wxi = htmlOf(['info-weather-icon', 'tb-wico']), wxt = txtOf(['info-weather-text', 'tb-wtxt']);
+    if (/^(Detecting|Loading)/i.test(loc)) loc = ''; if (/^(Loading)/i.test(wxt)) wxt = '';
+    var ver = window.APP_VERSION_LABEL || window.APP_VERSION || '';
+    return '<div class="sc-hd"><div class="sc-hd-l">'
+      + '<div class="sc-hd-logo"><svg viewBox="0 0 100 100" width="56" height="56" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="54" fill="currentColor">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg>'
+      + '<span>' + E(ver ? 'v' + ver : '') + '</span></div>'
+      + '<div class="sc-hd-row" data-a="geo"><svg viewBox="0 0 24 24" class="sc-hd-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><b>' + E(loc || 'Tap to find location') + '</b></div>'
+      + '<div class="sc-hd-date sc-hd-dt">' + E(n.date) + '</div>'
+      + (wxt ? '<div class="sc-hd-row sc-hd-wx" data-a="geo"><span class="sc-hd-wi">' + wxi + '</span><span>' + E(wxt) + '</span></div>' : '')
+      + '</div><div class="sc-hd-r"><div class="sc-hd-greet">' + n.greet + '</div><div class="sc-hd-time">' + E(n.time) + '</div></div></div>';
+  }
+  setInterval(function(){ var r = document.getElementById('bp-scout'); if (!r) return; var n = hdNow();
+    [].forEach.call(r.querySelectorAll('.sc-hd-time'), function(e){ if (e.textContent !== n.time) e.textContent = n.time; });
+    [].forEach.call(r.querySelectorAll('.sc-hd-greet'), function(e){ if (e.textContent !== n.greet) e.textContent = n.greet; });
+    [].forEach.call(r.querySelectorAll('.sc-hd-dt'), function(e){ if (e.textContent !== n.date) e.textContent = n.date; }); }, 15000);
 
   function filtered(){
     var all = list().slice().sort(function(a, b){ return String(b.updatedAt || b.created) < String(a.updatedAt || a.created) ? -1 : 1; });
@@ -38458,6 +38497,7 @@ html,body{background:var(--bg) !important}
       if (!b) return;
       var a = b.getAttribute('data-a');
       if (a === 'close') return window.bpScoutClose();
+      if (a === 'geo') { try { window.bpGeoRefresh && bpGeoRefresh(); } catch(e){} setTimeout(draw, 2500); return; }
       if (a === 'size') { try { (window.bpGlassOpen || window.cycleFontSize)(); } catch(e){} return; }
       if (b.hasAttribute('data-sact')) { var sw = b.closest('.sc-swr'); return swAct(b.getAttribute('data-sact'), sw.getAttribute('data-sk'), sw.getAttribute('data-sid')); }
       if (a === 'list') { if (view.id) view.id = null; else view.cmp = false; return draw(); }
@@ -38532,6 +38572,6 @@ html,body{background:var(--bg) !important}
   }
   addNav(); setTimeout(addNav, 1200);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.59 — Property Scout: green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.60 — Property Scout: Home header, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
