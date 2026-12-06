@@ -2,6 +2,7 @@
 Run from repo root: python3 test_v379.py /path/to/test.png (needs playwright + chromium). Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); IMG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, 'qr.png')   # from tools/make_test_fixtures.py
 fails = []; checks = 0
 def ok(c, m):
@@ -11,7 +12,7 @@ async def run(w, h):
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await (await b.new_context(viewport={'width':w,'height':h})).new_page()
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
-        await pg.goto('http://localhost:8799/index.html'); await pg.wait_for_timeout(2500); t = f'{w}x{h}'
+        await pg.goto('http://localhost:8799/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS)); t = f'{w}x{h}'
         ok(await pg.evaluate("parseFloat(APP_VERSION)>=3.79"), f'{t}: version')
         await pg.evaluate("document.getElementById('bp-lock')?.remove()")
         await pg.evaluate("(()=>{DB.jobs=[{id:'j1',name:'Shedwick',status:'Active'},{id:'j2',name:'Peach',status:'Active'}];DB.photos=[];save();renderAll();openJobDetail('j1');})()")

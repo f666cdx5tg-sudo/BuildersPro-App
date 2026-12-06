@@ -5,6 +5,7 @@ over after the app asks. iPhone field app, iPad and Mac Command Center.
 Run from repo root: python3 test_v6914_space_contractors.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8914
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};Object.defineProperty(navigator,'maxTouchPoints',{get:function(){return 5;}});"
@@ -34,7 +35,7 @@ async def run(b, name, url, **kw):
         await (d.accept() if (answers.pop(0) if answers else True) else d.dismiss())
     pg.on('dialog', lambda d: asyncio.ensure_future(dlg(d)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
     ok(tuple(map(int, (await pg.evaluate("APP_VERSION")).split('.'))) >= (6, 9, 14), name + ': on v6.9.14 or newer')
     host = '#modal-room-detail' if mac else '#s-room-detail'

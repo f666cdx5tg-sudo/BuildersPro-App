@@ -2,6 +2,7 @@
 Colored items keep their color. Run from repo root: python3 test_v630_glass.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8930
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -24,7 +25,7 @@ async def main():
                 ctx = await b.new_context(viewport={'width': 402, 'height': 874}, is_mobile=True, has_touch=True)
                 pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("(t)=>{document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); window.bpICloudSync=undefined; document.documentElement.setAttribute('data-theme',t);}", theme)
                 await pg.evaluate(SEED)
                 ok(await pg.evaluate("APP_VERSION") >= '6.3.0', 'on v6.3.0')
@@ -41,7 +42,7 @@ async def main():
                 print('\nCommand Center, %s' % theme)
                 ctx = await b.new_context(viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(3000)
+                await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
                 await pg.evaluate("(t)=>{document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); document.documentElement.setAttribute('data-theme',t);}", theme)
                 ok(await pg.evaluate("APP_VERSION") >= '6.3.0', 'Command Center on v6.3.0')
                 ok('blur' in await pg.evaluate(BLUR, '.sidebar') and 'blur' in await pg.evaluate(BLUR, '.topbar'), 'side bar and top bar are frosted glass')

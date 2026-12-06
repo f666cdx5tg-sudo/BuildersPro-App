@@ -3,3 +3,5 @@ nat.json
 big.json
 exp.json
 qr.png
+__pycache__/
+*.pyc

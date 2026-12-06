@@ -6,6 +6,7 @@
 Run from repo root: python3 test_v640_ai.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8940
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -58,7 +59,7 @@ async def field(b):
     await ctx.add_init_script(SHELL)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); window.bpICloudSync=undefined;")
     await pg.evaluate(SEED, PNG)
     ok(await pg.evaluate("APP_VERSION") >= '6.4.0', 'on v6.4.0')
@@ -138,7 +139,7 @@ async def browser_and_mac(b):
     print('\nPlain browser')
     ctx = await b.new_context(viewport={'width': 402, 'height': 874}, is_mobile=True); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); bpAISettings()"); await pg.wait_for_timeout(200)
     ok('Works in the BuildersPro app' in await pg.inner_text('#bp-ai-settings'), 'outside the app it says AI works in the BuildersPro app')
     ok(not errs, 'no page errors %s' % errs[:2]); await ctx.close()
@@ -146,7 +147,7 @@ async def browser_and_mac(b):
     ctx = await b.new_context(viewport={'width': 1440, 'height': 900}); await ctx.add_init_script(SHELL + "window.__key='saved-in-keychain';")
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(3000)
+    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); window.bpICloudSync=undefined;")
     await pg.evaluate(SEED, PNG); await pg.evaluate("window.__key='k'")
     ok(await pg.evaluate("APP_VERSION") >= '6.4.0', 'Command Center is v6.4.0')

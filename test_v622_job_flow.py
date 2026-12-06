@@ -226,7 +226,7 @@ async def main():
                 await mac.wait_for_timeout(120)
             ok(await mac.evaluate("(DB.shopping||[]).length") == n0, 'Mac: negative / zero quantity and negative price refused')
             fm = await mac.evaluate("[bpMoney(30.3), bpMoney(45000), bpMoney(2030.3), bpMoney(0.1 + 0.2), bpMoney(-12.5)]")
-            ok(fm == ['$30.30', '$45,000', '$2,030.30', '$0.30', '-$12.50'], 'money format on the Mac: %s' % fm)
+            ok(fm == ['$30.30', '$45,000.00', '$2,030.30', '$0.30', '-$12.50'], 'money format on the Mac: %s' % fm)
             fp = await pg.evaluate("[bpMoney(30.3), bpMoney(45000), bpMoney(2030.3), bpMoney(0.1 + 0.2), bpMoney(-12.5)]")
             ok(fp == fm, 'money format identical on the iPhone')
             ok(not errs, 'no script errors ' + str(errs[:3]))

@@ -5,6 +5,7 @@ Checks: exact copies ticked, look-alike unticked, job copy with records can't be
 Recycle Bin and totals drop; menu entry on phone and Mac. Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8954
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -47,7 +48,7 @@ async def run(b, file, w, h, mobile):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
     await pg.evaluate(SEED)
     menu = '#nav-dups' if mobile else '#ni-dups'

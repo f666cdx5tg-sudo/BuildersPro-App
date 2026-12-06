@@ -3,6 +3,8 @@ move-out → deposit to return within 30 days with itemized deductions. iPhone +
 Run from repo root: python3 test_v6925_deposit.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, re
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8925
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
@@ -24,8 +26,8 @@ async def run(b, name, url, **kw):
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.route('sms:*', lambda r: r.abort()); await pg.route('mailto:*', lambda r: r.abort())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.25', name + ': on v6.9.25')
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': on v6.9.25')
     await pg.evaluate(SEED); await pg.evaluate("bpRentOpen('ru1')"); await pg.wait_for_timeout(300)
     t = await pg.inner_text('#bp-rent')
     ok('No deposit recorded. NJ max is 1.5× rent = $3,000.00' in t, name + ': empty deposit shows NJ max')

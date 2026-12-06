@@ -1,6 +1,7 @@
 """v6.1.19 — red 'iCloud not syncing' bar + GitHub token parked while iCloud is on (both apps)."""
 import subprocess, time, asyncio, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '1500'))   # wait after a page loads; the app is ready in under 1 s (raise it on a slow machine)
 BLOCK=('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit')
 fails=[]
 def ok(c,m):
@@ -12,7 +13,7 @@ async def run(b, page, vp, shell, pre):
     await ctx.add_init_script(init)
     pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:8823/'+page); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:8823/'+page); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')?.remove()")
     return ctx,pg,errs
 async def bar(pg):

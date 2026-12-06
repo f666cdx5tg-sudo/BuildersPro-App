@@ -3,6 +3,7 @@ and Assign photos (space, checklist item, Photos screen). Photos MOVE (one copy)
 Run from repo root: python3 test_v6919_slide_assign.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8919
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.__posts=[];window.webkit={messageHandlers:{bp:{postMessage:function(m){window.__posts.push(m)}}}};"
@@ -30,7 +31,7 @@ async def setup(b, url, **kw):
     ctx = await b.new_context(**kw); await ctx.add_init_script(SHELL)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     imgs = [await pg.evaluate(MKIMG, c) for c in ('#c33', '#3c3', '#33c', '#cc3')]
     await pg.evaluate(SEED, imgs); await pg.evaluate("try { bpSetActiveJob('j1') } catch(e){}"); await pg.wait_for_timeout(300)
     return ctx, pg, errs

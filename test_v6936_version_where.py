@@ -4,6 +4,8 @@ The Xcode app slips window.BPShell into the page before it loads; the web versio
 Run from repo root: python3 test_v6936_version_where.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9036
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'6.9.36',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
@@ -18,9 +20,9 @@ async def run(b, page, where):
     if where == 'X': await ctx.add_init_script(SHELL)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(2500)
-    s = await pg.evaluate(READ); want = '6.9.36 ' + where
-    ok(s['v'] == '6.9.36', page + ' ' + where + ': number stays 6.9.36')
+    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
+    s = await pg.evaluate(READ); want = CUR_VERSION + ' ' + where
+    ok(s['v'] == CUR_VERSION, page + ' ' + where + ': number stays ' + CUR_VERSION)
     ok(s['foot'] == want, page + ' ' + where + ': footer shows ' + want + ' (' + str(s['foot']) + ')')
     badge = s['home'] if page == 'index.html' else s['side']
     ok(badge == 'v' + want, page + ' ' + where + ': badge shows v' + want + ' (' + str(badge) + ')')

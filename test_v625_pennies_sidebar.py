@@ -4,6 +4,7 @@ no figure may be rounded to the dollar, show one decimal ($12.3), or float junk 
 Run from repo root: python3 test_v625_pennies_sidebar.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, re
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8904
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -51,7 +52,7 @@ async def run(b, name, page, vp, steps):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined;")
     ok(tuple(map(int, (await pg.evaluate("APP_VERSION")).split('.'))) >= (6, 2, 5), name + ': on v6.2.5 or newer')
     await pg.evaluate(SEED); await pg.wait_for_timeout(400)

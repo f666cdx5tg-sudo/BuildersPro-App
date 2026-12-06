@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,time
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 srv=subprocess.Popen(['python3','-m','http.server','8775'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 ok=[]
 def chk(n,c): ok.append(bool(c));print(('PASS ' if c else 'FAIL ')+n)
@@ -12,7 +13,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
     pg=ctx.new_page();e=[];pg.on('pageerror',lambda x:e.append(str(x)))
     pg.goto('http://localhost:8775/index.html');pg.wait_for_timeout(2200);pg.evaluate("document.getElementById('bp-lock')?.remove()")
-    chk('version',pg.evaluate("APP_VERSION")=='4.23')
+    chk('version',pg.evaluate("APP_VERSION")== CUR_VERSION)
     cdp=ctx.new_cdp_session(pg)
     def T(t,x,y): cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':([{'x':x,'y':y}] if t!='touchEnd' else [])})
     def lv(i): return pg.evaluate("DB.rooms.find(function(r){return r.id=='%s'}).level"%i)

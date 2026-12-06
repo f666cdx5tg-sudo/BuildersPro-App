@@ -10,6 +10,8 @@
 Run from repo root: python3 test_v6932_glitches.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, re
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8932
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','jsdelivr')
 SEED = """() => { var t = new Date().toISOString(), d = t.slice(0,10), h = 3600000, n = Date.now();
@@ -40,7 +42,7 @@ async def page(b, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(3500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(3500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
     await pg.evaluate(SEED); await pg.wait_for_timeout(200)
     return ctx, pg, errs
@@ -50,7 +52,7 @@ RED = 'rgb(255, 69, 58)'; GREEN = 'rgb(48, 209, 88)'; ORANGE = 'rgb(255, 149, 0)
 async def field(b):
     name = 'iPhone'; print('\n' + name)
     ctx, pg, errs = await page(b, 'index.html', viewport={'width':390,'height':844}, has_touch=True, is_mobile=True)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.32', name + ': on v6.9.32')
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': on v6.9.32')
     await pg.evaluate("()=>{bpSetActiveJob('jA',true); window.__bpTimeAll=false; showScreen('s-time'); bpRenderTimeLog();}"); await pg.wait_for_timeout(500)
     tx = await pg.inner_text('#s-time-body')
     ok('ZZOTHER' not in tx, name + ': Time Clock hides the other job')
@@ -94,7 +96,7 @@ async def field(b):
 async def mac(b):
     name = 'Mac'; print('\n' + name)
     ctx, pg, errs = await page(b, 'desktop.html', viewport={'width':1366,'height':900})
-    ok(await pg.evaluate("APP_VERSION") == '6.9.32', name + ': on v6.9.32')
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': on v6.9.32')
     # 1. print with the pop-up blocked
     r = await pg.evaluate("()=>{ var o=window.open; window.open=function(){return null;}; var err=''; try{ printEOD('rep1'); }catch(e){ err=String(e); } window.open=o; return err; }")
     ok(r == '', name + ': Print end-of-day with a blocked pop-up does not crash (%s)' % r)

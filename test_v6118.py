@@ -1,6 +1,7 @@
 """v6.1.18 — photo zoom in the viewer: Command Center (Mac) + field app (iPhone)."""
 import subprocess, time, asyncio
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 SHIM="window.BPShell={version:'t'}; window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 # 400x300 test photo
 PHOTO="(function(){var c=document.createElement('canvas');c.width=800;c.height=600;var x=c.getContext('2d');var g=x.createLinearGradient(0,0,800,600);g.addColorStop(0,'#f00');g.addColorStop(1,'#00f');x.fillStyle=g;x.fillRect(0,0,800,600);return c.toDataURL('image/jpeg',.8);})()"
@@ -20,7 +21,7 @@ async def main():
             ctx=await b.new_context(viewport={'width':1280,'height':820}); await ctx.add_init_script(SHIM)
             pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:8821/desktop.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8821/desktop.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')?.remove(); window.__id='dphoto-viewer-img'; DB.jobs=[{id:'j1',name:'Shedwick'}]; DB.photos=[{id:'p1',jobId:'j1',src:"+PHOTO+",date:new Date().toISOString()},{id:'p2',jobId:'j1',src:"+PHOTO+",date:new Date().toISOString()}]; saveDB();")
             await pg.evaluate("viewPhoto('p1')"); await pg.wait_for_timeout(500)
             ok(await pg.is_visible('#bp-pz-ui'),'desk: zoom buttons visible')
@@ -60,7 +61,7 @@ async def main():
             ctx=await b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True); await ctx.add_init_script(SHIM)
             pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:8821/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8821/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')?.remove(); window.__id='photo-viewer-img'; DB.jobs=[{id:'j1',name:'Shedwick'}]; DB.photos=[{id:'p1',jobId:'j1',src:"+PHOTO+",date:new Date().toISOString()},{id:'p2',jobId:'j1',src:"+PHOTO+",date:new Date().toISOString()}]; save();")
             await pg.evaluate("viewPhoto('p1','gallery')"); await pg.wait_for_timeout(500)
             ok(await pg.is_visible('#bp-pz-ui'),'field: zoom buttons visible')

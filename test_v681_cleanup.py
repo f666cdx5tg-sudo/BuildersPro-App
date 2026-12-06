@@ -3,6 +3,7 @@ kept job; Test Kitchen Remodel removed; another device's 6.8.0 recovery can't br
 Run from repo root: python3 test_v681_cleanup.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8981
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -33,7 +34,7 @@ async def main():
                 ctx = await b.new_context(viewport={'width': w, 'height': h})
                 pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(5000)
+                await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(5000, BP_BOOT_MS))
                 await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
                 ok(await pg.evaluate("APP_VERSION") >= '6.8.1', 'version 6.8.1 or later')
                 await pg.evaluate(SEED)

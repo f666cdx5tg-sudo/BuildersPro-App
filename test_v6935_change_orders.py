@@ -2,6 +2,8 @@
 Run from repo root: python3 test_v6935_change_orders.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9035
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []
@@ -9,9 +11,9 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { DB.jobs=[{id:'jP',name:'Peach',status:'Active',contractValue:45000},{id:'jE',name:'Elm',status:'Active'}];
-  DB.changeOrders=[{id:'c1',jobId:'jP',desc:'Bath fan',amount:3000,status:'Approved',date:'2026-11-10'},
-                   {id:'c2',jobId:'jP',desc:'Move sink',amount:800,status:'Submitted',date:'2026-11-20'},
-                   {id:'c3',jobId:'jE',desc:'Elm deck',amount:500,status:'Submitted',date:'2026-11-21'}]; bpSave(); }"""
+  DB.changeOrders=[{id:'c1',jobId:'jP',title:'Bath fan',amount:3000,status:'Approved',date:'2026-11-10'},
+                   {id:'c2',jobId:'jP',title:'Move sink',amount:800,status:'Submitted',date:'2026-11-20'},
+                   {id:'c3',jobId:'jE',title:'Elm deck',amount:500,status:'Submitted',date:'2026-11-21'}]; bpSave(); }"""
 ST = """() => ({ screen: (document.querySelector('.screen.active')||{}).id, tab: window._financeTab,
   txt: (document.getElementById('finance-content')||{}).textContent || '', job: (document.getElementById('finance-job-filter')||{}).value,
   modal: !!document.getElementById('co-modal') })"""
@@ -22,10 +24,10 @@ async def main():
             b = await p.chromium.launch()
             pg = await b.new_page(viewport={'width':390,'height':844}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
             await pg.evaluate(SEED)
-            ok(await pg.evaluate("APP_VERSION") == '6.9.35', 'version 6.9.35')
+            ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, 'version 6.9.35')
             await pg.evaluate("bpSetActiveJob('jP');showScreen('s-home');renderHome()"); await pg.wait_for_timeout(400)
             row = await pg.evaluate("(document.querySelector('#s-home [data-onsite=\"co\"]')||{}).textContent||''")
             ok('Change orders' in row and '+ Change order' not in row, 'On Site row reads Change orders')

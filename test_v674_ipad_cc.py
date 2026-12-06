@@ -2,6 +2,7 @@
 Run from repo root: python3 test_v674_ipad_cc.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8974
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -18,7 +19,7 @@ async def open_(b, ua, touch, shell, w, h, path='index.html'):
     if touch: await ctx.add_init_script("Object.defineProperty(navigator, 'maxTouchPoints', { get: function(){ return 5; } });")
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, path)); await pg.wait_for_timeout(3500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, path)); await pg.wait_for_timeout(min(3500, BP_BOOT_MS))
     return ctx, pg, errs
 async def main():
     srv = subprocess.Popen(['python3','-m','http.server',str(PORT),'--directory',REPO],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)

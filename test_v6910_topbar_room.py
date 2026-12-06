@@ -3,6 +3,7 @@ even when the page's grid row is wrongly one row tall (what Apple's WebKit does 
 Run from repo root: python3 test_v6910_topbar_room.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9012
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -29,7 +30,7 @@ async def main():
                 pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
                 ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
-                await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
                 await pg.wait_for_timeout(600)
                 r = await pg.evaluate(CHECK)

@@ -1,6 +1,7 @@
 """BuildersPro v6.1.1 (clients in the field phone book). Run: python3 test_v611.py. Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '1500'))   # wait after a page loads; the app is ready in under 1 s (raise it on a slow machine)
 REPO = os.path.dirname(os.path.abspath(__file__))
 fails = []; checks = 0
 def ok(c, m):
@@ -26,7 +27,7 @@ async def main():
             pg = await ctx.new_page()
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit')) else r.continue_())
-            await pg.goto('http://localhost:8794/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8794/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')?.remove()")
             ok(await pg.evaluate("APP_VERSION") >= '6.1.1', 'version is 6.1.1+')
             await pg.evaluate(SEED); await pg.wait_for_timeout(600)

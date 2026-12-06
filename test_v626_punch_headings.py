@@ -5,6 +5,7 @@
 Run from repo root: python3 test_v626_punch_headings.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8909
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -36,7 +37,7 @@ async def field(b):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined;")
     ok(tuple(map(int, (await pg.evaluate("APP_VERSION")).split('.'))) >= (6, 2, 6), 'iPhone: on v6.2.6 or newer')
     await pg.evaluate(SEED); await pg.evaluate("showScreen('s-punch')"); await pg.wait_for_timeout(600)
@@ -74,7 +75,7 @@ async def mac(b):
     ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined;")
     await pg.evaluate(SEED); await pg.evaluate("showView('punchlist')"); await pg.wait_for_timeout(600)
     ok(await pg.evaluate("document.querySelectorAll('#punchlist-sub .bp-pc').length") == 2, 'Mac: "N open · N done" are clickable (%s)' % await pg.inner_text('#punchlist-sub'))

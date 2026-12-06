@@ -8,6 +8,7 @@
 Run from repo root: python3 test_v680_jobs_back.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8980
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -50,7 +51,7 @@ async def main():
                 ctx = await b.new_context(viewport={'width': w, 'height': h})
                 pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
                 ok(await pg.evaluate("APP_VERSION") >= '6.8.0', 'version 6.8.0 or later')
                 await pg.evaluate(SEED, PHOTO)
@@ -76,7 +77,7 @@ async def main():
                     await ctx.add_init_script("try { if (!sessionStorage.getItem('aged')) { sessionStorage.setItem('aged','1'); var r=JSON.parse(localStorage.getItem('bp_resume_v1')); r.at -= 3*864e5; localStorage.setItem('bp_resume_v1', JSON.stringify(r)); } } catch(e){}")
                     pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
                     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-                    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(3000)
+                    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
                     ok(await pg.evaluate("document.querySelector('.screen.active').id") == 's-job-detail' and await pg.evaluate("currentJobId") == 'jA', 'opened 3 days later: back on the job you were on')
                 ok(not errs, 'no page errors %s' % errs[:2]); await ctx.close()
             await b.close()

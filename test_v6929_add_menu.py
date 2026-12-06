@@ -4,6 +4,8 @@ Other screens keep their own +. Mac Command Center: version only.
 Run from repo root: python3 test_v6929_add_menu.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, re
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8929
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','jsdelivr')
 SEED = """() => { var t = new Date().toISOString();
@@ -26,7 +28,7 @@ async def page(b, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(3500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(3500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
     return ctx, pg, errs
 
@@ -45,14 +47,14 @@ async def sel_text(pg, id):
 async def field(b, theme):
     name = 'iPhone ' + theme; print('\n' + name)
     ctx, pg, errs = await page(b, 'index.html', viewport={'width':390,'height':844})
-    ok(await pg.evaluate("APP_VERSION") == '6.9.29', name + ': on v6.9.29')
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': on v6.9.29')
     await pg.evaluate(SEED)
     await pg.evaluate("()=>{document.documentElement.setAttribute('data-theme','%s');bpSetActiveJob('jA',true);showScreen('s-home')}" % theme)
     await pg.wait_for_timeout(700)
     ok(not await pg.evaluate("document.getElementById('bp-dock-add').hidden"), name + ': + shows on Home')
     await tap_add(pg)
     items = await menu_items(pg)
-    ok(items == ['Expense','Pay a sub','Change order','Punch item','Photo','Invoice'], name + ': menu lists the six choices %s' % items)
+    ok(items == ['Expense','Pay a sub','Change order','Punch item','Photo','Invoice','Import receipts'], name + ': menu lists the seven choices (Import receipts added in 6.9.34) %s' % items)
     hd = await pg.inner_text('#bp-addm .hd')
     ok('N. Peach Street Full Gut Renovation' in hd, name + ': menu names the On Site job')
     ok(not EMOJI.search(await pg.inner_text('#bp-addm')), name + ': no emoji in the menu')
@@ -77,7 +79,7 @@ async def field(b, theme):
     # Back arrow inside Pay a sub
     await pg.evaluate("showScreen('s-home')"); await pg.wait_for_timeout(300)
     await tap_add(pg); await pick(pg, 'Pay a sub'); await pick(pg, 'Pay a sub')
-    ok(len(await menu_items(pg)) == 6, name + ': back arrow returns to the six choices')
+    ok(len(await menu_items(pg)) == 7, name + ': back arrow returns to the seven choices')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
     ok(not await pg.evaluate("!!document.getElementById('bp-addm')"), name + ': Escape closes the menu')
     # Change order / Invoice / Punch
@@ -94,7 +96,7 @@ async def field(b, theme):
     await pg.evaluate("()=>{showScreen('s-finance');setFinanceTab('overview')}"); await pg.wait_for_timeout(700)
     ok(not await pg.evaluate("document.getElementById('bp-dock-add').hidden"), name + ': + shows on Money overview')
     await tap_add(pg)
-    ok(len(await menu_items(pg)) == 6, name + ': + on Money overview opens the menu')
+    ok(len(await menu_items(pg)) == 7, name + ': + on Money overview opens the menu')
     await pg.keyboard.press('Escape')
     await pg.evaluate("setFinanceTab('expenses')"); await pg.wait_for_timeout(1400)
     await tap_add(pg)
@@ -117,7 +119,7 @@ async def field(b, theme):
 async def mac(b):
     name = 'Mac Command Center'; print('\n' + name)
     ctx, pg, errs = await page(b, 'desktop.html', viewport={'width':1440,'height':900})
-    ok(await pg.evaluate("APP_VERSION") == '6.9.29', name + ': on v6.9.29')
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': on v6.9.29')
     ok(not errs, name + ': no page errors %s' % errs[:2])
     await ctx.close()
 

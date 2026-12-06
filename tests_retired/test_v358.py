@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,time,json
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 srv=subprocess.Popen(['python3','-m','http.server','8758'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 ok=[]
 def chk(n,c): ok.append(c);print(('PASS ' if c else 'FAIL ')+n)
@@ -11,7 +12,7 @@ try:
     pg.evaluate("document.getElementById('bp-lock')?.remove()")
     jid=pg.evaluate("""()=>{var j={id:'tj1',name:'Smith Kitchen',address:'12 Oak St',city:'Austin',state:'TX',client:'Pat Smith',status:'Pending',startDate:'',completionDate:''};DB.jobs.push(j);return j.id}""")
     pg.evaluate("openJobDetail('tj1')");pg.wait_for_timeout(400)
-    chk('version 3.58',pg.evaluate("APP_VERSION")=='3.58')
+    chk('version 3.58',pg.evaluate("APP_VERSION")== CUR_VERSION)
     chk('menu button present',pg.locator('#jd-menu-host .bp-hm-btn').count()==1)
     chk('old buttons gone',pg.locator('#s-job-detail .detail-header >> text=✏️').count()==0 or pg.locator('#s-job-detail .detail-header button[title="Edit job"]').count()==0)
     pg.click('#jd-menu-host .bp-hm-btn');pg.wait_for_timeout(200)

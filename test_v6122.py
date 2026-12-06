@@ -3,6 +3,7 @@
 deletes, everything pointed at live jobs/spaces/subs, survives a sync to another device, runs once."""
 import subprocess, time, asyncio, json, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REAL=sys.argv[1] if len(sys.argv)>1 else '/tmp/claude-0/-home-claude/178513a2-bf1c-5424-835f-72accc1c0b2b/scratchpad/realdb.json'
 BLOCK=('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit')
 fails=[]
@@ -21,7 +22,7 @@ async def main():
                 ctx=await b.new_context(viewport=vp)
                 pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:8826/'+page); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:8826/'+page); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("document.getElementById('bp-lock')?.remove()")
                 await pg.evaluate("(s)=>{ window.__orig=s; DB=JSON.parse(s); window.bpICloudSync=undefined; }", real)
                 plan=await pg.evaluate("(function(){var p=bpRecoverPlan();return {total:p.total,counts:p.counts,jobMap:p.jobMap}})()")
@@ -70,7 +71,7 @@ async def main():
             # UI card shows on Recently Deleted (desk)
             ctx=await b.new_context(viewport={'width':1280,'height':820}); pg=await ctx.new_page()
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:8826/desktop.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8826/desktop.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("(s)=>{ document.getElementById('bp-lock')?.remove(); DB=JSON.parse(s); window.bpICloudSync=undefined; }", real)
             await pg.evaluate("showView('sync'); try{bpRenderRecycle()}catch(e){}"); await pg.wait_for_timeout(2000)
             t=await pg.evaluate("(function(){var c=document.getElementById('bp-recover-card');return c?c.innerText:'NO CARD; recycle visible='+!!(document.getElementById('recycle-wrap')||{}).offsetParent})()")
