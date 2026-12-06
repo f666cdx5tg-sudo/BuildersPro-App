@@ -5,6 +5,7 @@ optional text confirmation. iPhone field app + Mac Command Center.
 Run from repo root: python3 test_v6920_verbal_contract.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8920
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
@@ -23,7 +24,7 @@ async def run(b, name, url, **kw):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     dlg = []; pg.on('dialog', lambda d: (dlg.append(d.message), asyncio.ensure_future(d.accept())))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     ok(tuple(map(int, (await pg.evaluate("APP_VERSION")).split('.'))) >= (6, 9, 20), name + ': on v6.9.20 or newer')
     await pg.evaluate(SEED)
     rows = await pg.evaluate("bspChecklist('j1').map(function(r){ return [r.label, r.done]; })")
@@ -62,7 +63,8 @@ async def run(b, name, url, **kw):
     ok('Price: $12,500.00' in txt and 'Full bath gut' in txt and 'reply YES' in txt, name + ': confirmation text has price, scope, ask to confirm')
     # remove
     await pg.evaluate("document.querySelectorAll('.bp20-ov').forEach(function(o){ o.remove(); }); bspVerbalContract('j1')"); await pg.wait_for_timeout(300)
-    await pg.click('.bp20-ov .bp20-rm'); await pg.wait_for_timeout(300)
+    # the sms: link opened above leaves the page mid-navigation, which swallows the next real mouse click; tap Remove from the page
+    await pg.evaluate("document.querySelector('.bp20-ov .bp20-rm').click()"); await pg.wait_for_timeout(300)
     ok(not await pg.evaluate("!!DB.jobs[0].verbalContract"), name + ': remove takes it off')
     ok(not errs, name + ': no script errors ' + str(errs[:2]))
     await ctx.close()

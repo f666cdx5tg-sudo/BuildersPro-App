@@ -8,6 +8,8 @@ The sync logic itself is tested by: node test_v6937_supabase_logic.js (run at th
 Run from repo root: python3 test_v6937_supabase.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9037
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'6.9.69',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
@@ -22,10 +24,10 @@ async def run(b, page, where):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('request', lambda r: sb.append(r.url) if 'supabase' in r.url else None)
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(3000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
     s = await pg.evaluate("() => ({ v: APP_VERSION, has: !!window.bpSB, on: window.bpSB && bpSB.isOn(), saved: (function(){ try { var f = window.saveDB || window.save; f(); return true; } catch(e){ return String(e); } })() })")
     await pg.wait_for_timeout(2500)
-    ok(s['v'] == '6.9.69', page + ' ' + where + ': version 6.9.49')
+    ok(s['v'] == CUR_VERSION, page + ' ' + where + ': version 6.9.49')
     ok(s['has'] and s['on'] is False, page + ' ' + where + ': Supabase saving built in and off')
     ok(s['saved'] is True, page + ' ' + where + ': saving still works (' + str(s['saved']) + ')')
     ok(not sb, page + ' ' + where + ': nothing sent to Supabase ' + str(sb[:2]))

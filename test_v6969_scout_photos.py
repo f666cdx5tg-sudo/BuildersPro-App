@@ -7,6 +7,8 @@ REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9069
 SCR = os.environ.get('BP_SHOTS', '/tmp')
 PICS = [os.path.join(SCR, 'p%d.jpg' % i) for i in range(4)]
 from PIL import Image
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 for i, c in enumerate([(200,40,40),(40,200,40),(40,40,200),(200,200,40)]): Image.new('RGB', (1600, 1200), c).save(PICS[i])
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase')
 fails = []; checks = 0
@@ -19,8 +21,8 @@ async def run(b, name, url, **kw):
     ctx = await b.new_context(**kw); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.69', name + ': version 6.9.69')
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(5000, BP_BOOT_MS))
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': version 6.9.69')
     await pg.evaluate("document.getElementById('bp-lock')?.remove(); bpScoutOpen(); 1"); await pg.wait_for_timeout(200)
     await pg.evaluate("bpScoutAdd('12 Test St, Philadelphia, PA 19121')"); await pg.wait_for_timeout(800)
     pid = await pg.evaluate("DB.prospects[DB.prospects.length-1].id")

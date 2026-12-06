@@ -5,6 +5,7 @@ after Face ID (browser keeps it); (4) no visible jumping on launch, between scre
 Run from repo root: python3 test_v6916_night_jumpy_addnext.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json, datetime
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8916
 BLOCK = ('nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
@@ -42,7 +43,7 @@ async def page(b, url, night=True, shell=True, obs=False, **kw):
     async def wx(route): await route.fulfill(status=200, content_type='application/json', body=body)
     await pg.route('**/api.open-meteo.com/**', wx)
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.fallback())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     return ctx, pg, errs
 ICON = "(function(id){ var e = document.getElementById(id); var i = e && e.querySelector('.bp-ic'); return i ? i.getAttribute('aria-label') : (e ? e.textContent : ''); })"
 async def main():
@@ -82,7 +83,7 @@ async def main():
         print('\n3. No jumping (iPhone, job On Site)')
         ctx, pg, errs = await page(b, 'index.html', obs=True, **PH)
         await pg.evaluate(SEED); await pg.evaluate("bpSetActiveJob('j1')"); await pg.wait_for_timeout(800)
-        await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(6000)
+        await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(6000, BP_BOOT_MS))
         vis = lambda L: round(sum(x['v'] for x in L if not x['hidden']), 3)
         L = await pg.evaluate("window.__ls")
         ok(vis(L) < 0.01, 'launch: nothing you can see moves (%s visible; %s hidden behind the cover)' % (vis(L), round(sum(x['v'] for x in L if x['hidden']), 3)))

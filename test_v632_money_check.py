@@ -2,6 +2,7 @@
 Run from repo root: python3 test_v632_money_check.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8932
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -29,7 +30,7 @@ async def run(b, desk):
     ctx = await b.new_context(viewport={'width': 1440, 'height': 900} if desk else {'width': 402, 'height': 874}, is_mobile=not desk, has_touch=not desk)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, 'desktop.html' if desk else 'index.html')); await pg.wait_for_timeout(3000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, 'desktop.html' if desk else 'index.html')); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); window.bpICloudSync=undefined;")
     await pg.evaluate(SEED)
     ok(await pg.evaluate("APP_VERSION") >= '6.3.2', 'on v6.3.2')

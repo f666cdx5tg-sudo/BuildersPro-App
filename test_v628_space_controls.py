@@ -2,6 +2,7 @@
 Run from repo root: python3 test_v628_space_controls.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8928
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -20,7 +21,7 @@ async def run(b, zoom):
     ctx = await b.new_context(viewport={'width': 402, 'height': 874}, is_mobile=True, has_touch=True, device_scale_factor=2)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("(z) => { document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined; localStorage.setItem('bp_zoom', z); try { bpApplyZoom(); } catch(e){} }", str(zoom))
     await pg.evaluate(SEED); await pg.evaluate("openRoomDetail('r1')"); await pg.wait_for_timeout(800)
     await pg.evaluate("document.querySelector('#s-room-detail .bp-seg').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(300)
@@ -55,7 +56,7 @@ async def mac(b):
     print('\nCommand Center')
     ctx = await b.new_context(viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     ok(await pg.evaluate("APP_VERSION") >= '6.2.8', 'Command Center is v6.2.8')
     ok(not errs, 'no page errors %s' % errs[:2]); await ctx.close()
 

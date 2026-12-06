@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,time
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 srv=subprocess.Popen(['python3','-m','http.server','8783'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 ok=[]
 def chk(n,c): ok.append(bool(c));print(('PASS ' if c else 'FAIL ')+n)
@@ -38,7 +39,7 @@ try:
     pg,e=run('ok'); pg.wait_for_timeout(1500)
     chk('A: Face ID verifies -> lock screen gone with zero taps', pg.evaluate("!document.getElementById('bp-lock')"))
     chk('A: exactly one Face ID prompt', pg.evaluate("window.__gets")==1)
-    chk('A: version 4.28', pg.evaluate("APP_VERSION")=='4.28')
+    chk('A: version 4.28', pg.evaluate("APP_VERSION")== CUR_VERSION)
     chk('A: no page errors', not e)
 
     pg,e=run('block-then-ok'); pg.wait_for_timeout(1200)

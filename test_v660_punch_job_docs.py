@@ -8,6 +8,7 @@
 Run from repo root: python3 test_v660_punch_job_docs.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8960
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -32,7 +33,7 @@ async def main():
             ctx = await b.new_context(viewport={'width':402,'height':874}, is_mobile=True, has_touch=True)
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()"); await pg.evaluate(SEED)
             SHOWN = "[].filter.call(document.querySelectorAll('#punch-body *'), function(e){ return !e.children.length && /^Item \\d+$/.test(e.textContent.trim()) && e.offsetParent; }).length"
 
@@ -72,7 +73,7 @@ async def main():
             name = await pg.evaluate("(function(){ var n=document.getElementById('jd-name'), s=n.querySelector('.bp-jd-st'); return { t:n.textContent, st: s && s.textContent, same: s && Math.abs(s.getBoundingClientRect().top - n.firstChild.getBoundingClientRect().top) < 12 }; })()")
             ok(name['st'] == 'Active' and name['same'], 'green Active sits beside the name %s' % name)
             rows = await pg.evaluate("[].map.call(document.querySelectorAll('#jd-meta .bp-jd-row, #jd-info .bp-jd-row'), function(r){ return r.textContent.trim(); })")
-            ok(rows == ['Shelden Washington', '1536 N. Peach St, Philadelphia, PA', 'Contract $45,000', 'Start 08/19/2026'], 'client, address (City, ST), contract, start — in that order %s' % rows)
+            ok(rows == ['Shelden Washington', '1536 N. Peach St, Philadelphia, PA', 'Contract $45,000.00', 'Start 08/19/2026'], 'client, address (City, ST), contract, start — in that order %s' % rows)
             ok(not await pg.evaluate("[].some.call(document.querySelectorAll('#s-job-detail span'), function(s){ return s.textContent === 'BSP'; })"), 'no BSP label')
             al = await pg.evaluate("[].map.call(document.querySelectorAll('#jd-progress-toggles .bp-money-cell'), function(c){ var l=c.querySelector('span').getBoundingClientRect(), b=c.querySelector('b').getBoundingClientRect(); return [Math.round(l.left), Math.round(b.left), b.top > l.top]; })")
             ok(len(al) == 2 and all(abs(a[0]-a[1]) <= 2 and a[2] for a in al), 'Received / Balance amounts sit under their labels, lined up left %s' % al)

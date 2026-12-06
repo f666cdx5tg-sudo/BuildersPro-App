@@ -2,6 +2,7 @@
 BSP checklist card, pick-two pie on estimates). Run from repo root: python3 test_v610.py. Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__))
 fails = []; checks = 0
 def ok(c, m):
@@ -24,7 +25,7 @@ async def main():
                 await (d.accept() if answer['v'] else d.dismiss())
             pg.on('dialog', lambda d: asyncio.ensure_future(on_dialog(d)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit')) else r.continue_())
-            await pg.goto('http://localhost:8793/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8793/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')?.remove()")
             ok(await pg.evaluate("APP_VERSION") >= '6.1.0', 'version is 6.1.0+')
 
@@ -71,6 +72,8 @@ async def main():
             ok(not await pg.evaluate("DB.jobs.find(j=>j.id==='%s').startDate" % jid), 'Cancel = not started')
             # file a contract document, then start: no prompt
             await pg.evaluate("bspAddSignedContract('%s')" % jid); await pg.wait_for_timeout(300)
+            # since v6.9.20 Add first asks Signed contract or Verbal agreement
+            await pg.evaluate("var k=document.querySelector('.bp20-big[data-k=signed]'); if (k) k.click()"); await pg.wait_for_timeout(300)
             ok(await pg.evaluate("document.getElementById('doc-category').value") == 'Contract', 'Add opens the document sheet set to Contract')
             await pg.evaluate("closeSheet('sheet-add-document');DB.documents=DB.documents||[];DB.documents.push({id:'d1',jobId:'%s',name:'Signed contract',category:'Contract',created:new Date().toISOString()});save()" % jid)
             dialogs.clear()
@@ -79,7 +82,7 @@ async def main():
             ok(bool(await pg.evaluate("DB.jobs.find(j=>j.id==='%s').startDate" % jid)), 'job started')
             await pg.evaluate("openJobDetail('%s')" % jid); await pg.wait_for_timeout(400)
             card = await pg.evaluate("document.getElementById('bsp-ready')?.innerText||''")
-            ok('BSP all set' in card and 'Signed contract' not in card, 'all done = just a small "BSP all set" tag: ' + card.replace('\n', ' | '))
+            ok('All set' in card and 'Signed contract' not in card, 'all done = just a small "BSP all set" tag: ' + card.replace('\n', ' | '))
 
             await pg.evaluate("bspPeek('%s')" % jid); await pg.wait_for_timeout(300)
             ok('Signed contract' in await pg.evaluate("document.getElementById('bsp-ready')?.innerText||''"), 'tapping the tag shows the six checks')
@@ -130,7 +133,8 @@ async def main():
             ok(vals2 == ['12500', '11000'], 'edited price is kept, others follow the total: ' + str(vals2))
             # tap slices: only two allowed
             for k in ('fast', 'good', 'cheap'):
-                await pg.locator('#p2-s-' + k).tap(force=True); await pg.wait_for_timeout(120)
+                await pg.locator('#p2-s-' + k).scroll_into_view_if_needed()
+                await pg.locator('#p2-s-' + k).tap(force=True); await pg.wait_for_timeout(250)
             msg = await pg.evaluate("document.getElementById('p2-msg').textContent")
             ok('Only 2' in msg, 'third tap is refused: ' + msg)
             fill = await pg.evaluate("document.getElementById('p2-s-fast').getAttribute('stroke')")

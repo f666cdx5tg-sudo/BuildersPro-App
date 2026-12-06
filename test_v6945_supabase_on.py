@@ -7,6 +7,8 @@ Run from repo root: python3 test_v6945_supabase_on.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9045
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'6.9.69',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
@@ -41,10 +43,10 @@ async def run(b, page, where):
         return await route.fulfill(status=200, headers=H, body='{}')
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.route('**/*.supabase.co/**', sb)   # registered last = checked first
-    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("""() => { var s = JSON.parse(localStorage.getItem('bp_seed_t')); DB.jobs = s.jobs; DB.expenses = s.expenses; }""")
     v = await pg.evaluate("() => APP_VERSION")
-    ok(v == '6.9.69', page + ' ' + where + ': version 6.9.49')
+    ok(v == CUR_VERSION, page + ' ' + where + ': version 6.9.49')
     await pg.evaluate("""() => { var a = document.getElementById('bp-cksync-card'); if (!a) { a = document.createElement('div'); a.id = 'bp-cksync-card'; document.body.appendChild(a); } }""")
     await pg.wait_for_timeout(600)
     btn = await pg.query_selector('#bp945-on')

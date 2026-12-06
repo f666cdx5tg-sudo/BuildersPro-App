@@ -4,6 +4,7 @@ zoom (pinch / scroll), move, rotate (twist / Rotate button), Fit, and View in 3D
 Run from repo root: python3 test_v6918_room_scan.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8918
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 def shell(scan=True, v3d=True):
@@ -34,7 +35,7 @@ async def run(b, name, url, **kw):
     ctx = await b.new_context(**kw); await ctx.add_init_script(shell())
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     ok(tuple(map(int, (await pg.evaluate("APP_VERSION")).split('.'))) >= (6, 9, 18), name + ': on v6.9.18 or newer')
     img = await pg.evaluate(MKIMG)
     await pg.evaluate(SEED); await pg.evaluate("try { bpSetActiveJob('j1') } catch(e){}")
@@ -103,7 +104,7 @@ async def nolidar(b):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     await ctx.add_init_script(shell(False, False)); pg = await ctx.new_page()
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     await pg.evaluate(SEED); await pg.evaluate("openRoomDetail('r1')"); await pg.wait_for_timeout(600)
     ok(not await pg.is_visible('#s-room-detail .bp-sc-add'), 'no Scan button where it can\'t work')
     ok(not await pg.evaluate("(document.getElementById('bp-scan-sec') || {}).innerText"), 'no empty section taking room')

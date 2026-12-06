@@ -3,6 +3,7 @@ so its last items (Sync, Archived Jobs…) can always be scrolled into view.
 Run from repo root: python3 test_v6912_sidebar_scroll.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8982
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};Object.defineProperty(navigator,'maxTouchPoints',{get:function(){return 5;}});"
@@ -26,7 +27,7 @@ async def main():
                     await ctx.add_init_script(SHELL); await ctx.add_init_script("localStorage.setItem('bp_zoom_d','%d')" % z)
                     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-                    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(5000)
+                    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(5000, BP_BOOT_MS))
                     r = await pg.evaluate(M)
                     ok(r['bottom'] <= r['vh'] + 1 and r['lastBottom'] <= r['vh'], 'iPad %dx%d text %d%%: last menu item reachable (menu bottom %d, item bottom %d, screen %d)' % (w, h, z, r['bottom'], r['lastBottom'], r['vh']))
                     if z == 100 and w == 1180:

@@ -1,6 +1,7 @@
 import subprocess, time, asyncio, sys
 from playwright.async_api import async_playwright
 import os; S=os.path.dirname(os.path.abspath(__file__))  # needs web.json + nat.json (made by the v6.1.4 session)
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 fails=[]
 def ok(c,m):
     print('  ok  ' if c else '  FAIL', m); 
@@ -15,7 +16,7 @@ async def main():
             async def dlg(d): msgs.append(d.message); await d.accept()
             pg.on('dialog', lambda d: asyncio.ensure_future(dlg(d)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit')) else r.continue_())
-            await pg.goto('http://localhost:8808/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8808/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')?.remove()")
             ok(await pg.evaluate("APP_VERSION")>='6.1.4','version 6.1.4+')
             for f in ('web.json','nat.json'):

@@ -2,6 +2,7 @@
 clears the mic and ••• buttons. Run from repo root: python3 test_v6930_ipad_scroll.py   Exit 0 = pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8993
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};Object.defineProperty(navigator,'maxTouchPoints',{get:function(){return 5;}});"
@@ -27,7 +28,7 @@ async def main():
                     await ctx.add_init_script(SHELL); await ctx.add_init_script("localStorage.setItem('bp_zoom_d','%d')" % z)
                     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-                    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(4500)
+                    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(4500, BP_BOOT_MS))
                     for view in ('dashboard', 'calendar', 'punchlist', 'jobs'):
                         await pg.evaluate("v=>{try{showView(v)}catch(e){}}", view); await pg.wait_for_timeout(500)
                         r = await pg.evaluate(M)

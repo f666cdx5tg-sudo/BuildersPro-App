@@ -2,6 +2,7 @@
 Run from repo root: python3 test_v698_home_only_active.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8999
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -18,7 +19,7 @@ async def main():
             b = await p.chromium.launch()
             pg = await b.new_page(viewport={'width':402,'height':874}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
             await pg.evaluate("""() => { var t=new Date().toISOString(); DB.jobs=[{id:'jP',name:'N. Peach St',status:'Active',updatedAt:t},{id:'jS',name:'Shedwick',status:'Active',updatedAt:t}]; bpSave(); bpSetActiveJob('', true); showScreen('s-home'); }""")
             await pg.wait_for_timeout(500)

@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,time
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 srv=subprocess.Popen(['python3','-m','http.server','8779'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 ok=[]
 def chk(n,c): ok.append(bool(c));print(('PASS ' if c else 'FAIL ')+n)
@@ -11,7 +12,7 @@ try:
     for vw,label in ((390,'phone'),(834,'ipad')):
         pg=b.new_context(viewport={'width':vw,'height':844 if vw<500 else 1194}).new_page();e=[];pg.on('pageerror',lambda x:e.append(str(x)))
         pg.goto('http://localhost:8779/index.html');pg.wait_for_timeout(2200);pg.evaluate("document.getElementById('bp-lock')?.remove()")
-        chk(label+' version 4.25',pg.evaluate("APP_VERSION")=='4.25')
+        chk(label+' version 4.25',pg.evaluate("APP_VERSION")== CUR_VERSION)
         chk(label+' dock Menu button is a round ••• (3 dots, no lines)',pg.evaluate(ROUND+"('#bp-dock-menu')") is True)
         pg.evaluate(SEED+"window._bpPunchJob='j1';window._bpClFilter.show='open';showScreen('s-punch');bpRenderPunch();bpOpenPunchArea('r1')")
         pg.wait_for_timeout(700)

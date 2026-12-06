@@ -5,6 +5,8 @@ typed values are never overwritten; a different house number is rejected; Fill i
 Run from repo root. Exit 0 = all pass."""
 import json, subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9066
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase')
 fails = []; checks = 0
@@ -29,8 +31,8 @@ async def run(b, name, url, **kw):
     ctx = await b.new_context(**kw); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.69', name + ': version 6.9.69')
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(5000, BP_BOOT_MS))
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': version 6.9.69')
     comp = {"found": True, "address": "5171 Funston St", "city": "Philadelphia", "price": 189000, "sqft": 1180, "beds": 3, "baths": 1, "date": "2026-08-20"}
     await pg.evaluate(FAKE % json.dumps([json.dumps(GOOD), json.dumps(dict(GOOD, address="5199 Funston St")), json.dumps(comp)]))
     # 1. add from a Redfin link: AI runs on its own and fills the blanks

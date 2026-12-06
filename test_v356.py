@@ -1,6 +1,7 @@
 """BuildersPro v3.57: the dock is hidden until you scroll/tap/change screen, shows ~3 s, then hides. Run: python3 test_v356.py"""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
@@ -11,7 +12,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch(); pg = await (await b.new_context(viewport={'width': 390, 'height': 844})).new_page()
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto('http://localhost:8803/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8803/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("(function(){var l=document.getElementById('bp-lock'); if(l) l.remove();})()")
             await pg.wait_for_timeout(4200)   # let the start-up reveal finish
             on = lambda: pg.evaluate("document.getElementById('bp-dock').classList.contains('bp-dock-on')")

@@ -1,5 +1,6 @@
 import subprocess, time, asyncio, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH','access-control-expose-headers':'x-oauth-scopes','content-type':'application/json'}
 async def gh(route):
     u=route.request.url; m=route.request.method
@@ -17,7 +18,7 @@ async def main():
             errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.route('**/api.github.com/**', gh)
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','apple-cloudkit')) else r.fallback())
-            await pg.goto('http://localhost:8818/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8818/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock')?.remove(); _syncToken='ghp_old'; _syncGistId='oldgist'; changeTokenPrompt()")
             await pg.fill('#bsp-token-in','ghp_'+'A'*36); await pg.locator('#bsp-token-save').tap(); await pg.wait_for_timeout(1200)
             print('check shown:\n', await pg.evaluate("document.getElementById('bsp-token-err')?.textContent"))
