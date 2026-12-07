@@ -356,6 +356,8 @@ body, button, input, textarea, select,
 html:root{--bg:#101317;--card:#181C21;--card2:#20252B;--border:#2C333B;
   --bp-brand:linear-gradient(90deg,#C8814A 0%,#D9B38C 50%,#7FA68A 100%);--bp-brand-t:linear-gradient(120deg,#E3A66F,#D9B38C 50%,#9CC3A6);
   --bp-gl-back:radial-gradient(110% 55% at 0% 0%,rgba(200,129,74,.12) 0%,transparent 60%),radial-gradient(90% 55% at 100% 35%,rgba(110,140,170,.08) 0%,transparent 58%),radial-gradient(120% 65% at 25% 100%,rgba(127,166,138,.09) 0%,transparent 60%),#101317!important}
+html:root{--bp-logo:#F28C28;--bp-logo-u:#C9631A}   /* v7.0.4 beta — Stan: "Change the Home Screen logo to orange" */
+html[data-theme="light"]{--bp-logo:#D9701A;--bp-logo-u:#A9520F}
 html[data-theme="light"]{--bg:#F6F4F0;--card:#FFFFFF;--card2:#EFECE6;--border:#E2DDD4;
   --bp-brand:linear-gradient(90deg,#B06A33 0%,#C9A27A 50%,#5E8A6C 100%);--bp-brand-t:linear-gradient(120deg,#A35F2E,#8A6A44 50%,#4E7D62);
   --bp-gl-back:radial-gradient(110% 55% at 0% 0%,#F1E4D6 0%,transparent 60%),radial-gradient(90% 55% at 100% 35%,#E7ECF1 0%,transparent 58%),radial-gradient(120% 65% at 25% 100%,#E6EEE7 0%,transparent 60%),#F6F4F0!important}
@@ -612,7 +614,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <!-- ── TOPBAR ── -->
 <header class="topbar">
-  <svg viewBox="0 0 100 100" width="100" height="100" style="color:var(--text);flex-shrink:0" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="currentColor">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg><div style="display:flex;flex-direction:column;gap:2px;margin-left:-10px"><div class="tb-logo"><span class="tb-logo-builders">Builders</span><span class="tb-logo-pro">Pro</span></div><span id="sidebar-version-badge" class="ver" style="font-size:11px;align-self:flex-start;white-space:nowrap">v?</span></div>
+  <svg viewBox="0 0 100 100" width="100" height="100" class="bp-home-logo" style="color:var(--bp-logo,#F28C28);flex-shrink:0" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="currentColor">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#C9631A" style="fill:var(--bp-logo-u,#C9631A)"/></svg><div style="display:flex;flex-direction:column;gap:2px;margin-left:-10px"><div class="tb-logo"><span class="tb-logo-builders">Builders</span><span class="tb-logo-pro">Pro</span></div><span id="sidebar-version-badge" class="ver" style="font-size:11px;align-self:flex-start;white-space:nowrap">v?</span></div>
   <div style="width:1px;height:28px;background:var(--border)"></div>
   <div class="tb-meta">
     <!-- Line 1: Location -->
@@ -1677,7 +1679,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '7.0.3';
+var APP_VERSION = '7.0.4';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
