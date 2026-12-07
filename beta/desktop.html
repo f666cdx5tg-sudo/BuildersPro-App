@@ -1682,7 +1682,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '7.0.2';
+var APP_VERSION = '7.0.3';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30874,6 +30874,7 @@ html,body{background:var(--bg) !important}
     link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/>',
     open: '<path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
     cam: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+    pics: '<rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 7v12a2 2 0 002 2h12"/><circle cx="11.5" cy="7.5" r="1.5"/><path d="M21 13l-4-4-6 6"/>',
     trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>', job: '<rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/>',
     paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2.5h6V4M9 10h6M9 14h6"/>',
     cols: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>',
@@ -30923,7 +30924,7 @@ html,body{background:var(--bg) !important}
   + '.sc-swr > .sc-acts{position:absolute;top:0;right:0;bottom:0;display:flex;align-items:center;gap:4px;padding:0 8px 0 6px}'
   + '.sc-swr > .sc-front{position:relative;z-index:1;background:var(--card,#1c1c1e);transition:transform .2s ease;touch-action:pan-y;border-top:none!important}'
   + '.sc-swr .bp-pill-edit .bp-pill-b{background:#0A84FF}'
-  + 'body:has(#bp-scout) #bp-gs-wrap{z-index:2147480500!important}'
+  + 'body.sc-on #bp-gs-wrap{z-index:2147480500!important}'
   + '#sc-sheet{position:fixed;inset:0;z-index:2147480400;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}'
   + '#sc-sheet > div{background:var(--card,#1c1c1e);color:var(--text,#fff);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box}'
   + '#sc-sheet h3{margin:0 2px 8px;font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -30956,6 +30957,10 @@ html,body{background:var(--bg) !important}
      blue → orange greeting as Home. Only the logo differs: Scout keeps Stan's round TP logo. It still scrolls away under
      Scout's Back / Report / Close bar. */
   CSS.textContent += '.sc-hd{margin:0 -12px 12px;padding:0 16px 10px;border-bottom:1px solid var(--border,#2a2a2a)}'
+    + '.sc-nobar .sc-hd{padding-top:calc(12px + env(safe-area-inset-top,0px));position:relative;border-bottom:none}'
+    + '.sc-nobar .sc-hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--sc-grad)}'
+    + '#bp-scout .sc-hd-name{font-weight:900!important;font-size:25px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;background:var(--sc-grad)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}'
+    + '#bp-scout .sc-hd-btns{display:flex;gap:6px;flex:0 0 auto;margin-left:6px}#bp-scout .sc-hd-btns .sc-ib{width:38px;height:38px;border-radius:19px}'
     + '.sc-hd-r1{display:flex;align-items:center;gap:10px;margin-bottom:8px}'
     + '.sc-hd-logo{display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0}.sc-hd-logo img{display:block;width:42px;height:42px;border-radius:50%}'
     + '.sc-hd-logo span{font-family:var(--font-condensed,inherit);font-size:9px;font-weight:800;color:var(--faint,#828282);white-space:nowrap}'
@@ -30968,6 +30973,11 @@ html,body{background:var(--bg) !important}
     + '.sc-hd-wx{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}.sc-hd-wi{font-size:17px;line-height:1;flex-shrink:0}'
     + '.sc-hd-wt{font-size:14px;font-weight:700;color:var(--muted,#8e8e93);overflow:hidden;text-overflow:ellipsis}'
     + '[data-theme="light"] .sc-hd-time{color:#0066CC}[data-theme="light"] .sc-hd-loc,[data-theme="light"] .sc-hd-wt{color:#222}';
+  /* v6.9.67 — Stan (Dec 4): "Property scout should be a page". Scout is no longer a pop-up laid over the app:
+     it lives in the app's own page (iPhone screen s-scout, Command Center view view-scout) like Home and Jobs,
+     so the menu, dock and sidebar work the same as on every other page. */
+  CSS.textContent += '#s-scout,#view-scout{padding:0!important;overflow:hidden!important}#view-scout.active{height:100%}'
+    + '#s-scout > #bp-scout,#view-scout > #bp-scout{position:relative;inset:auto;z-index:auto;height:100%;padding-top:0}';
   document.head.appendChild(CSS);
 
   /* ── v6.9.55: slide to edit / delete (same pills and colors as BuildersPro documents and punch items) ── */
@@ -31066,12 +31076,45 @@ html,body{background:var(--bg) !important}
 
   /* ── shell ── */
   var view = { id: null, f: 'All', cmp: false };
+  var VK = 'bp_scout_view_v1';
+  try { var sv = JSON.parse(localStorage.getItem(VK) || 'null'); if (sv) { view.id = sv.id || null; view.cmp = !!sv.cmp; } } catch(e){}
+  function keepView(){ try { localStorage.setItem(VK, JSON.stringify({ id: view.id || null, cmp: !!view.cmp })); } catch(e){} }
+  /* v6.9.67: Scout's page — a screen on the iPhone (next to Jobs), a sidebar view in the Command Center (next to Estimates) */
+  function host(){
+    var hid = MAC ? 'view-scout' : 's-scout', h = document.getElementById(hid); if (h) return h;
+    h = document.createElement('div'); h.className = MAC ? 'view' : 'screen'; h.id = hid;
+    var at = document.getElementById(MAC ? 'view-estimates' : 's-jobs');
+    if (at) at.parentNode.insertBefore(h, at.nextSibling); else (document.querySelector('.main') || document.body).appendChild(h);
+    return h;
+  }
+  function on(){ var h = document.getElementById(MAC ? 'view-scout' : 's-scout'); return !!(h && h.classList.contains('active')); }
   function root(){
-    var r = document.getElementById('bp-scout');
-    if (!r) { r = document.createElement('div'); r.id = 'bp-scout'; document.body.appendChild(r); }
+    var h = host(), r = document.getElementById('bp-scout');
+    if (!r) { r = document.createElement('div'); r.id = 'bp-scout'; }
+    if (r.parentNode !== h) h.appendChild(r);
     swipeWire(r);
     return r;
   }
+  function clean(){ ['sc-sheet', 'sc-toast', 'sc-pdf'].forEach(function(x){ var e = document.getElementById(x); if (e) e.remove(); }); }
+  function pageOn(){
+    document.body.classList.add('sc-on');
+    var nb = document.getElementById('nav-scout'); if (nb && !MAC) nb.classList.add('active');
+    var y = view._y, yk = view._yk; draw();
+    var sc = document.querySelector('#bp-scout .sc-body'); if (sc && y && yk === view._last) sc.scrollTop = y;
+  }
+  function pageOff(){
+    var sc = document.querySelector('#bp-scout .sc-body'); view._y = sc ? sc.scrollTop : 0; view._yk = view._last;
+    clean(); floatUp(false); document.body.classList.remove('sc-on');
+  }
+  /* the app's own page switch shows the page; Scout draws itself when its page comes up and tidies up when you leave it */
+  function hookNav(){
+    var n = MAC ? 'showView' : 'showScreen', f = window[n];
+    if (typeof f !== 'function' || f.__v6967) return;
+    window[n] = function(id){ var was = on(), r = f.apply(this, arguments); try { if (on()) pageOn(); else if (was) pageOff(); } catch(e){} return r; };
+    Object.keys(f).forEach(function(k){ window[n][k] = f[k]; });
+    window[n].__v6967 = 1;
+  }
+  function go(){ host(); root(); hookNav(); if (on()) return pageOn(); if (MAC) window.showView('scout'); else window.showScreen('s-scout'); }
   /* ══ v6.9.58 — Stan (Dec 4, 5:53 AM): "Property scout is missing my floating function buttons."
      Scout covered the floating buttons. Now they sit on top of Scout and work for Scout while it is open:
        iPhone dock — Back (property → list → close Scout), + (list: add the listing you copied, or open the
@@ -31081,15 +31124,15 @@ html,body{background:var(--bg) !important}
   var FLOAT = ['bp-dock', 'bp-voice-fab', 'bp-master', 'bp-dict'], fz = {};
   function floatUp(on){
     FLOAT.forEach(function(id){ var el = document.getElementById(id); if (!el) return;
-      if (on) { if (!(id in fz)) fz[id] = [el.style.getPropertyValue('z-index'), el.style.getPropertyPriority('z-index')]; el.style.setProperty('z-index', '2147480200', 'important'); }
-      else if (id in fz) { if (fz[id][0]) el.style.setProperty('z-index', fz[id][0], fz[id][1]); else el.style.removeProperty('z-index'); delete fz[id]; } });
+      if (on) return;   /* v6.9.67: Scout is a page now, so nothing covers the floating buttons; only undo a lift left by an older build */
+      if (id in fz) { if (fz[id][0]) el.style.setProperty('z-index', fz[id][0], fz[id][1]); else el.style.removeProperty('z-index'); delete fz[id]; } });
     var dock = document.getElementById('bp-dock'), add = document.getElementById('bp-dock-add'), back = document.getElementById('bp-dock-back');
     if (dock) {
       if (on) { dock.classList.add('sc-dock'); try { window.bpDockShow ? window.bpDockShow() : dock.classList.add('bp-dock-on'); } catch(e){}
         if (add && add.__scIcon == null) { add.__scIcon = add.innerHTML; add.__scHid = add.hidden; add.__scLbl = add.getAttribute('aria-label'); }
         if (back && back.__scHid == null) back.__scHid = back.hidden;
         dockSet();
-        if (!dock.__scObs) { dock.__scObs = new MutationObserver(function(){ if (document.getElementById('bp-scout')) dockSet(); }); dock.__scObs.observe(dock, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-label'], childList: true }); } }
+        if (!dock.__scObs) { dock.__scObs = new MutationObserver(function(){ var h = document.getElementById(MAC ? 'view-scout' : 's-scout'); if (h && h.classList.contains('active')) dockSet(); });   /* v6.9.68: 'on' is the flag here, not the function */ dock.__scObs.observe(dock, { subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-label'], childList: true }); } }
       else { dock.classList.remove('sc-dock');
         if (add && add.__scIcon != null) { add.innerHTML = add.__scIcon; add.hidden = add.__scHid; if (add.__scLbl) add.setAttribute('aria-label', add.__scLbl); add.__scIcon = null; add.__scHid = null; }
         if (back && back.__scHid != null) { back.hidden = back.__scHid; back.__scHid = null; }
@@ -31099,11 +31142,13 @@ html,body{background:var(--bg) !important}
   }
   /* the app's own dock painter runs on its own timers — keep Scout's buttons while Scout is open (only touch what differs) */
   function dockSet(){
-    var add = document.getElementById('bp-dock-add'), back = document.getElementById('bp-dock-back'), lbl = view.id ? 'Add comp' : 'Add property', bl = view.id || view.cmp ? 'Back to Property Scout' : 'Close Property Scout';
+    var add = document.getElementById('bp-dock-add'), back = document.getElementById('bp-dock-back'), lbl = view.id ? 'Add comp' : 'Add property', bl = view.id || view.cmp ? 'Back to Property Scout' : 'Back';
     if (add) { if (add.hidden) add.hidden = false; if (add.getAttribute('aria-label') !== lbl) add.setAttribute('aria-label', lbl); if (!add.querySelector('svg[data-sc]')) add.innerHTML = '<svg data-sc="1" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'; }
     if (back) { if (back.hidden) back.hidden = false; if (back.getAttribute('aria-label') !== bl) back.setAttribute('aria-label', bl); }
   }
-  function scoutBack(){ if (document.getElementById('sc-sheet')) return document.getElementById('sc-sheet').remove(); if (view.id || view.cmp) { view.id = null; view.cmp = false; draw(); } else window.bpScoutClose(); }
+  function scoutBack(){ if (document.getElementById('sc-sheet')) return document.getElementById('sc-sheet').remove(); if (view.id || view.cmp) { view.id = null; view.cmp = false; draw(); }
+    else if (!MAC) { var db = document.getElementById('bp-dock-back'); if (db && db.onclick) db.onclick(); else window.showScreen('s-home'); }
+    else window.showView('dashboard'); }
   function scoutAdd(){
     if (view.id) { var cl = document.getElementById('sc-cl'); if (cl) { cl.scrollIntoView({ block: 'center', behavior: 'smooth' }); cl.focus(); } return; }
     if (view.cmp) { view.cmp = false; draw(); }
@@ -31122,40 +31167,43 @@ html,body{background:var(--bg) !important}
     if (list().length > 1 && !view.cmp) items.push(['Compare side by side', I.cols, function(){ view.id = null; view.cmp = true; draw(); }]);
     items.push(['Text size', '<path d="M4 18l5-12 5 12M5.8 14h6.4"/><path d="M15 18l3-7 3 7M15.9 16h4.2"/>', function(){ try { (window.bpGlassOpen || window.cycleFontSize)(); } catch(e){} }]);
     if (p || view.cmp) items.push(['Back to list', I.back, scoutBack]);
-    items.push(['Close Property Scout', I.x, function(){ window.bpScoutClose(); }]);
     pop.innerHTML = '<div class="mh">Property Scout</div>';
     items.forEach(function(it){ var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24">' + it[1] + '</svg><span>' + E(it[0]) + '</span>'; b.onclick = function(ev){ ev.stopPropagation(); w.classList.remove('open'); it[2](); }; pop.appendChild(b); });
     w.classList.toggle('open');
   }
   if (!window.__scFloat) { window.__scFloat = 1;
     document.addEventListener('click', function(e){
-      if (!document.getElementById('bp-scout') || !e.target.closest) return;
-      var b = e.target.closest('#bp-dock-back, #bp-dock-add, #bp-dock-menu, #bp-master-btn'); if (!b) return;
+      if (!on() || !e.target.closest) return;
+      var b = e.target.closest('#bp-dock-back, #bp-dock-add, #bp-master-btn'); if (!b) return;
+      if (b.id === 'bp-dock-back' && !view.id && !view.cmp && !document.getElementById('sc-sheet')) return;   /* on the list, Back works like on any page */
       e.preventDefault(); e.stopImmediatePropagation();
       if (b.id === 'bp-dock-back') return scoutBack();
       if (b.id === 'bp-dock-add') return scoutAdd();
-      if (b.id === 'bp-dock-menu') { window.bpScoutClose(); try { toggleNavDrawer(); } catch(x){} return; }
       if (b.id === 'bp-master-btn') return masterPop();
     }, true);
   }
-  window.bpScoutOpen = function(i){ view.id = i || null; view.cmp = false; root(); draw(); };
-  window.bpScoutCompare = function(){ view.id = null; view.cmp = true; root(); draw(); };
-  window.bpScoutClose = function(){ ['bp-scout', 'sc-sheet', 'sc-toast', 'sc-pdf'].forEach(function(x){ var e = document.getElementById(x); if (e) e.remove(); }); floatUp(false); try { if (typeof renderAll === 'function') renderAll(); } catch(e){} };
+  window.bpScoutOpen = function(i){ view.id = i || null; view.cmp = false; go(); };   /* the menu item uses go(), which keeps the property you had open */
+  window.bpScoutCompare = function(){ view.id = null; view.cmp = true; go(); };
+  window.bpScoutPage = go;
+  window.bpScoutOn = on;
+  /* leaving Scout: back to Home (iPhone) / Dashboard (Command Center); Scout remembers where you were */
+  window.bpScoutClose = function(){ clean(); if (on()) { if (MAC) window.showView('dashboard'); else window.showScreen('s-home'); } floatUp(false); };
 
   function draw(){
     swOpen = null;
     var r = root(), p = view.id && get(view.id);
     if (view.id && !p) view.id = null;
     var sc = r.querySelector('.sc-body'), keep = sc && view._last === (view.id || (view.cmp ? 'cmp' : 'list')) ? sc.scrollTop : 0;
-    r.innerHTML = '<div class="sc-top">'
+    var bar = !!(p || view.cmp);   /* v6.9.68 — Stan: "Move the name into header": the list page has no title bar; "Property Scout" is the header title */
+    r.innerHTML = (bar ? '<div class="sc-top">'
       + ((p || view.cmp) ? '<button class="sc-ib" data-a="list" aria-label="Back">' + svg(I.back) + '</button>' : '')
       + '<b class="sc-title">' + (p ? E(p.resolving ? 'Opening link…' : AIBUSY[p.id] ? 'AI reading listing…' : String(p.address || 'New property').split(',')[0]) : view.cmp ? 'Compare' : 'Property Scout') + '</b>'
       + (!p && !view.cmp && list().length > 1 ? '<button class="sc-ib" data-a="cmp" aria-label="Compare" style="color:#0A84FF">' + svg(I.cols) + '</button>' : '')
       + (p ? '<button class="sc-ib" data-a="pdf" aria-label="Report PDF" style="color:#0A84FF">' + svg(I.doc) + '</button>' : '')
       + (p ? '' : '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button>')
-      + '<button class="sc-ib" data-a="close" aria-label="Close">' + svg(I.x) + '</button></div>'
-      + '<div class="sc-body' + (view.cmp ? ' wide' : '') + '">' + headerHTML() + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
-    view._last = view.id || (view.cmp ? 'cmp' : 'list');
+      + '</div>' : '')
+      + '<div class="sc-body' + (bar ? '' : ' sc-nobar') + (view.cmp ? ' wide' : '') + '">' + headerHTML() + (p ? detail(p) : view.cmp ? compareHTML() : listHTML()) + '</div>';
+    view._last = view.id || (view.cmp ? 'cmp' : 'list'); keepView();
     floatUp(true);
     /* names never wrap: shrink to fit (same rule as job names) */
     [].forEach.call(r.querySelectorAll('.sc-title, .sc-chk .hd b, #bp-scout .sc-row > label'), function(el){ var fs = parseFloat(getComputedStyle(el).fontSize) || 15, lo = el.classList.contains('sc-title') ? 10 : 11; el.style.setProperty('font-size', fs + 'px', 'important'); while (el.scrollWidth > el.clientWidth + 1 && fs > lo) { fs -= 0.5; el.style.setProperty('font-size', fs + 'px', 'important'); } });
@@ -31186,16 +31234,18 @@ html,body{background:var(--bg) !important}
     var ver = window.APP_VERSION_LABEL || window.APP_VERSION || '';
     return '<div class="sc-hd"><div class="sc-hd-r1">'
       + '<div class="sc-hd-logo">' + SCOUT_LOGO + '<span>' + E(ver ? 'v' + ver : '') + '</span></div>'
-      + '<div class="sc-hd-greet">' + n.greet + '</div></div>'
+      + '<div class="sc-hd-greet sc-hd-name">Property Scout</div>'
+      + ((!view.id && !view.cmp) ? '<div class="sc-hd-btns">'
+        + '<button class="sc-ib" data-a="size" aria-label="Text size" style="font-weight:900;gap:0"><span style="font-size:12px">A</span><span style="font-size:18px">A</span></button></div>' : '')
+      + '</div>'
       + '<div class="sc-hd-row"><svg viewBox="0 0 24 24" class="sc-hd-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
       + '<span class="sc-hd-loc" data-a="geo">' + E(loc || 'Tap to find location') + '</span><span class="sc-hd-time">' + E(n.time) + '</span></div>'
       + '<div class="sc-hd-date sc-hd-dt">' + E(n.date) + '</div>'
       + (wxt ? '<div class="sc-hd-wx" data-a="geo"><span class="sc-hd-wi">' + wxi + '</span><span class="sc-hd-wt">' + E(wxt) + '</span></div>' : '')
       + '</div>';
   }
-  setInterval(function(){ var r = document.getElementById('bp-scout'); if (!r) return; var n = hdNow();
+  setInterval(function(){ var r = document.getElementById('bp-scout'); if (!r || !on()) return; var n = hdNow();
     [].forEach.call(r.querySelectorAll('.sc-hd-time'), function(e){ if (e.textContent !== n.time) e.textContent = n.time; });
-    [].forEach.call(r.querySelectorAll('.sc-hd-greet'), function(e){ if (e.textContent !== n.greet) e.textContent = n.greet; });
     [].forEach.call(r.querySelectorAll('.sc-hd-dt'), function(e){ if (e.textContent !== n.date) e.textContent = n.date; }); }, 15000);
 
   function filtered(){
@@ -31260,7 +31310,8 @@ html,body{background:var(--bg) !important}
           + '</div></div>'
           + '<div style="display:flex;gap:8px;align-items:flex-start"><textarea class="sc-ta" data-note="' + c[0] + '" rows="1" placeholder="Notes">' + E(x.note) + '</textarea>'
           + (needCost ? '<input class="sc-ta sc-cost" data-cost="' + c[0] + '" inputmode="decimal" placeholder="$ fix" value="' + (num(x.cost) ? E(money(num(x.cost))) : '') + '" style="color:#FF453A;font-weight:800">' : '')
-          + '<button class="sc-sb" data-cam="' + c[0] + '" aria-label="Photo" style="color:#0A84FF;width:38px;height:38px">' + svg(I.cam, 18) + '</button></div>'
+          + '<button class="sc-sb" data-cam="' + c[0] + '" aria-label="Take photo" style="color:#0A84FF;width:38px;height:38px">' + svg(I.cam, 18) + '</button>'
+          + '<button class="sc-sb" data-lib="' + c[0] + '" aria-label="Add photos from library" style="color:#0A84FF;width:38px;height:38px">' + svg(I.pics, 18) + '</button></div>'
           + ((x.photos || []).length ? '<div class="sc-ph" style="padding:8px 0 0">' + x.photos.map(function(src, n){ return '<img src="' + E(src) + '" data-pic="' + c[0] + '|' + n + '" alt="">'; }).join('') + '</div>' : '') + '</div>'; }).join(''); }).join('') + '</div>';
     /* price + repairs */
     h += '<div class="sc-card"><div class="sc-h">Price &amp; repairs</div>' + row('Asking', 'asking', p, '$0', 'decimal') + row('My offer', 'offer', p, '$0', 'decimal')
@@ -31436,6 +31487,15 @@ html,body{background:var(--bg) !important}
       if (x === 'save') { var u = URL.createObjectURL(res.blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 30000); } };
   }
   /* ── photos: shrink to 1280px JPEG so the file stays small ── */
+  function addPics(p, ck, files){
+    var fs = Array.prototype.slice.call(files || []).filter(function(f){ return /^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''); }), i = 0, n = 0;
+    if (!fs.length) return; if (fs.length > 1) toastInfo('Adding ' + fs.length + ' photos…');
+    (function next(){ if (i >= fs.length) { touch(p); if (on()) draw(); if (fs.length > 1) toastInfo(n + ' photo' + (n === 1 ? '' : 's') + ' added'); return; }
+      var f = fs[i++], done = false, t = setTimeout(function(){ fin(''); }, 30000);
+      function fin(src){ if (done) return; done = true; clearTimeout(t); if (src) { chk(p, ck).photos.push(src); n++; } setTimeout(next, 30); }
+      try { shrink(f, fin); } catch(e){ fin(''); } })();
+  }
+
   function shrink(file, cb){
     var fr = new FileReader();
     fr.onload = function(){ var img = new Image(); img.onload = function(){ var s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', 0.72)); }; img.onerror = function(){ cb(fr.result); }; img.src = fr.result; };
@@ -31652,11 +31712,11 @@ html,body{background:var(--bg) !important}
     if (!o.address && pg.url) { var z = parseZillow(String(pg.url)); if (z && z.address) { o.address = z.address; o.city = o.city || z.city; o.state = o.state || z.state; o.zip = o.zip || z.zip; } }
     if (pg.url && /^https?:\/\//i.test(pg.url) && ANY.test(pg.url) && (!p.zillow || SHORT.test(p.zillow))) p.zillow = String(pg.url).split('?')[0];
     var n = applyListing(p, o, 'page'); delete p.note2; delete p.resolving; touch(p);
-    if (document.getElementById('bp-scout')) { view.id = p.id; draw(); }
+    view.id = p.id; view.cmp = false; if (on()) draw(); else keepView();
     toastInfo(n ? 'Filled in ' + n + ' item' + (n > 1 ? 's' : '') + ' from the listing' : 'Nothing new on that page — scroll to the listing details, then tap Use this listing again');
     return n;
   };
-  window.bpScoutApply = function(i, text){ var p = get(i); if (!p) return 0; var n = applyListing(p, readListing(text), 'pasted'); touch(p); if (document.getElementById('bp-scout')) draw(); return n; };
+  window.bpScoutApply = function(i, text){ var p = get(i); if (!p) return 0; var n = applyListing(p, readListing(text), 'pasted'); touch(p); if (on()) draw(); return n; };
   function dLabel(d){ if (!d) return 'Now'; if (/^\d{4}$/.test(d)) return d; if (/^\d{4}-\d\d$/.test(d)) return new Date(d + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
   function listingCard(p){
     var L = p.listing || {}, H = L.history || [], has = Object.keys(L).some(function(k){ return !/^(src|srcs|updated)$/.test(k); });
@@ -31709,10 +31769,10 @@ html,body{background:var(--bg) !important}
       if (AIBUSY[p.id]) return done(0);
       var where = [p.address && p.address !== 'New property' ? p.address : '', p.city, p.state, p.zip].filter(Boolean).join(', ');
       if (!where && !p.zillow) return done(0);
-      var finish = function(n, msg){ delete AIBUSY[p.id]; if (document.getElementById('bp-scout')) draw(); if (loud || n) toastInfo(msg); done(n); };
+      var finish = function(n, msg){ delete AIBUSY[p.id]; if (on()) draw(); if (loud || n) toastInfo(msg); done(n); };
       if (typeof window.bpAIAsk !== 'function') { if (loud) toastInfo('AI fill works in the BuildersPro app'); return done(0); }
       var go = function(){
-        AIBUSY[p.id] = 1; if (document.getElementById('bp-scout')) draw();
+        AIBUSY[p.id] = 1; if (on()) draw();
         window.bpAIAsk({ model: 'claude-sonnet-5-5', max: 3000, system: AI_SYS,
           tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6 }],
           content: 'Property: ' + (where || '(address unknown — read it from the link)') + (p.zillow ? '\nListing link: ' + p.zillow : '') + '\nFind its listing details and reply with the JSON only.' })
@@ -31749,7 +31809,7 @@ html,body{background:var(--bg) !important}
         if (!c.address && o.address) c.address = [o.address, o.city].filter(Boolean).join(', ');
         ['price','sqft','beds','baths'].forEach(function(k){ if (!num(c[k]) && num(o[k]) > 0) c[k] = num(o[k]); });
         if (!c.date && o.date) c.date = String(o.date).slice(0, 10);
-        touch(p); if (document.getElementById('bp-scout')) draw(); }); };
+        touch(p); if (on()) draw(); }); };
     if (typeof window.bpAIHasKey === 'function') window.bpAIHasKey(function(has){ if (has) go(); }); else go();
   }
   function addFrom(text){
@@ -31769,7 +31829,7 @@ html,body{background:var(--bg) !important}
         if (r && r.link) p.zillow = r.link;
         if (r && r.details) applyListing(p, r.details, 'link');
         if (!p.address || p.address === 'New property') p.note2 = 'Couldn\u2019t read the address from that link — type it in.';
-        touch(p); if (document.getElementById('bp-scout')) draw();
+        touch(p); if (on()) draw();
         if (aiMissing(p)) aiFill(p, false); }); }
     else if (p.address && p.address !== 'New property' && aiMissing(p)) aiFill(p, false);
     return p;
@@ -31796,7 +31856,7 @@ html,body{background:var(--bg) !important}
 
   function wire(r, p){
     r.onclick = function(ev){
-      var b = ev.target.closest('[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-pic],[data-ckind],[data-sact],[data-ecomp]');
+      var b = ev.target.closest('[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-lib],[data-pic],[data-ckind],[data-sact],[data-ecomp]');
       if (!b) return;
       var a = b.getAttribute('data-a');
       if (a === 'close') return window.bpScoutClose();
@@ -31820,15 +31880,18 @@ html,body{background:var(--bg) !important}
       if (a === 'lview') { if (!viewListing(p)) toastInfo('Add the listing link first'); return; }
       if (a === 'aifill') { aiFill(p, true); return; }
       if (a === 'lfetch') { b.disabled = true; b.textContent = 'Reading the listing…';
-        resolve(p.zillow).then(function(r){ var n3 = r && r.details ? applyListing(p, r.details, 'link') : 0; if (r && r.price && !p.asking) { p.asking = num(r.price); n3++; } touch(p); if (document.getElementById('bp-scout')) draw();
+        resolve(p.zillow).then(function(r){ var n3 = r && r.details ? applyListing(p, r.details, 'link') : 0; if (r && r.price && !p.asking) { p.asking = num(r.price); n3++; } touch(p); if (on()) draw();
           if (n3) toastInfo('Filled in ' + n3 + ' item' + (n3 > 1 ? 's' : '') + ' from the listing'); if (aiMissing(p)) aiFill(p, !n3); else if (!n3) toastInfo('Nothing new on the listing'); }); return; }
       if (b.hasAttribute('data-st')) { p.status = b.getAttribute('data-st'); touch(p); return draw(); }
       if (b.hasAttribute('data-inc')) { var k = b.getAttribute('data-inc'); p[k] = (+p[k] || 0) + 1; touch(p); return draw(); }
       if (b.hasAttribute('data-dec')) { var k2 = b.getAttribute('data-dec'); p[k2] = Math.max(0, (+p[k2] || 0) - 1); touch(p); return draw(); }
       if (b.hasAttribute('data-base')) { p.basement = b.getAttribute('data-base'); touch(p); return draw(); }
       if (b.hasAttribute('data-rate')) { var q = b.getAttribute('data-rate').split('|'), x = chk(p, q[0]); x.r = x.r === q[1] ? '' : q[1]; touch(p); return draw(); }
-      if (b.hasAttribute('data-cam')) { var ck = b.getAttribute('data-cam'), fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.setAttribute('capture', 'environment'); fi.multiple = true;
-        fi.onchange = function(){ var fs = Array.prototype.slice.call(fi.files || []), left = fs.length; fs.forEach(function(f){ shrink(f, function(src){ chk(p, ck).photos.push(src); if (--left === 0) { touch(p); draw(); } }); }); }; fi.click(); return; }
+      /* v6.9.69 — Stan: "Add the ability to add multiple photos to checklist". The camera button only opened the
+         camera (one shot per tap, no library). Now: camera = quick shot, library = pick as many as you want.
+         Photos are shrunk one at a time so a big pick can't run the iPhone out of memory. */
+      if (b.hasAttribute('data-cam') || b.hasAttribute('data-lib')) { var cam = b.hasAttribute('data-cam'), ck = b.getAttribute(cam ? 'data-cam' : 'data-lib'), fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; if (cam) fi.setAttribute('capture', 'environment'); else fi.multiple = true;
+        fi.onchange = function(){ addPics(p, ck, fi.files); }; fi.click(); return; }
       if (b.hasAttribute('data-pic')) { var pq = b.getAttribute('data-pic').split('|'); if (confirm('Remove this photo?')) { chk(p, pq[0]).photos.splice(+pq[1], 1); touch(p); draw(); } return; }
       if (b.hasAttribute('data-ecomp')) { var ec = (p.comps || []).find(function(c){ return c.id === b.getAttribute('data-ecomp'); }); if (ec) editComp(p, ec); return; }
       if (a === 'comp') {
@@ -31839,12 +31902,12 @@ html,body{background:var(--bg) !important}
         if (z2 && !z2.address && !/^https?:/.test(link.trim())) c.address = '';
         if (!c.link && !c.address && !c.price) return;
         p.comps = p.comps || []; p.comps.push(c);
-        if (c.link && needsResolve(z2, link)) resolve(link.trim()).then(function(r){ if (r) { c.link = r.link || c.link; if (r.address && !c.address) c.address = [r.address, r.city].filter(Boolean).join(', '); if (r.price && !c.price) c.price = num(r.price); touch(p); if (document.getElementById('bp-scout')) draw(); } aiComp(p, c); });
+        if (c.link && needsResolve(z2, link)) resolve(link.trim()).then(function(r){ if (r) { c.link = r.link || c.link; if (r.address && !c.address) c.address = [r.address, r.city].filter(Boolean).join(', '); if (r.price && !c.price) c.price = num(r.price); touch(p); if (on()) draw(); } aiComp(p, c); });
         else if (c.link || c.address) aiComp(p, c);
         touch(p); return draw(); }
-      if (a === 'job') { var jid = p.jobId; window.bpScoutClose(); try { openJobDetail(jid); } catch(e){} return; }
+      if (a === 'job') { var jid = p.jobId; clean(); try { openJobDetail(jid); } catch(e){} return; }
       if (a === 'buy') { if (!confirm('Make "' + (p.address || 'this property') + '" a job? Spaces come from your room counts and every Fair / Bad check becomes a punch item.')) return;
-        var j = makeJob(p); window.bpScoutClose(); try { if (typeof bpSetActiveJob === 'function') bpSetActiveJob(j.id, true); openJobDetail(j.id); } catch(e){} return; }
+        var j = makeJob(p); clean(); try { if (typeof bpSetActiveJob === 'function') bpSetActiveJob(j.id, true); openJobDetail(j.id); } catch(e){} return; }
       if (a === 'del') return delProp(p);
     };
     r.onfocusin = function(ev){ var el = ev.target; if (el && el.classList && (el.classList.contains('sc-in') || el.classList.contains('sc-cost')) && /\$/.test(el.value)) { el.value = String(num(el.value)); try { el.select(); } catch(e){} } };
@@ -31853,7 +31916,7 @@ html,body{background:var(--bg) !important}
       if (!p) return; var el = ev.target;
       if (el.hasAttribute('data-k')) { var k = el.getAttribute('data-k'), v = el.value;
         if (k === 'zillow') { var z = parseZillow(v); p.zillow = z ? z.link : v.trim(); if (z) { p.zpid = z.zpid; ['address','city','state','zip'].forEach(function(f){ if (z[f] && (!p[f] || p[f] === 'New property')) p[f] = z[f]; }); }
-          if (ANY.test(v)) resolve(v.trim()).then(function(r){ if (!r) return; p.zillow = r.link || p.zillow; ['address','city','state','zip'].forEach(function(f){ if (r[f] && (!p[f] || p[f] === 'New property')) p[f] = r[f]; }); if (r.details) applyListing(p, r.details, 'link'); if (r.price && !p.asking) p.asking = num(r.price); touch(p); if (document.getElementById('bp-scout')) draw(); });
+          if (ANY.test(v)) resolve(v.trim()).then(function(r){ if (!r) return; p.zillow = r.link || p.zillow; ['address','city','state','zip'].forEach(function(f){ if (r[f] && (!p[f] || p[f] === 'New property')) p[f] = r[f]; }); if (r.details) applyListing(p, r.details, 'link'); if (r.price && !p.asking) p.asking = num(r.price); touch(p); if (on()) draw(); });
           touch(p); return draw(); }
         p[k] = MONEYK.test(k) ? (num(v) || '') : v; touch(p); if (k !== 'notes' && !/^(address|city|state|zip|year)$/.test(k)) draw(); return; }
       if (el.hasAttribute('data-note')) { chk(p, el.getAttribute('data-note')).note = el.value; touch(p); }
@@ -31868,17 +31931,17 @@ html,body{background:var(--bg) !important}
     var jb = document.getElementById('nav-s-jobs');
     if (jb) { var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-btn'; b.id = 'nav-scout';
       b.innerHTML = svg(I.scout) + '<span>Property Scout</span>';
-      b.onclick = function(){ try { closeNavDrawer(); } catch(e){} window.bpScoutOpen(); };
+      b.onclick = function(){ try { closeNavDrawer(); } catch(e){} go(); };
       jb.parentNode.insertBefore(b, jb.nextSibling); return; }
     var es = document.querySelector('.ni[onclick*="showView(\'estimates\')"]');
     if (es) { var c = document.createElement('button'); c.className = 'ni c-blue'; c.id = 'nav-scout';
       c.innerHTML = '<svg viewBox="0 0 24 24">' + I.scout + '</svg>Property Scout';
-      c.onclick = function(){ window.bpScoutOpen(); };
+      c.setAttribute('onclick', "showView('scout')");   /* same as every sidebar item, so it lights up when Scout is showing */
       es.parentNode.insertBefore(c, es.nextSibling); }
   }
-  addNav(); setTimeout(addNav, 1200);
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.getElementById('bp-scout') && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) window.bpScoutClose(); });
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.66 — Property Scout: AI reads the link and fills every blank (web search), View listing in the app fills every blank field (X), header matches Home, round Stan logo, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
+  host(); root(); hookNav(); addNav(); setTimeout(function(){ hookNav(); addNav(); }, 1200);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && on() && (view.id || view.cmp) && !document.getElementById('sc-sheet') && !(document.getElementById('bp-gs-wrap') || {classList: {contains: function(){}}}).classList.contains('open')) { view.id = null; view.cmp = false; draw(); } });
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.67 — Property Scout: its own page like Home and Jobs (no pop-up), AI reads the link and fills every blank (web search), View listing in the app fills every blank field (X), header matches Home, round Stan logo, green & pink look, floating buttons work over Scout, no overlapping numbers, listing info (price history, size, rooms, remarks → right places), slide to edit / delete, text size, repair $ per check, max offer + rental math, compare + PDF (Zillow, Redfin, Realtor.com, Trulia, Homes.com, Compass + short share links)');
 })();
 </script>
 <script>/* BETA only: an empty beta gets a one-tap sample job so every screen can be tried without touching real data */
