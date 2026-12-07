@@ -522,7 +522,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
      stays behind its own plain background until the screen has stopped moving (or 2.5 s at most),
      then appears once, already settled. -->
 <!-- v6.9.19 — Stan: "Add build number to splash page." The launch cover is now the splash: logo, name, build number. -->
-<div id="bp-boot" style="position:fixed;inset:0;z-index:999998;background:var(--bg,#000);transition:opacity .16s ease-out;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,BlinkMacSystemFont,Inter,Helvetica,sans-serif;color:var(--text,#f2f2f2)"><svg viewBox="0 0 100 100" width="96" height="96" style="color:var(--text);flex-shrink:0" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="currentColor">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg><div style="font-size:22px;font-weight:800;letter-spacing:.02em">BuildersPro</div><div id="bp-boot-ver" style="font-size:15px;font-weight:700;color:var(--muted,#8e8e93);font-variant-numeric:tabular-nums;min-height:18px"></div></div>
+<div id="bp-boot" style="position:fixed;inset:0;z-index:999998;background:var(--bg,#000);transition:opacity .16s ease-out;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,BlinkMacSystemFont,Inter,Helvetica,sans-serif;color:var(--text,#f2f2f2)"><svg viewBox="0 0 100 100" width="96" height="96" style="color:var(--text);flex-shrink:0" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="#F28C28" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="#F28C28">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#C9631A"/></svg><div style="font-size:22px;font-weight:800;letter-spacing:.02em">BuildersPro</div><div id="bp-boot-ver" style="font-size:15px;font-weight:700;color:var(--muted,#8e8e93);font-variant-numeric:tabular-nums;min-height:18px"></div></div>
 <script>
 (function(){
   var t0 = performance.now(), last = t0, done = false;
@@ -595,7 +595,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </style>
 <div id="bp-lock" style="position:fixed;inset:0;z-index:999999;background:#0a0a0a;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif;padding:24px;box-sizing:border-box">
   <div style="width:100%;max-width:340px;text-align:center">
-    <svg viewBox="0 0 100 100" width="150" height="150" style="margin-bottom:10px;opacity:0;animation:bpLogoIn .5s cubic-bezier(.34,1.56,.64,1) .1s forwards" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="#f0f0f0" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="#f0f0f0">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#D4262C"/></svg>
+    <svg viewBox="0 0 100 100" width="150" height="150" style="margin-bottom:10px;opacity:0;animation:bpLogoIn .5s cubic-bezier(.34,1.56,.64,1) .1s forwards" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="none" stroke="#F28C28" stroke-width="4"/><text x="50" y="67" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="54" fill="#F28C28">B</text><rect x="27" y="76" width="46" height="6" rx="3" fill="#C9631A"/></svg>
     <div id="bp-lock-title" style="opacity:0;animation:bpTitleIn .4s ease-out .45s forwards;font-size:19px;font-weight:800;color:#f0f0f0;margin-bottom:6px">BuildersPro <span id="bp-lock-version" style="font-size:12px;font-weight:600;color:#888;vertical-align:middle;white-space:nowrap">v?</span></div>
     <div id="bp-lock-sub" style="opacity:0;animation:bpTitleIn .4s ease-out .52s forwards;font-size:13px;color:#888;margin-bottom:22px;line-height:1.5">Enter this device's passcode</div>
     <div id="bp-lock-form" style="opacity:0;animation:bpFormIn .45s ease-out .8s forwards">
@@ -1668,7 +1668,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '7.0.4';
+var APP_VERSION = '7.0.5';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
