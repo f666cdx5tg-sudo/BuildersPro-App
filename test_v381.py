@@ -1,5 +1,6 @@
 import asyncio
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 
 async def main():
     async with async_playwright() as p:
@@ -8,7 +9,7 @@ async def main():
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8799/index.html')
-        await pg.wait_for_timeout(2000)
+        await pg.wait_for_timeout(min(2000, BP_BOOT_MS))
         await pg.evaluate("document.getElementById('bp-lock')?.remove()")
         print("version:", await pg.evaluate("APP_VERSION"))
 

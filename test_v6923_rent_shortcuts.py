@@ -3,6 +3,7 @@ for the Shortcuts action "Get Rent Statements", and takes back what Shortcuts al
 Run from repo root: python3 test_v6923_rent_shortcuts.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8923
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.__posts=[];window.BPShell={version:'t',caps:{ai:true,rentShortcuts:true}};window.webkit={messageHandlers:{bp:{postMessage:function(m){window.__posts.push(JSON.parse(JSON.stringify(m)));}}}};"
@@ -22,7 +23,7 @@ async def run(b, name, url, **kw):
     ctx = await b.new_context(**kw); await ctx.add_init_script(SHELL)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(4000, BP_BOOT_MS))
     ok(await pg.evaluate("APP_VERSION") >= '6.9.21', name + ': on v6.9.23+')
     await pg.evaluate(SEED); await pg.wait_for_timeout(700)
     posts = await pg.evaluate("__posts.filter(function(m){ return m.kind === 'rentStatements'; })")

@@ -1,5 +1,6 @@
 import subprocess, time, asyncio, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 SP=__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/'   # big.json from tools/make_test_fixtures.py
 SHIM = """
 window.__bk = {parts:[], begin:null};
@@ -19,7 +20,7 @@ async def main():
             await ctx.add_init_script(SHIM)
             pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit')) else r.continue_())
-            await pg.goto('http://localhost:8819/index.html'); await pg.wait_for_timeout(2500)
+            await pg.goto('http://localhost:8819/index.html'); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
             print('token cleared:', await pg.evaluate("_syncToken===''"))
             data=open(SP+'big.json').read()
             await pg.evaluate("d=>{document.getElementById('bp-lock')?.remove(); var o=JSON.parse(d); DB=o.db; ensureDbShape();}", data)

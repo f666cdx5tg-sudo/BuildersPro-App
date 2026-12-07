@@ -2,6 +2,7 @@
 Run from repo root: python3 test_v6934_import_receipts.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9034
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -22,7 +23,7 @@ SEED = """(pkg) => { DB.jobs=[{id:'jO',name:'12 Oak Ave',status:'Active'},{id:'j
 async def run(b, file, vp):
     pg = await b.new_page(viewport=vp); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(2500)
+    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
     await pg.evaluate(SEED, PKG)
     tag = file.split('.')[0] + ': '

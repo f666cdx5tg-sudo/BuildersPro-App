@@ -8,6 +8,7 @@ must hold exactly the same data, photos included, and survive a restart.
 Run from repo root:  python3 test_continuity.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, json, sys, os, base64, io
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '1500'))   # wait after a page loads; the app is ready in under 1 s (raise it on a slow machine)
 REPO = os.path.dirname(os.path.abspath(__file__))
 PORT = 8890
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
@@ -128,7 +129,7 @@ async def main():
                 pg = await ctx.new_page(); errs[name] = []
                 pg.on('pageerror', lambda e, n=name: errs[n].append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(3000)
+                await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
                 await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
                 pages[name] = (pg, ctx, page)
 
@@ -222,7 +223,7 @@ async def main():
             await ctx.expose_function('ckCall', ck); await ctx.add_init_script(FAKE_CK)
             pg = await ctx.new_page(); errs['new iPad'] = []; pg.on('pageerror', lambda e: errs['new iPad'].append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(3000)
+            await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
             await sync(pg)
             s_new = await pg.evaluate(SNAP); s_mac = await pages['Mac'][0].evaluate(SNAP)
             ok(json.dumps(s_new, sort_keys=True) == json.dumps(s_mac, sort_keys=True), 'new iPad matches the Mac exactly after one sync')

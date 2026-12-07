@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,time
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 srv=subprocess.Popen(['python3','-m','http.server','8778'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 ok=[]
 def chk(n,c): ok.append(bool(c));print(('PASS ' if c else 'FAIL ')+n)
@@ -9,7 +10,7 @@ with sync_playwright() as p:
     for vw,label in ((390,'phone'),(834,'ipad')):
         pg=b.new_context(viewport={'width':vw,'height':844 if vw<500 else 1194}).new_page();e=[];pg.on('pageerror',lambda x:e.append(str(x)))
         pg.goto('http://localhost:8778/index.html');pg.wait_for_timeout(2200);pg.evaluate("document.getElementById('bp-lock')?.remove()")
-        chk(label+' version',pg.evaluate("APP_VERSION")=='4.24')
+        chk(label+' version',pg.evaluate("APP_VERSION")== CUR_VERSION)
         pg.evaluate(SEED+"window._bpPunchJob='j1';window._bpClFilter.show='open';showScreen('s-punch');bpRenderPunch();bpOpenPunchArea('r1')")
         pg.wait_for_timeout(700)
         bar=pg.locator('#bp-clf-punch')
@@ -43,7 +44,7 @@ with sync_playwright() as p:
     # Command Center
     pg=b.new_context(viewport={'width':1440,'height':900}).new_page();e=[];pg.on('pageerror',lambda x:e.append(str(x)))
     pg.goto('http://localhost:8778/desktop.html');pg.wait_for_timeout(2500);pg.evaluate("document.getElementById('bp-lock')?.remove()")
-    chk('desktop version',pg.evaluate("APP_VERSION")=='4.24')
+    chk('desktop version',pg.evaluate("APP_VERSION")== CUR_VERSION)
     pg.evaluate("DB.jobs=[{id:'j1',name:'J',status:'Active'}];DB.rooms=[{id:'r1',jobId:'j1',name:'Kitchen',level:'Level 1'},{id:'r2',jobId:'j1',name:'Bath',level:'Level 1'}];DB.punchlist=[{id:'a',jobId:'j1',roomId:'r2',text:'Done one',done:true},{id:'b',jobId:'j1',roomId:'r1',text:'Open one',done:false}];showView('punchlist');populateJobSelects();renderDesktopPunchlist()");pg.wait_for_timeout(600)
     chk('desktop Filter button hidden',not pg.locator('#punch-filter-btn').is_visible())
     chk('desktop Status select has Open + Complete only',pg.locator('#punch-status-sel option').all_inner_texts()==['Status: Open','Status: Complete'])

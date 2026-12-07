@@ -3,6 +3,7 @@ own screens. Each feature is used on the Mac and the result checked against the 
 Run from repo root: python3 test_v620_mac_parity.py   Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8891
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -24,7 +25,7 @@ async def main():
                 dialogs.append(d.message); await (d.accept() if 'OK = save anyway' not in d.message or len(dialogs) > 1 else d.dismiss())
             pg.on('dialog', on_dialog)
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(3000)
+            await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
             await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined;")
             v = await pg.evaluate("APP_VERSION"); ok(tuple(map(int, v.split('.'))) >= (6, 2, 0), 'Mac on v6.2.0 or newer (%s)' % v)
 

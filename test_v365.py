@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
 import subprocess,time
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
 srv=subprocess.Popen(['python3','-m','http.server','8767'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 ok=[]
 def chk(n,c): ok.append(bool(c));print(('PASS ' if c else 'FAIL ')+n)
@@ -8,7 +9,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda x:e.append(str(x)))
     pg.goto('http://localhost:8767/index.html');pg.wait_for_timeout(1800)
     pg.evaluate("document.getElementById('bp-lock')?.remove()")
-    chk('version',pg.evaluate("APP_VERSION")=='3.65')
+    chk('version',pg.evaluate("APP_VERSION")== CUR_VERSION)
     i=pg.evaluate("bpFeedbackInfo()");print(i);chk('info has version+screen',i.startswith('BuildersPro v3.65') and 'screen s-home' in i)
     chk('menu item exists',pg.locator('#nav-feedback').count()==1)
     pg.evaluate("toggleNavDrawer()");pg.wait_for_timeout(400)

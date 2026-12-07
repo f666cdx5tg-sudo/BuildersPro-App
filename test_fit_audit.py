@@ -5,6 +5,7 @@ inside its box or spills past the box it sits in, or pushes the page sideways.
 Run from repo root: python3 test_fit_audit.py [--verbose]      Exit 0 = nothing out of its cell."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8950
 VERBOSE = '--verbose' in sys.argv
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
@@ -105,7 +106,7 @@ async def run_field(b, width, zoom, theme, report):
     ctx = await b.new_context(viewport={'width': width, 'height': 900}, is_mobile=True, has_touch=True)
     pg = await ctx.new_page()
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2200)
+    await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2200, BP_BOOT_MS))
     await pg.evaluate("(a) => { document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined; localStorage.setItem('bp_zoom', a[0]); try { bpApplyZoom(); } catch(e){} document.documentElement.setAttribute('data-theme', a[1]); }", [str(zoom), theme])
     await pg.evaluate(SEED)
     for label, js, scope in FIELD_STEPS:
@@ -124,7 +125,7 @@ async def run_desk(b, width, theme, report):
     ctx = await b.new_context(viewport={'width': width, 'height': 900})
     pg = await ctx.new_page()
     await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(2600)
+    await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(2600, BP_BOOT_MS))
     await pg.evaluate("(t) => { document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined; document.documentElement.setAttribute('data-theme', t); }", theme)
     await pg.evaluate(SEED)
     for v in DESK_VIEWS:
@@ -142,12 +143,16 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch()
-            for width in (375, 402, 440):
-                for zoom in (1.0, 1.15, 1.3, 1.45):
-                    await run_field(b, width, zoom, 'dark' if zoom in (1.15, 1.45) else 'light', report)
-            await run_field(b, 820, 1.15, 'light', report)      # iPad
-            for width in (1280, 1440):
-                await run_desk(b, width, 'light' if width == 1440 else 'dark', report)
+            # the 15 size / text-size / theme combinations are independent pages, so several run at once
+            # (each waits mostly on timers, not the CPU). BP_FIT_PAR=1 runs them one by one like before.
+            gate = asyncio.Semaphore(int(os.environ.get('BP_FIT_PAR', '4')))
+            async def one(job):
+                async with gate: await job
+            jobs = [run_field(b, width, zoom, 'dark' if zoom in (1.15, 1.45) else 'light', report)
+                    for width in (375, 402, 440) for zoom in (1.0, 1.15, 1.3, 1.45)]
+            jobs.append(run_field(b, 820, 1.15, 'light', report))      # iPad
+            jobs += [run_desk(b, width, 'light' if width == 1440 else 'dark', report) for width in (1280, 1440)]
+            await asyncio.gather(*[one(j) for j in jobs])
             await b.close()
     finally:
         srv.terminate()

@@ -6,6 +6,7 @@
 Run from repo root: python3 test_v664_save_resume.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8966
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -19,7 +20,7 @@ async def page(ctx, file):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     toasts = []; pg.on('console', lambda m: None)
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(2600)
+    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(2600, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); window.__toasts=[]; var t=window.toast; window.toast=function(m){ __toasts.push(m); return t && t.apply(this, arguments); }")
     return pg, errs
 async def phone(b):

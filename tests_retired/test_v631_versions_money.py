@@ -6,6 +6,8 @@
 Run from repo root: python3 test_v631_versions_money.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, re
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '1500'))   # wait after a page loads; the app is ready in under 1 s (raise it on a slow machine)
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8931
 BLOCK = ('open-meteo', 'nominatim', 'bigdatacloud', 'ipapi', 'ipwho', 'api.github', 'apple-cloudkit', 'googleapis', 'gstatic')
 fails = []; checks = 0
@@ -38,7 +40,7 @@ async def main():
                 ctx = await b.new_context(viewport={'width': 402, 'height': 874}, is_mobile=True, has_touch=True)
                 pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("(z)=>{document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove(); window.bpICloudSync=undefined; localStorage.setItem('bp_zoom',z); try{bpApplyZoom()}catch(e){} document.documentElement.setAttribute('data-theme','light'); showScreen('s-punch');}", zoom)
                 await pg.evaluate(SEED); await pg.wait_for_timeout(400)     # Home painted while hidden
                 await pg.evaluate("showScreen('s-home')"); await pg.wait_for_timeout(900)
@@ -56,16 +58,16 @@ async def main():
                 if shell: await ctx.add_init_script("window.webkit={messageHandlers:{bp:{postMessage:function(){}}}}; window.BPShell={version:'6.3.1',caps:{}};")
                 pg = await ctx.new_page()
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("window.__went=''; window.bpApplyUpdate=function(v){ window.__went=v; }; var b=document.getElementById('bp-update-banner'); if(b) b.remove(); bpShowUpdateBanner('9.9.9')")
                 went = await pg.evaluate("window.__went"); banner = await pg.evaluate("!!document.getElementById('bp-update-banner')")
-                if shell: ok(went == '9.9.9' and not banner, 'in the app a newer version loads by itself, no banner')
+                if shell: ok(went == CUR_VERSION and not banner, 'in the app a newer version loads by itself, no banner')
                 else: ok(went == '' and banner, 'in a browser the Update banner still shows')
                 await ctx.close()
             print('\nCommand Center')
             ctx = await b.new_context(viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-            await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(3000)
+            await pg.goto('http://localhost:%d/desktop.html' % PORT); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
             ok(await pg.evaluate("APP_VERSION") >= '6.3.1', 'Command Center is v6.3.1')
             ok(not errs, 'no page errors %s' % errs[:2]); await ctx.close()
             await b.close()

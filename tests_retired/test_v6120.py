@@ -1,6 +1,7 @@
 """v6.1.20 — Sync check reads the iCloud copy (fake CloudKit) and explains photo gaps, changing nothing."""
 import subprocess, time, asyncio, json
 from playwright.async_api import async_playwright
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '1500'))   # wait after a page loads; the app is ready in under 1 s (raise it on a slow machine)
 BLOCK=('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit')
 META=json.dumps({'db':{'jobs':[{'id':'j1','name':'N. Peach St'}],'photos':[{'id':'p1','jobId':'j1','src':'bpb:aa'},{'id':'p2','jobId':'j1','src':'bpb:bb'},{'id':'p3','jobId':'j1','src':'bpb:cc'}],'tombstones':{}},'blobPieces':{'bpb:aa':1,'bpb:bb':1},'pushedAt':'2026-10-26T19:35:00Z','app':'6.1.19'})
 FAKE="""window.BPShell={version:'t'};localStorage.setItem('bp_ck_on','1');window.__writes=0;
@@ -20,7 +21,7 @@ async def main():
                 ctx=await b.new_context(viewport=vp); await ctx.add_init_script(FAKE)
                 pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
                 await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
-                await pg.goto('http://localhost:8825/'+page); await pg.wait_for_timeout(2500)
+                await pg.goto('http://localhost:8825/'+page); await pg.wait_for_timeout(min(2500, BP_BOOT_MS))
                 await pg.evaluate("document.getElementById('bp-lock')?.remove(); window.bpICloudSync=async function(){}; DB.jobs=[{id:'j1',name:'N. Peach St'}]; DB.photos=[]; DB.tombstones={'photos:p2':'2026-10-01T00:00:00Z'}")
                 await pg.evaluate("IS_DESK_=!!document.getElementById('modal-new-room'); IS_DESK_?showView('sync'):openSync()"); await pg.wait_for_timeout(1500)
                 ok(await pg.is_visible('#bp-scheck button'),tag+': Sync check button under iCloud card')

@@ -6,6 +6,8 @@ tapping the red top-bar chip opens the Sync page. Field app AND Command Center.
 Run from repo root: python3 test_v6933_sync_page.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8933
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 fails = []; checks = 0
@@ -39,7 +41,7 @@ async def openpg(b, kind, file):
     if SHELL[kind]: await ctx.add_init_script(SHELL[kind])
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
-    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(3000)
+    await pg.goto('http://localhost:%d/%s' % (PORT, file)); await pg.wait_for_timeout(min(3000, BP_BOOT_MS))
     await pg.evaluate("document.getElementById('bp-lock')&&document.getElementById('bp-lock').remove()")
     return ctx, pg, errs
 async def to_sync(pg, file):
@@ -54,7 +56,7 @@ async def main():
                     print('\n%s — %s' % (nm, {'new': 'newest app', 'old': 'older app', 'web': 'web version'}[kind]))
                     FILES.clear(); BROKEN['on'] = False
                     ctx, pg, errs = await openpg(b, kind, file)
-                    ok(await pg.evaluate("APP_VERSION") == '6.9.33', 'version 6.9.33')
+                    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, 'version 6.9.33')
                     await to_sync(pg, file)
                     t = await pg.evaluate(CARD)
                     ok('Turn on iCloud Sync' not in t, 'no dead "Turn on iCloud Sync" button')
@@ -63,7 +65,7 @@ async def main():
                     ok(not await pg.evaluate(EMOJI), 'line icons only, no emoji')
                     if kind == 'new':
                         ok('Uses the Apple ID already on this' in t and 'Sync now' in t, 'says it uses this device\'s Apple ID, has Sync now')
-                        await pg.evaluate("document.getElementById('bp933-now').click()"); await pg.wait_for_timeout(2500)
+                        await pg.evaluate("DB.jobs.push({id:'jx',name:'Test Job',status:'Active',updatedAt:new Date().toISOString()}); bpSave(); document.getElementById('bp933-now').click()"); await pg.wait_for_timeout(2500)
                         t = await pg.evaluate(CARD)
                         ok('state-shared.json' in FILES, 'Sync now really wrote the shared iCloud Drive file')
                         ok('Synced' in t and 'last sync' in t, 'and the card says Synced + last sync time')

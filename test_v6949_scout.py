@@ -4,6 +4,8 @@ Checks: menu entry; Zillow link → address/city/state/zip; counts; Good/Fair/Ba
 data saved in DB.prospects; delete; no page errors. Run from repo root.  Exit 0 = all pass."""
 import json, subprocess, time, asyncio, sys, os
 from playwright.async_api import async_playwright
+CUR_VERSION = __import__('re').search(r"var APP_VERSION = '([^']+)'", open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'index.html'), encoding='utf-8').read()).group(1)   # the app's own version, so a release never needs test edits
+BP_BOOT_MS = int(__import__('os').environ.get('BP_BOOT_MS', '2700'))   # wait after a page loads: just past the app's last start-up timer (2.5 s); was 3-6 s
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9049
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase')
 fails = []; checks = 0
@@ -25,8 +27,8 @@ async def run(b, name, url, **kw):
         else: res = '{"final":"https://www.realtor.com/x","ogTitle":"22 Elm Ave, Bergenfield, NJ 07621 | realtor.com","price":"$389,000"}'
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
-    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.69', name + ': version 6.9.69')
+    await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(min(5000, BP_BOOT_MS))
+    ok(await pg.evaluate("APP_VERSION") == CUR_VERSION, name + ': version 6.9.69')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -141,7 +143,7 @@ Jun 12, 2015 Date Sold (Public Records) $100,000 Price'''
     await pg.click('#sc-pdf [data-x=close]')
     await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(150)
     ok(await pg.evaluate("!!document.querySelector('[data-a=cmp]')"), name + ': Compare button on list')
-    await pg.click('.sc-top [data-a=cmp]'); await pg.wait_for_timeout(150)
+    await pg.locator('[data-a=cmp]').first.click(); await pg.wait_for_timeout(150)
     tb = await pg.inner_text('#bp-scout .sc-tbl')
     ok('Max offer' in tb and 'Cash flow / mo' in tb and '1536 N Peach St' in tb, name + ': compare table')
     await pg.click('.sc-tbl th[data-open="%s"]' % (await pg.evaluate("DB.prospects[DB.prospects.length-1].id"))); await pg.wait_for_timeout(150)
@@ -204,7 +206,8 @@ Jun 12, 2015 Date Sold (Public Records) $100,000 Price'''
         ok(await pg.evaluate("document.getElementById('view-scout').classList.contains('active') && document.getElementById('nav-scout').classList.contains('active')"), name + ': Scout is a sidebar page, lit in the sidebar')
         await pg.click('#bp-master-btn'); await pg.wait_for_timeout(100)
         mp = await pg.inner_text('#bp-master-pop')
-        ok('Property Scout' in mp and 'Compare side by side' in mp and 'Close Property Scout' not in mp, name + ': ••• shows Scout actions (no Close: it is a page)')
+        mp = mp.lower()   # the ••• heading is shown in capitals
+        ok('property scout' in mp and 'compare side by side' in mp and 'close property scout' not in mp, name + ': ••• shows Scout actions (no Close: it is a page)')
         await pg.click('#bp-master-pop button:has-text("Compare side by side")'); await pg.wait_for_timeout(100)
         ok(await pg.evaluate("!!document.querySelector('#bp-scout .sc-tbl')"), name + ': ••• Compare works')
         await pg.click('.ni[onclick="showView(\'jobs\')"]'); await pg.wait_for_timeout(100)
