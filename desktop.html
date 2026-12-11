@@ -1651,7 +1651,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.70';
+var APP_VERSION = '6.9.71';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30490,7 +30490,7 @@ html,body{background:var(--bg) !important}
   function form(withCreate){
     return '<div style="margin-top:10px;display:grid;gap:8px"><input id="bp937-em" type="email" autocomplete="username" placeholder="Email" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
       + '<input id="bp937-pw" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
-      + '<button type="button" id="bp937-in" style="padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Sign in</button>' + (withCreate ? '<button type="button" id="bp937-up" style="padding:13px;border-radius:12px;border:1px solid #0A84FF;background:transparent;color:#0A84FF;font-weight:800;font-size:15px;font-family:inherit">Create login</button>' : '') + '</div>';
+      + '<button type="button" id="bp937-in" style="padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Sign in</button>' + '<button type="button" id="bp971-fp" style="background:none;border:none;color:#0A84FF;font-size:13px;font-weight:600;text-decoration:underline;padding:4px;cursor:pointer;font-family:inherit">Forgot password?</button>' + (withCreate ? '<button type="button" id="bp937-up" style="padding:13px;border-radius:12px;border:1px solid #0A84FF;background:transparent;color:#0A84FF;font-weight:800;font-size:15px;font-family:inherit">Create login</button>' : '') + '</div>';
   }
   function cardHTML(){
     var M = 'font-size:13px;color:var(--muted);line-height:1.55';
@@ -30526,6 +30526,8 @@ html,body{background:var(--bg) !important}
       function vals(){ return { em: (document.getElementById('bp937-em') || {}).value.trim(), pw: (document.getElementById('bp937-pw') || {}).value || '' }; }
       function say(t, col){ UI.note = t; UI.noteColor = col || ''; }
       if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var v = vals(); if (!v.em || !v.pw) { say('Type your email and password first.', '#FF9F0A'); paint(); return; } try { await signIn(v.em, v.pw); ST.err = ''; say('Signed in.', '#30D158'); syncNow(); } catch(e){ ST.err = isOn() ? e.message : ''; say(/confirm/i.test(e.message) ? 'Tap the link in the email from Supabase first, then Sign in.' : 'Didn’t sign in: ' + e.message, '#FF453A'); } paint(); }; }
+      var fp = document.getElementById('bp971-fp');
+      if (fp && !fp.__w) { fp.__w = 1; fp.onclick = async function(){ var v = vals(); if (!/.+@.+\..+/.test(v.em)) { say('Type your login email above first, then tap Forgot password.', '#FF9F0A'); paint(); return; } fp.disabled = true; try { var r = await sendReset(v.em); say(r.ok ? 'Reset link sent to ' + v.em + '. Open that email and tap the link. It works for one hour.' : (r.status === 429 ? 'Supabase only sends a few reset emails an hour. Wait a bit, then try again.' : 'Didn’t send the reset link: ' + ((r.body && (r.body.msg || r.body.message || r.body.error_description)) || ('error ' + r.status))), r.ok ? '#30D158' : '#FF453A'); } catch(e){ say('No signal. Try again when you’re online.', '#FF9F0A'); } fp.disabled = false; paint(); }; }
       testWire();
       var on = document.getElementById('bp945-on');
       if (on && !on.__w) { on.__w = 1; on.onclick = async function(){
@@ -30547,6 +30549,68 @@ html,body{background:var(--bg) !important}
   }
   new MutationObserver(function(){ var a = document.getElementById('bp-cksync-card'), c = document.getElementById('bp937'); if (a && (!c || c.previousElementSibling !== a)) paint(); }).observe(document.body, { childList: true, subtree: true });
   setTimeout(paint, 0);
+
+  /* ── v6.9.71: forgot password ─────────────────────────────────────────────────
+     "Forgot password?" under Sign in asks Supabase to email a reset link. The link comes back to this
+     app's address with a one-hour key in the #. A small window then takes the new password and saves it.
+     It does not sign this copy in and does not touch data or the Supabase switch: you sign in on the
+     Sync page of the device you use, with the new password. */
+  function resetBase(){ return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, ''); }
+  async function sendReset(email){
+    var r = await fetch(SB_URL + '/auth/v1/recover?redirect_to=' + encodeURIComponent(resetBase()), { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: S({ email: email }) });
+    var j = {}; try { j = await r.json(); } catch(e){}
+    return { ok: r.ok, status: r.status, body: j };
+  }
+  function hashParams(){ var o = {}; if (typeof location === 'undefined') return o; String(location.hash || '').replace(/^#/, '').split('&').forEach(function(p){ var i = p.indexOf('='); if (i > 0) { try { o[decodeURIComponent(p.slice(0, i))] = decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')); } catch(e){} } }); return o; }
+  var LOCK = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+  function resetWindow(key, bad){
+    var old = document.getElementById('bp971'); if (old) old.remove();
+    var IN = 'padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px;font-family:inherit';
+    var w = document.createElement('div'); w.id = 'bp971';
+    w.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    w.innerHTML = '<div style="width:100%;max-width:360px;background:var(--card,#1c1c1e);color:var(--text,#fff);border-radius:16px;padding:18px;font-family:-apple-system,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)">'
+      + '<div style="font-size:17px;font-weight:800;display:flex;gap:8px;align-items:center;margin-bottom:6px"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">' + LOCK + '</svg>Set a new password</div>'
+      + (bad ? '<div id="bp971-msg" style="font-size:14px;line-height:1.5;color:#FF9F0A;font-weight:700;margin:8px 0">' + E(bad) + '</div><button type="button" id="bp971-x" style="width:100%;padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">OK</button>'
+        : '<div style="font-size:13px;color:var(--muted,#999);line-height:1.5;margin-bottom:10px">For your BuildersPro Supabase login. At least 8 characters.</div>'
+          + '<div style="display:grid;gap:8px"><input id="bp971-a" type="password" autocomplete="new-password" placeholder="New password" style="' + IN + '"><input id="bp971-b" type="password" autocomplete="new-password" placeholder="Type it again" style="' + IN + '">'
+          + '<button type="button" id="bp971-save" style="padding:13px;border-radius:12px;border:none;background:#30D158;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Save password</button>'
+          + '<div id="bp971-msg" style="font-size:13px;font-weight:700;line-height:1.5;min-height:1px"></div>'
+          + '<button type="button" id="bp971-x" style="background:none;border:none;color:var(--muted,#999);font-size:13px;padding:4px;font-family:inherit">Cancel</button></div>')
+      + '</div>';
+    document.body.appendChild(w);
+    function msg(t, col){ var m = document.getElementById('bp971-msg'); if (m) { m.textContent = t; m.style.color = col; } }
+    document.getElementById('bp971-x').onclick = function(){ w.remove(); };
+    var sv = document.getElementById('bp971-save');
+    if (sv) sv.onclick = async function(){
+      var a = document.getElementById('bp971-a').value || '', b = document.getElementById('bp971-b').value || '';
+      if (a.length < 8) { msg('Use at least 8 characters.', '#FF9F0A'); return; }
+      if (a !== b) { msg('The two passwords don’t match.', '#FF9F0A'); return; }
+      sv.disabled = true; sv.textContent = 'Saving…';
+      try {
+        var r = await fetch(SB_URL + '/auth/v1/user', { method: 'PUT', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: S({ password: a }) });
+        var j = {}; try { j = await r.json(); } catch(e){}
+        if (r.ok) {
+          w.querySelector('div').innerHTML = '<div style="font-size:17px;font-weight:800;display:flex;gap:8px;align-items:center;color:#30D158;margin-bottom:8px">' + ic('ok', 20) + 'Password saved</div>'
+            + '<div style="font-size:14px;line-height:1.55;margin-bottom:12px">Open BuildersPro on the device you use, go to Sync, and sign in with your email and this new password.</div>'
+            + '<button type="button" id="bp971-done" style="width:100%;padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Done</button>';
+          document.getElementById('bp971-done').onclick = function(){ w.remove(); };
+          return;
+        }
+        var t = (j && (j.msg || j.message || j.error_description)) || ('error ' + r.status);
+        msg(r.status === 401 || r.status === 403 ? 'This reset link has run out. Go to Sync, tap Forgot password again, and use the newest email.' : /same/i.test(t) ? 'That’s your current password, so it still works. Sign in with it.' : 'Didn’t save: ' + t, '#FF453A');
+      } catch(e){ msg('No signal. Try again when you’re online.', '#FF9F0A'); }
+      sv.disabled = false; sv.textContent = 'Save password';
+    };
+  }
+  (function(){
+    var h = hashParams();
+    var rec = h.type === 'recovery' && h.access_token;
+    var err = !rec && (h.error_code || h.error) && /otp|expired|invalid|recovery|access_denied/i.test((h.error_code || '') + ' ' + (h.error || '') + ' ' + (h.error_description || ''));
+    if (!rec && !err) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}   /* the key never stays in the address bar */
+    var go = function(){ resetWindow(rec ? h.access_token : '', rec ? '' : 'This reset link has run out or was already used. Go to Sync, tap Forgot password again, and use the newest email.'); };
+    if (document.body) setTimeout(go, 600); else document.addEventListener('DOMContentLoaded', function(){ setTimeout(go, 600); });
+  })();
 
 
   /* ── v6.9.40: the no-signal test, with sample entries only ─────────────────────
