@@ -20,7 +20,7 @@ async def run(b, name, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.70', name + ': version 6.9.70')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.71', name + ': version 6.9.71')
     await pg.evaluate("document.getElementById('bp-lock')?.remove(); bpScoutOpen(); 1"); await pg.wait_for_timeout(200)
     await pg.evaluate("bpScoutAdd('12 Test St, Philadelphia, PA 19121')"); await pg.wait_for_timeout(800)
     pid = await pg.evaluate("DB.prospects[DB.prospects.length-1].id")
