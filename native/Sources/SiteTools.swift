@@ -28,9 +28,9 @@ enum SiteTools {
         #if canImport(RoomPlan)
         room = RoomCaptureSession.isSupported
         #endif
-        return "{measure:\(ar),lidar:\(lidar),roomScan:\(room),roomView3D:true,ai:true,drive:true,rentShortcuts:true,listing:true}"
+        return "{measure:\(ar),lidar:\(lidar),roomScan:\(room),roomHouse:\(room),cornerScan:\(ar),roomGeom:true,roomView3D:true,ai:true,drive:true,rentShortcuts:true,listing:true,channel:true}"
         #else
-        return "{measure:false,lidar:false,roomScan:false,ai:true,drive:true,rentShortcuts:true,listing:true}"
+        return "{measure:false,lidar:false,roomScan:false,ai:true,drive:true,rentShortcuts:true,listing:true,channel:true}"
         #endif
     }
 
@@ -84,13 +84,22 @@ extension ShellModel {
             guard RoomCaptureSession.isSupported else {
                 reply(["tool": "room", "ok": false, "err": "Room scan needs an iPhone Pro or iPad Pro with LiDAR."]); return
             }
-            let vc = RoomScanVC()
+            let vc = RoomScanVC(house: (body["house"] as? Bool) ?? false)   // v6.9.76: whole house = room after room
             vc.onDone = { reply($0 ?? ["tool": "room", "ok": false, "cancel": true]) }
             vc.modalPresentationStyle = .fullScreen
             top.present(vc, animated: true)
             #else
             reply(["tool": "room", "ok": false, "err": "Room scan is not available on this device."])
             #endif
+        case "cornerScan":
+            // v6.9.76: no-LiDAR rooms (tap each corner on the floor) and outdoor perimeters (deck, patio, driveway)
+            guard ARWorldTrackingConfiguration.isSupported else {
+                reply(["tool": "room", "ok": false, "err": "This device can't measure with AR."]); return
+            }
+            let vc = CornerScanVC(outdoor: (body["outdoor"] as? Bool) ?? false)
+            vc.onDone = { reply($0 ?? ["tool": "room", "ok": false, "cancel": true]) }
+            vc.modalPresentationStyle = .fullScreen
+            top.present(vc, animated: true)
         case "roomView3D":
             // v6.9.18: open the scan's 3D model in Apple's viewer — spin it, pinch to scale, AR to place it in the room.
             let name = (body["name"] as? String) ?? ""
@@ -426,29 +435,268 @@ final class MeasureVC: UIViewController {
     }
 }
 
+// MARK: - Corner scan (any AR iPhone, no LiDAR needed) + outdoor perimeter
+
+/// v6.9.76 — aim the dot at each corner on the floor (or ground) and tap +. Close the shape and
+/// BuildersPro gets the outline with every side's length. Works without LiDAR (less exact);
+/// outdoor mode walks a deck, patio or driveway. Heights are set afterwards in the plan editor.
+final class CornerScanVC: UIViewController {
+    var onDone: (([String: Any]?) -> Void)?
+
+    private let outdoor: Bool
+    private let arView = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
+    private let root = AnchorEntity(world: .zero)
+    private var pts: [SIMD3<Float>] = []
+    private var aim: SIMD3<Float>?
+    private var liveLine: ModelEntity?
+    private var lines: [ModelEntity] = []
+    private var labels: [UILabel] = []
+    private let liveLabel = UILabel()
+    private let reticle = UIView()
+    private let hint = Look.hint()
+    private var sub: Cancellable?
+    private var finished = false
+
+    override var prefersStatusBarHidden: Bool { true }
+
+    init(outdoor: Bool) { self.outdoor = outdoor; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { outdoor = false; super.init(coder: coder) }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        arView.frame = view.bounds
+        arView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(arView)
+        arView.scene.addAnchor(root)
+
+        let coach = ARCoachingOverlayView()
+        coach.session = arView.session
+        coach.goal = .horizontalPlane
+        coach.activatesAutomatically = true
+        coach.frame = view.bounds
+        coach.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        arView.addSubview(coach)
+
+        reticle.frame = CGRect(x: 0, y: 0, width: 34, height: 34)
+        reticle.layer.cornerRadius = 17
+        reticle.layer.borderWidth = 3
+        reticle.layer.borderColor = UIColor.white.cgColor
+        reticle.isUserInteractionEnabled = false
+        let dot = UIView(frame: CGRect(x: 14, y: 14, width: 6, height: 6))
+        dot.backgroundColor = .white; dot.layer.cornerRadius = 3
+        reticle.addSubview(dot)
+        view.addSubview(reticle)
+
+        styleTag(liveLabel); liveLabel.isHidden = true
+        view.addSubview(liveLabel)
+
+        let close = Look.round("xmark", "Close")
+        close.addTarget(self, action: #selector(cancel), for: .touchUpInside)
+        let undo = Look.round("arrow.uturn.backward", "Undo")
+        undo.addTarget(self, action: #selector(undoTap), for: .touchUpInside)
+        let add = Look.round("plus", "Add corner", size: 78, fill: .white)
+        add.tintColor = .black
+        add.addTarget(self, action: #selector(addTap), for: .touchUpInside)
+        let save = Look.pill("Close shape", Look.green)
+        save.addTarget(self, action: #selector(saveTap), for: .touchUpInside)
+
+        hint.text = outdoor ? "Aim the dot at the first corner on the ground, then tap +"
+                            : "Aim the dot where the floor meets the first corner, then tap +"
+        for v in [close, undo, add, save, hint] as [UIView] { view.addSubview(v) }
+        let g = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            close.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 16),
+            close.topAnchor.constraint(equalTo: g.topAnchor, constant: 10),
+            undo.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -16),
+            undo.topAnchor.constraint(equalTo: g.topAnchor, constant: 10),
+            hint.topAnchor.constraint(equalTo: close.bottomAnchor, constant: 12),
+            hint.centerXAnchor.constraint(equalTo: g.centerXAnchor),
+            hint.widthAnchor.constraint(lessThanOrEqualTo: g.widthAnchor, constant: -32),
+            hint.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            add.centerXAnchor.constraint(equalTo: g.centerXAnchor),
+            add.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -24),
+            save.centerYAnchor.constraint(equalTo: add.centerYAnchor),
+            save.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -16),
+        ])
+        sub = arView.scene.subscribe(to: SceneEvents.Update.self) { [weak self] _ in self?.frame() }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        reticle.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        let cfg = ARWorldTrackingConfiguration()
+        cfg.planeDetection = [.horizontal]
+        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) { cfg.sceneReconstruction = .mesh }
+        arView.session.run(cfg)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        arView.session.pause()
+        sub?.cancel()
+    }
+
+    private func styleTag(_ l: UILabel) {
+        l.font = .monospacedDigitSystemFont(ofSize: 20, weight: .heavy)
+        l.textColor = .black
+        l.backgroundColor = .white
+        l.textAlignment = .center
+        l.layer.cornerRadius = 10
+        l.clipsToBounds = true
+    }
+
+    private func place(_ l: UILabel, at world: SIMD3<Float>) {
+        guard let p = arView.project(world) else { l.isHidden = true; return }
+        l.sizeToFit()
+        l.frame.size = CGSize(width: l.frame.width + 18, height: 34)
+        l.center = p
+        l.isHidden = false
+    }
+
+    private func flat(_ a: SIMD3<Float>, _ b: SIMD3<Float>) -> Float { simd_distance(SIMD2(a.x, a.z), SIMD2(b.x, b.z)) }
+
+    private func frame() {
+        let c = CGPoint(x: arView.bounds.midX, y: arView.bounds.midY)
+        if let hit = arView.raycast(from: c, allowing: .estimatedPlane, alignment: .horizontal).first {
+            let t = hit.worldTransform.columns.3
+            aim = SIMD3(t.x, t.y, t.z)
+            reticle.layer.borderColor = UIColor.white.cgColor
+        } else {
+            aim = nil
+            reticle.layer.borderColor = UIColor.white.withAlphaComponent(0.35).cgColor
+        }
+        if let s = pts.last, let a = aim {
+            setLine(&liveLine, s, a, color: .white)
+            liveLabel.text = SiteTools.feetInches(flat(s, a))
+            place(liveLabel, at: (s + a) / 2)
+        } else {
+            liveLine?.isEnabled = false
+            liveLabel.isHidden = true
+        }
+        for (i, l) in labels.enumerated() where i + 1 < pts.count { place(l, at: (pts[i] + pts[i + 1]) / 2) }
+    }
+
+    private func setLine(_ line: inout ModelEntity?, _ a: SIMD3<Float>, _ b: SIMD3<Float>, color: UIColor) {
+        let len = simd_distance(a, b)
+        let mesh = MeshResource.generateBox(size: [0.006, 0.006, max(len, 0.001)])
+        if line == nil {
+            let e = ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: color)])
+            root.addChild(e); line = e
+        } else {
+            line?.model?.mesh = mesh
+        }
+        line?.isEnabled = len > 0.001
+        if len > 0.001 { line?.look(at: b, from: (a + b) / 2, relativeTo: nil) }
+    }
+
+    private func rebuild() {
+        for c in Array(root.children) { c.removeFromParent() }
+        liveLine = nil; lines = []
+        for p in pts {
+            let e = ModelEntity(mesh: .generateSphere(radius: 0.012), materials: [UnlitMaterial(color: .white)])
+            e.position = p; root.addChild(e)
+        }
+        if pts.count > 1 {
+            for i in 1..<pts.count { var l: ModelEntity?; setLine(&l, pts[i - 1], pts[i], color: Look.green); if let l { lines.append(l) } }
+        }
+    }
+
+    @objc private func addTap() {
+        guard let a = aim else { hint.text = "Can't find the floor there. Move slowly and aim again"; return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if let s = pts.last {
+            let l = UILabel(); styleTag(l); l.text = SiteTools.feetInches(flat(s, a))
+            view.insertSubview(l, belowSubview: reticle); labels.append(l)
+        }
+        pts.append(a)
+        rebuild()
+        hint.text = pts.count < 3 ? "Corner \(pts.count) set. Aim at the next corner and tap +"
+                                  : "\(pts.count) corners. Tap + for more, or Close shape"
+    }
+
+    @objc private func undoTap() {
+        guard !pts.isEmpty else { return }
+        pts.removeLast()
+        if !labels.isEmpty && labels.count >= pts.count { labels.removeLast().removeFromSuperview() }
+        rebuild()
+        hint.text = pts.isEmpty ? "Aim the dot at the first corner, then tap +" : "\(pts.count) corners"
+    }
+
+    @objc private func cancel() { finish(nil) }
+
+    @objc private func saveTap() {
+        guard pts.count >= 3 else { hint.text = "Tap + on at least 3 corners first"; return }
+        func r3(_ v: Float) -> Double { (Double(v) * 1000).rounded() / 1000 }
+        let h: Double = outdoor ? 0 : 2.438   // 8' until set in the plan editor
+        var walls: [[String: Any]] = [], lengths: [String] = []
+        var perim: Float = 0, area: Float = 0
+        for i in 0..<pts.count {
+            let a = pts[i], b = pts[(i + 1) % pts.count]
+            walls.append(["a": [r3(a.x), r3(a.z)], "b": [r3(b.x), r3(b.z)], "h": h, "sill": 0])
+            let d = flat(a, b); perim += d; lengths.append(SiteTools.feetInches(d))
+            area += a.x * b.z - b.x * a.z
+        }
+        let sqft = Double(abs(area) / 2) * 10.7639104
+        let kind = outdoor ? "outdoor" : "corners"
+        let out: [String: Any] = [
+            "tool": "room", "ok": true, "mode": kind,
+            "geom": ["v": 1, "kind": kind,
+                     "rooms": [["name": "", "walls": walls, "doors": [], "windows": [], "openings": [],
+                                "floor": pts.map { [r3($0.x), r3($0.z)] }]]],
+            "walls": lengths, "wallCount": walls.count, "doors": 0, "windows": 0, "openings": 0,
+            "areaSqFt": (sqft * 10).rounded() / 10,
+            "perimeter": SiteTools.feetInches(perim),
+            "perimeterFt": (Double(perim) * 3.2808399 * 10).rounded() / 10,
+            "ceiling": outdoor ? "" : SiteTools.feetInches(Float(h)),
+            "lidar": ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh),
+        ]
+        finish(out)
+    }
+
+    private func finish(_ result: [String: Any]?) {
+        guard !finished else { return }
+        finished = true
+        arView.session.pause()
+        dismiss(animated: true) { [onDone] in onDone?(result) }
+    }
+}
+
 // MARK: - Room scan (RoomPlan)
 
 #if canImport(RoomPlan)
+/// v6.9.76 — one room, or a whole house: scan a room, tap Next room, walk into the next one…
+/// All rooms share one AR session, so they land in the same space and line up on the plan;
+/// Finish merges them (Apple's StructureBuilder) into one 3D model. Every result also carries
+/// "geom": wall-by-wall corner points and heights, so BuildersPro can edit the plan.
 final class RoomScanVC: UIViewController, RoomCaptureViewDelegate {
     var onDone: (([String: Any]?) -> Void)?
 
+    private let house: Bool
+    private let arSession = ARSession()
     private var captureView: RoomCaptureView!
+    private var rooms: [CapturedRoom] = []
     private var room: CapturedRoom?
     private var scanning = false
     private var finished = false
     private let hint = Look.hint()
     private let doneBtn = Look.pill("Done scanning", Look.blue)
     private let saveBtn = Look.pill("Save to job", Look.green)
+    private let nextBtn = Look.pill("Next room", Look.blue)
 
     override var prefersStatusBarHidden: Bool { true }
 
-    init() { super.init(nibName: nil, bundle: nil) }
-    required init?(coder: NSCoder) { super.init(coder: coder) }
+    init(house: Bool = false) { self.house = house; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { house = false; super.init(coder: coder) }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
-        captureView = RoomCaptureView(frame: view.bounds)
+        captureView = RoomCaptureView(frame: view.bounds, arSession: arSession)
         captureView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         captureView.delegate = self
         view.addSubview(captureView)
@@ -457,9 +705,16 @@ final class RoomScanVC: UIViewController, RoomCaptureViewDelegate {
         close.addTarget(self, action: #selector(cancel), for: .touchUpInside)
         doneBtn.addTarget(self, action: #selector(doneTap), for: .touchUpInside)
         saveBtn.addTarget(self, action: #selector(saveTap), for: .touchUpInside)
+        nextBtn.addTarget(self, action: #selector(nextTap), for: .touchUpInside)
+        if house { doneBtn.configuration?.title = "Done with this room"; saveBtn.configuration?.title = "Finish house" }
         saveBtn.isHidden = true
-        hint.text = "Walk the room slowly. Point at every wall, door and window"
-        for v in [close, hint, doneBtn, saveBtn] as [UIView] { view.addSubview(v) }
+        nextBtn.isHidden = true
+        hint.text = house ? "Room 1: walk it slowly. Point at every wall, door and window"
+                          : "Walk the room slowly. Point at every wall, door and window"
+        let row = UIStackView(arrangedSubviews: [nextBtn, saveBtn])
+        row.axis = .horizontal; row.spacing = 12
+        row.translatesAutoresizingMaskIntoConstraints = false
+        for v in [close, hint, doneBtn, row] as [UIView] { view.addSubview(v) }
         let g = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             close.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 16),
@@ -470,29 +725,46 @@ final class RoomScanVC: UIViewController, RoomCaptureViewDelegate {
             hint.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             doneBtn.centerXAnchor.constraint(equalTo: g.centerXAnchor),
             doneBtn.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -24),
-            saveBtn.centerXAnchor.constraint(equalTo: g.centerXAnchor),
-            saveBtn.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -24),
+            row.centerXAnchor.constraint(equalTo: g.centerXAnchor),
+            row.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -24),
         ])
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !scanning, room == nil else { return }
-        scanning = true
-        captureView.captureSession.run(configuration: RoomCaptureSession.Configuration())
+        guard !scanning, room == nil, rooms.isEmpty else { return }
+        startRoom()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         if scanning { captureView.captureSession.stop(); scanning = false }
+        arSession.pause()
+    }
+
+    private func startRoom() {
+        scanning = true
+        room = nil
+        doneBtn.isHidden = false
+        nextBtn.isHidden = true
+        saveBtn.isHidden = true
+        captureView.captureSession.run(configuration: RoomCaptureSession.Configuration())
     }
 
     @objc private func doneTap() {
         guard scanning else { return }
         scanning = false
-        captureView.captureSession.stop()
+        // keep the AR session alive in house mode so the next room lines up with this one
+        captureView.captureSession.stop(pauseARSession: !house)
         doneBtn.isHidden = true
         hint.text = "Building the floor plan…"
+    }
+
+    @objc private func nextTap() {
+        guard let room else { return }
+        rooms.append(room)
+        hint.text = "Room \(rooms.count + 1): walk into it and scan the same way"
+        startRoom()
     }
 
     func captureView(shouldPresent roomDataForProcessing: CapturedRoomData, error: Error?) -> Bool { true }
@@ -500,40 +772,65 @@ final class RoomScanVC: UIViewController, RoomCaptureViewDelegate {
     func captureView(didPresent processedResult: CapturedRoom, error: Error?) {
         if let error {
             hint.text = "Scan didn't finish: \(error.localizedDescription)"
+            if house && !rooms.isEmpty { saveBtn.isHidden = false; nextBtn.isHidden = false }
             return
         }
         room = processedResult
-        hint.text = "\(processedResult.walls.count) walls found. Check it, then Save to job"
+        if house {
+            hint.text = "Room \(rooms.count + 1): \(processedResult.walls.count) walls. Next room, or Finish house"
+            nextBtn.isHidden = false
+        } else {
+            hint.text = "\(processedResult.walls.count) walls found. Check it, then Save to job"
+        }
         saveBtn.isHidden = false
     }
 
     @objc private func cancel() { finish(nil) }
 
     @objc private func saveTap() {
-        guard let room else { return }
-        saveBtn.isEnabled = false
+        var all = rooms
+        if let room { all.append(room) }
+        guard !all.isEmpty else { return }
+        saveBtn.isEnabled = false; nextBtn.isEnabled = false
         hint.text = "Saving…"
         let stamp: String = {
             let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm"; return f.string(from: Date())
         }()
-        let plan = FloorPlan(room)
+        let plan = FloorPlan(all)
         var out: [String: Any] = ["tool": "room", "ok": true].merging(plan.summary) { a, _ in a }
-        if let img = plan.render(title: "Room scan · " + stamp), let d = img.jpegData(compressionQuality: 0.88) {
+        out["geom"] = FloorPlan.geom(all, kind: house ? "house" : "room")
+        if let img = plan.render(title: (house ? "Whole house · " : "Room scan · ") + stamp),
+           let d = img.jpegData(compressionQuality: 0.88) {
             out["image"] = "data:image/jpeg;base64," + d.base64EncodedString()
         }
-        let name = "Room scan \(stamp).usdz"
-        if let dir = SiteTools.scanFolder() {
-            let url = dir.appendingPathComponent(name)
-            try? FileManager.default.removeItem(at: url)
-            if (try? room.export(to: url)) != nil { out["usdz"] = name }
+        let name = (house ? "House scan " : "Room scan ") + "\(stamp).usdz"
+        guard let dir = SiteTools.scanFolder() else { finish(out); return }
+        let url = dir.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: url)
+        if all.count == 1 {
+            if (try? all[0].export(to: url)) != nil { out["usdz"] = name }
+            finish(out)
+            return
         }
-        finish(out)
+        let base = out
+        Task { @MainActor in
+            var result = base
+            do {
+                let structure = try await StructureBuilder(options: [.beautifyObjects]).capturedStructure(from: all)
+                try structure.export(to: url)
+                result["usdz"] = name
+            } catch {
+                result["note"] = "Rooms saved; the 3D model could not be merged (\(error.localizedDescription))"
+            }
+            self.finish(result)
+        }
     }
 
     private func finish(_ result: [String: Any]?) {
         guard !finished else { return }
         finished = true
         if scanning { captureView.captureSession.stop(); scanning = false }
+        arSession.pause()
         dismiss(animated: true) { [onDone] in onDone?(result) }
     }
 }
@@ -545,18 +842,50 @@ private struct FloorPlan {
     var ceiling: Float = 0
     var area: Float = 0
 
-    init(_ room: CapturedRoom) {
+    init(_ rooms: [CapturedRoom]) {
         func seg(_ s: CapturedRoom.Surface) -> Seg {
             let half = s.dimensions.x / 2
             let p = s.transform * SIMD4<Float>(-half, 0, 0, 1), q = s.transform * SIMD4<Float>(half, 0, 0, 1)
             return Seg(a: CGPoint(x: CGFloat(p.x), y: CGFloat(p.z)), b: CGPoint(x: CGFloat(q.x), y: CGFloat(q.z)), len: s.dimensions.x)
         }
-        walls = room.walls.map(seg)
-        doors = room.doors.map(seg)
-        windows = room.windows.map(seg)
-        openings = room.openings.map(seg)
-        ceiling = room.walls.map { $0.dimensions.y }.max() ?? 0
-        area = room.floors.map(FloorPlan.floorArea).reduce(0, +)
+        for room in rooms {
+            walls += room.walls.map(seg)
+            doors += room.doors.map(seg)
+            windows += room.windows.map(seg)
+            openings += room.openings.map(seg)
+            area += room.floors.map(FloorPlan.floorArea).reduce(0, +)
+        }
+        ceiling = rooms.flatMap { $0.walls }.map { $0.dimensions.y }.max() ?? 0
+    }
+
+    /// v6.9.76 — the plan as numbers BuildersPro can edit: meters, top-down (x, z).
+    static func geom(_ rooms: [CapturedRoom], kind: String) -> [String: Any] {
+        func r3(_ v: Float) -> Double { (Double(v) * 1000).rounded() / 1000 }
+        func ends(_ s: CapturedRoom.Surface) -> ([Double], [Double]) {
+            let half = s.dimensions.x / 2
+            let p = s.transform * SIMD4<Float>(-half, 0, 0, 1), q = s.transform * SIMD4<Float>(half, 0, 0, 1)
+            return ([r3(p.x), r3(p.z)], [r3(q.x), r3(q.z)])
+        }
+        var list: [[String: Any]] = []
+        for (n, room) in rooms.enumerated() {
+            let floorY: Float = room.walls.map { $0.transform.columns.3.y - $0.dimensions.y / 2 }.min() ?? 0
+            func item(_ s: CapturedRoom.Surface) -> [String: Any] {
+                let (a, b) = ends(s)
+                return ["a": a, "b": b, "h": r3(s.dimensions.y), "sill": r3(max(0, s.transform.columns.3.y - s.dimensions.y / 2 - floorY))]
+            }
+            var floor: [[Double]] = []
+            if let f = room.floors.first {
+                floor = f.polygonCorners.map { c in
+                    let w = f.transform * SIMD4<Float>(c.x, c.y, c.z, 1)
+                    return [r3(w.x), r3(w.z)]
+                }
+            }
+            list.append(["name": rooms.count > 1 ? "Room \(n + 1)" : "",
+                         "walls": room.walls.map(item), "doors": room.doors.map(item),
+                         "windows": room.windows.map(item), "openings": room.openings.map(item),
+                         "floor": floor])
+        }
+        return ["v": 1, "kind": kind, "rooms": list]
     }
 
     /// Floor area from the floor's outline; falls back to its bounding box.
