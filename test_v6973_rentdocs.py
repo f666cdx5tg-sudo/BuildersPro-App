@@ -1,4 +1,4 @@
-"""v6.9.73 / v6.9.74 — Rentals › Statements & ledgers: tenant statement PDFs with balance + automatic late fee,
+"""v6.9.73 / v6.9.74 / v6.9.77 (in-app PDF reader) — Rentals › Statements & ledgers: tenant statement PDFs with balance + automatic late fee,
 owner ledgers (rent per unit, only the repairs Stan picks for the month (v6.9.74), net), owner info,
 waive a late fee, sent log, auto-send switch, and the build used by the monthly Gmail send.
 Clock fixed at Dec 15 2026. Live + beta, iPhone + Mac."""
@@ -77,12 +77,26 @@ async def run(b, name, url, ver, **kw):
     await pg.fill('#rdo-name', 'Maria Owner'); await pg.fill('#rdo-email', 'maria@example.com'); await pg.click('#rd-owner [data-x=ok]'); await pg.clock.run_for(200)
     ok(await pg.evaluate("DB.jobs.find(x=>x.id==='rp1').ownerEmail") == 'maria@example.com', name + ': owner name + email saved on the property')
     # pdfs
+    # v6.9.77: Preview opens the statement in the in-app PDF reader before anything goes out
     await pg.click('#bp-rd [data-a=spdf][data-u=ru3]'); await pg.clock.run_for(600)
-    ok(await pg.evaluate("!!document.getElementById('rd-share') && /Rent Statement December 2026/.test(document.getElementById('rd-share').innerText)"), name + ': statement PDF made')
-    await pg.click('#rd-share [data-x=close]')
+    R = await pg.evaluate("""(()=>{ const r=document.getElementById('bp-pdfr'); if(!r) return null; const im=r.querySelector('.pr-pg'); return {t:r.innerText, pages:r.querySelectorAll('.pr-pg').length, w:im?im.naturalWidth:0, z:+getComputedStyle(r).zIndex, sent:DB.rentdocs.filter(x=>x.kind==='sent').length}; })()""")
+    ok(R and 'Rent Statement December 2026' in R['t'] and R['pages'] >= 1 and R['w'] > 1000, name + ': Preview opens the statement in the in-app reader ' + str(R and R['pages']))
+    ok(R and 'page 1 of' in R['t'] and 'Share / Save' in R['t'] and R['sent'] == 0, name + ': reader shows page count + Share, and previewing sends nothing')
+    ok(R and 'No email on file' in R['t'], name + ': tenant with no email: reader says so instead of an Email button')
+    w0 = await pg.evaluate("document.querySelector('#bp-pdfr .pr-pages').getBoundingClientRect().width")
+    await pg.click('#bp-pdfr [data-r=in]'); await pg.clock.run_for(100)
+    ok(await pg.evaluate("document.querySelector('#bp-pdfr .pr-pages').getBoundingClientRect().width") > w0 * 1.4, name + ': zoom in makes the page bigger')
+    await pg.click('#bp-pdfr [data-r=close]'); await pg.clock.run_for(100)
+    ok(await pg.evaluate("!document.getElementById('bp-pdfr') && !!document.getElementById('bp-rd')"), name + ': Back closes the reader, Statements & ledgers still open')
+    await pg.click('#bp-rd [data-a=smail][data-u=ru2]'); await pg.clock.run_for(600)
+    ok(await pg.evaluate("/Email to delia@example.com/.test(document.getElementById('bp-pdfr').innerText)"), name + ': Email shows the statement first, with "Email to" the tenant')
+    await pg.click('#bp-pdfr [data-r=close]')
     await pg.click('#bp-rd [data-a=lmail]'); await pg.clock.run_for(600)
+    ok(await pg.evaluate("/Owner Ledger November 2026/.test(document.getElementById('bp-pdfr').innerText)"), name + ': ledger opens in the reader first')
+    await pg.click('#bp-pdfr .pr-b.go'); await pg.clock.run_for(200)
     ok(await pg.evaluate("/to maria@example.com/.test(document.getElementById('rd-share').innerText)"), name + ': ledger email addressed to the owner')
     await pg.click('#rd-share [data-x=mark]'); await pg.clock.run_for(200)
+    await pg.evaluate("document.getElementById('bp-pdfr') && document.getElementById('bp-pdfr').remove()")
     ok(await pg.evaluate("DB.rentdocs.some(x=>x.kind==='sent'&&x.type==='ledger'&&x.key==='rp1'&&x.month==='2026-11')"), name + ': Mark as sent logs it')
     ok('Sent 12/15/2026' in await pg.evaluate("document.getElementById('bp-rd').innerText"), name + ': sent date shows on the ledger')
     # waive
@@ -104,6 +118,9 @@ async def run(b, name, url, ver, **kw):
     await pg.evaluate("document.getElementById('bp-rd').querySelector('.rd-body').scrollTop=0"); await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_rd.png'))
     # pdf look
     await pg.evaluate("""(()=>{ const d=bpRentDocsData.statementPdf(DB.rooms.find(x=>x.id==='ru3'),'2026-12'); window.__u=URL.createObjectURL(d.blob); })()""")
+    G = await pg.evaluate("""(()=>{ const d=bpRentDocsData.ledgerPdf(DB.jobs.find(x=>x.id==='rp1'),'2026-11'); return new Promise(r=>{const f=new FileReader(); f.onload=()=>{ openDocSrc(f.result); setTimeout(()=>r(!!document.getElementById('bp-pdfr')),50); }; f.readAsDataURL(d.blob);}); })()""")
+    ok(G, name + ': a PDF from Documents (openDocSrc) opens in the in-app reader')
+    await pg.evaluate("document.getElementById('bp-pdfr') && document.getElementById('bp-pdfr').remove()")
     ok(not errs, name + ': no page errors ' + str(errs[:3]))
     await ctx.close()
 async def pdfshots(b):
@@ -121,10 +138,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '6.9.76', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '6.9.76', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '7.0.11', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.11', **mac)
+            await run(b, 'Live iPhone', 'index.html', '6.9.77', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '6.9.77', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '7.0.12', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.12', **mac)
             await pdfshots(b)
             await b.close()
     finally: srv.terminate()
