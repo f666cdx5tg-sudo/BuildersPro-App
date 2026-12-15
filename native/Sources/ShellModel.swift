@@ -87,7 +87,9 @@ final class ShellModel: NSObject, ObservableObject {
     private func load(_ p: BPPage, fromCache: Bool = false) {
         offline = false
         triedCache = fromCache
-        var url = Self.site.appendingPathComponent(p.rawValue)
+        // v6.9.76: the beta copy lives in /beta and keeps its own data; picked from the app's menu
+        let beta = UserDefaults.standard.bool(forKey: "bpBetaChannel")
+        var url = Self.site.appendingPathComponent((beta ? "beta/" : "") + p.rawValue)
         // v6.3.1: a URL the cache has never seen, so a launch always gets the newest published version
         // (GitHub Pages lets copies sit for up to 10 minutes). Offline still opens the saved copy.
         if !fromCache, var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
@@ -137,6 +139,11 @@ final class ShellModel: NSObject, ObservableObject {
         guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
         let source = message.webView ?? webView
         switch kind {
+        case "channel":
+            // v6.9.76: open the beta copy (or go back to the live app) inside the BuildersPro app
+            let beta = (body["beta"] as? Bool) ?? false
+            UserDefaults.standard.set(beta, forKey: "bpBetaChannel")
+            reload()
         case "print":
             printPage(source)
         case "share", "save":
@@ -154,7 +161,7 @@ final class ShellModel: NSObject, ObservableObject {
             #if os(iOS)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             #endif
-        case "measure", "roomScan", "roomShare3D", "roomView3D":
+        case "measure", "roomScan", "cornerScan", "roomShare3D", "roomView3D":
             siteTool(kind, body)
         case "rentStatements":
             // v6.9.23: statements for the Shortcuts app ("Get Rent Statements"); reply with what Shortcuts already sent
