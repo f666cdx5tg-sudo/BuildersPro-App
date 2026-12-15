@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Monthly auto-send for BuildersPro rent statements + owner ledgers (v6.9.73).
+"""Monthly auto-send for BuildersPro rent statements + owner ledgers (v6.9.73; repairs only when picked, v6.9.74).
 Builds the exact PDFs the app makes, by loading the app headless with the data dumped from Supabase
 and calling window.bpRentDocsBuild. Writes the PDFs + manifest.json; the scheduled task then emails
 each one from Stan's Gmail and logs it back to Supabase.
