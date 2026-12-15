@@ -604,10 +604,12 @@
       + '<div><span>After rehab</span><b>' + (N.arv ? money(N.arv) : '—') + '</b></div>'
       + '<div><span>Flip profit</span><b style="color:' + (N.flip == null ? 'inherit' : N.flip >= 0 ? '#30D158' : '#FF453A') + '">' + (N.flip == null ? '—' : signed(N.flip)) + '</b></div>'
       + '<div><span>Cash flow / mo</span><b style="color:' + (!N.rent ? 'inherit' : N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + (N.rent ? signed(N.rent.cf) : '—') + '</b></div></div><div style="height:4px"></div>';
+    h += atlasAlert(p);
     if (p.note2) h += '<div style="color:#FFD60A;font-weight:800;font-size:13px;margin:-4px 2px 10px">' + E(p.note2) + '</div>';
     h += '<div class="sc-card"><div class="sc-h">Property</div>' + row('Address', 'address', p, '123 Main St') + row('City', 'city', p) + row('State', 'state', p, 'PA') + row('Zip', 'zip', p, '', 'numeric')
       + '<div class="sc-row"><label>Listing</label><a class="sc-link" href="' + E(zillowFor(p)) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + (p.zillow ? (/redf/i.test(p.zillow) ? 'Open on Redfin' : /zillow/i.test(p.zillow) ? 'Open on Zillow' : /realtor|rdc/i.test(p.zillow) ? 'Open on Realtor.com' : 'Open listing') : 'Search Zillow') + '</a></div>'
       + '<div class="sc-row"><input class="sc-in full" data-k="zillow" value="' + E(p.zillow || '') + '" placeholder="Paste Zillow, Redfin or Realtor.com link" autocapitalize="off"></div></div>';
+    h += atlasCard(p);   /* v6.9.72 city records right under the address */
     h += listingCard(p);
     h += '<div class="sc-card"><div class="sc-h">Rooms</div>' + step('Bedrooms', 'beds', p) + step('Full baths', 'bathsFull', p) + step('Half baths', 'bathsHalf', p) + step('Hallways', 'halls', p)
       + '<div class="sc-row"><label>Basement</label><div class="sc-chips">' + BASE.map(function(b){ var on = (p.basement || 'None') === b; return '<button class="sc-chip' + (on ? ' on sc-pk' : '') + '" data-base="' + b + '" style="' + '' + '">' + b + '</button>'; }).join('') + '</div></div>'
@@ -694,6 +696,8 @@
       ['Sq ft', function(p){ return p.sqft ? num(p.sqft).toLocaleString() : '—'; }],
       ['$ / sq ft (asking)', function(p){ return p.asking && p.sqft ? money(num(p.asking) / num(p.sqft)) : '—'; }],
       ['Year built', function(p){ return p.year || '—'; }],
+      ['Zoning', function(p){ return p.atlas && p.atlas.zoning && p.atlas.zoning.base || '—'; }],
+      ['Open violations', function(p){ var a = p.atlas; return !a || a.err || !a.viol ? '—' : String(a.viol.open.length) + ((a.imm || []).length ? ' · DANGEROUS' : (a.unsafe || []).length ? ' · UNSAFE' : ''); }, function(p){ var a = p.atlas; return !a || a.err || !a.viol ? '' : a.viol.open.length || (a.imm || []).length || (a.unsafe || []).length ? '#FF453A' : '#30D158'; }],
       ['Checks good / fair / bad', function(p){ var t = tally(p); return t.good + ' / ' + t.fair + ' / ' + t.bad; }]
     ];
   }
@@ -744,6 +748,18 @@
     var tw = (W - 2 * M - 2 * 20) / 3;
     tiles.forEach(function(tl, i){ var x = M + (i % 3) * (tw + 20), ty = y + Math.floor(i / 3) * 120; g.fillStyle = '#f2f2f7'; g.fillRect(x, ty, tw, 104); g.fillStyle = '#8e8e93'; g.font = '700 19px ' + FONT; g.fillText(tl[0].toUpperCase(), x + 20, ty + 18); g.fillStyle = tl[2]; g.font = '800 36px ' + FONT; g.fillText(tl[1], x + 20, ty + 48); });
     y += 250;
+    if (p.atlas && !p.atlas.err) { var AT = p.atlas, AV = AT.viol || { open: [] }, AP = AT.prop || {};
+      head('City records (Atlas) · ' + new Date(AT.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
+      if ((AT.imm || []).length) line2('IMMINENTLY DANGEROUS', 'case ' + AT.imm[0].c, '#d70015');
+      if ((AT.unsafe || []).length) line2('UNSAFE building', AT.unsafe.length + ' violation' + (AT.unsafe.length > 1 ? 's' : ''), '#d70015');
+      line2('Open L&I violations', String(AV.open.length), AV.open.length ? '#d70015' : '#1f9d48');
+      AV.open.slice(0, 14).forEach(function(v){ line2('   ' + (v.t || v.code), atlDay(v.d), '#d70015'); });
+      if (AV.open.length > 14) line2('   … and ' + (AV.open.length - 14) + ' more', '');
+      line2('Zoning', (AT.zoning && AT.zoning.base || '—') + (AT.zoning && AT.zoning.pending ? ' (change pending)' : ''));
+      if (AP.owner) line2('Owner', AP.owner); if (+AP.value) line2('City market value', money(+AP.value));
+      if (AP.saleDate) line2('Last sale', atlDay(AP.saleDate) + (AP.salePrice != null ? ' · ' + money(+AP.salePrice) : ''));
+      if (AT.opa) line2('OPA #', AT.opa);
+    }
     head('Checklist · ' + t.good + ' good · ' + t.fair + ' fair · ' + t.bad + ' bad');
     CHECKS.forEach(function(ck){ var x = chk(p, ck[0]); if (!x.r && !x.note && !num(x.cost)) return; need(40);
       g.fillStyle = x.r ? RATE[x.r][1] : '#c7c7cc'; g.beginPath(); g.arc(M + 10, y + 14, 9, 0, 7); g.fill();
@@ -1027,6 +1043,180 @@
   };
   window.bpScoutApply = function(i, text){ var p = get(i); if (!p) return 0; var n = applyListing(p, readListing(text), 'pasted'); touch(p); if (on()) draw(); return n; };
   function dLabel(d){ if (!d) return 'Now'; if (/^\d{4}$/.test(d)) return d; if (/^\d{4}-\d\d$/.test(d)) return new Date(d + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  /* ══ v6.9.72 — ATLAS: Philadelphia city records for a property ═══════════════════════════════
+     Stan (Dec 14, 2026): "do a 'atlas' search results to the property scout. provide zoning and all
+     info about property outstanding violations open violations is very important".
+     Same public sources atlas.phila.gov reads, called straight from the app (no key, no server):
+       • AIS address search (api.phila.gov/ais) → OPA account #, zoning, historic, map point
+       • OPA property record (phl.carto.com opa_properties_public) → owner, value, last sale, building
+       • L&I violations, permits, Imminently Dangerous + Unsafe lists (phl.carto.com)
+       • Zoning base district (pending changes) + overlays (City ArcGIS layers)
+     Open violations lead the card in red. Saved on the property, so it shows with no signal, in the
+     PDF report and in Compare. Runs by itself for Philadelphia addresses (fresh for 7 days) + Refresh. */
+  var ATL = { busy: {}, tried: {} };
+  (function(){ var st = document.createElement('style'); st.id = 'bp-v6972-css';   /* city values wrap to a 2nd line instead of running off the screen */
+    st.textContent = '#bp-scout .sc-arow{align-items:flex-start}#bp-scout .sc-arow label{flex:0 0 34%!important;max-width:34%}'
+      + '#bp-scout .sc-arow .v{flex:1 1 auto!important;min-width:0;white-space:normal!important;overflow-wrap:anywhere;text-align:right;line-height:1.3;font-size:14px}';
+    document.head.appendChild(st); })();
+  var ATL_AIS = 'https://api.phila.gov/ais/v1/search/', ATL_CARTO = 'https://phl.carto.com/api/v2/sql?q=';
+  var ATL_GIS = 'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/';
+  function atlPhilly(p){ var z = String(p.zip || ''), c = String(p.city || ''); if (!p.address) return false; return /^191/.test(z) || /phil/i.test(c) || (!c && !z); }
+  function atlGet(url){
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(function(){ try { ctl && ctl.abort(); } catch(e){} }, 20000);
+    return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function(r){ clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, function(e){ clearTimeout(t); throw e; });
+  }
+  function atlSql(q){ return atlGet(ATL_CARTO + encodeURIComponent(q)).then(function(j){ if (j && j.error) throw new Error(String(j.error)); return (j && j.rows) || []; }); }
+  function atlPoint(layer, fields, lng, lat){ return atlGet(ATL_GIS + layer + '/FeatureServer/0/query?geometry=' + lng + ',' + lat + '&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=' + fields + '&returnGeometry=false&f=json').then(function(j){ return ((j && j.features) || []).map(function(f){ return f.attributes || {}; }); }); }
+  function atlAddr(p){ return String(p.address || '').replace(/[#,].*$/, '').replace(/\./g, '').replace(/\s+/g, ' ').trim(); }
+  function atlNorm(a){
+    var W = { STREET: 'ST', AVENUE: 'AVE', ROAD: 'RD', DRIVE: 'DR', BOULEVARD: 'BLVD', PLACE: 'PL', LANE: 'LN', TERRACE: 'TER', COURT: 'CT', PARKWAY: 'PKWY', NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W' };
+    return String(a || '').toUpperCase().replace(/\./g, '').split(/\s+/).map(function(w){ return W[w] || w; }).join(' ').replace(/(\d)(ST|ND|RD|TH)\b/g, '$1$2');
+  }
+  function atlIsOpen(v){ var vs = String(v.violationstatus || '').toUpperCase(), cs = String(v.casestatus || '').toUpperCase(); return !/^(COMPLIED|CLOSED)$/.test(vs) && !/^(CLOSED|CANCELLED)$/.test(cs); }
+  function atlDay(d){ if (!d) return ''; var x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  var ATL_COND = { '1': 'Newer', '2': 'New / rehabbed', '3': 'Above average', '4': 'Average', '5': 'Below average', '6': 'Vacant', '7': 'Sealed / structurally compromised' };
+  function atlZoneRead(code){
+    var c = String(code || '').toUpperCase();
+    if (/^RSD/.test(c)) return ['Residential single-family, detached', 'One family by right'];
+    if (/^RSA/.test(c)) return ['Residential single-family, attached', 'One family by right — a duplex or more needs zoning approval'];
+    if (/^RTA/.test(c)) return ['Residential two-family, attached', 'Up to two families'];
+    if (/^RMX/.test(c)) return ['Residential mixed-use', 'Homes plus some business uses'];
+    if (/^RM/.test(c)) return ['Residential multi-family', 'Multi-family allowed — unit count set by lot size'];
+    if (/^CMX/.test(c)) return ['Commercial mixed-use', 'Business plus apartments — check floor and unit rules'];
+    if (/^CA/.test(c)) return ['Auto-oriented commercial', 'Commercial'];
+    if (/^ICMX|^IRMX/.test(c)) return ['Industrial mixed-use', 'Light industry; some residential'];
+    if (/^I-?P|^I-/.test(c)) return ['Industrial', 'Industrial'];
+    if (/^SP/.test(c)) return ['Special purpose', 'Special district'];
+    return ['', ''];
+  }
+  function atlasRun(p, manual){
+    if (!p || ATL.busy[p.id]) return;
+    var addr = atlAddr(p); if (!addr) { if (manual) toastInfo('Add the street address first'); return; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (manual) toastInfo('No signal — the city records will load when you’re back online'); return; }
+    ATL.busy[p.id] = 1; ATL.tried[p.id] = Date.now(); if (on()) draw();
+    var A = { at: iso(), q: addr };
+    atlGet(ATL_AIS + encodeURIComponent(addr)).then(function(j){
+      var f = j && j.features && j.features[0]; if (!f) return null;
+      var pr = f.properties || {}, gm = (f.geometry && f.geometry.coordinates) || [];
+      A.address = pr.street_address || ''; A.opa = String(pr.opa_account_num || ''); A.zip = pr.zip_code || '';
+      A.zoning = { base: pr.zoning || '' }; A.historic = pr.historic_district || (pr.historic_site && pr.historic_site !== 'No' ? 'Historic site' : '');
+      A.council = pr.council_district_2024 || ''; A.lng = gm[0]; A.lat = gm[1]; A.match = f.match_type || '';
+      return A.opa;
+    }).catch(function(){ return null; }).then(function(opa){
+      if (opa) return opa;   /* AIS missed — try the property file directly */
+      var n = atlNorm(addr).replace(/'/g, "''");
+      return atlSql("SELECT parcel_number, location, zip_code, zoning, ST_Y(the_geom) lat, ST_X(the_geom) lng FROM opa_properties_public WHERE location = '" + n + "' OR location LIKE '" + n + "%' ORDER BY location LIMIT 2").then(function(r){
+        if (!r.length) return null; A.address = r[0].location; A.opa = String(r[0].parcel_number); A.zip = r[0].zip_code || ''; A.zoning = { base: r[0].zoning || '' }; A.lat = r[0].lat; A.lng = r[0].lng; A.match = 'property file'; return A.opa;
+      });
+    }).then(function(opa){
+      if (!opa || !/^\d{6,12}$/.test(opa)) { A.err = 'not-found'; return; }
+      var both = function(pr){ return pr.catch(function(){ return null; }); };
+      return Promise.all([
+        both(atlSql("SELECT parcel_number, location, owner_1, owner_2, market_value, taxable_land, taxable_building, exempt_building, homestead_exemption, sale_date, sale_price, year_built, total_livable_area, total_area, frontage, depth, number_stories, number_of_bedrooms, number_of_bathrooms, category_code_description, building_code_description_new, building_code_description, exterior_condition, interior_condition, zoning, mailing_street, mailing_city_state, ST_Y(the_geom) lat, ST_X(the_geom) lng FROM opa_properties_public WHERE parcel_number = '" + opa + "' LIMIT 1")),
+        both(atlSql("SELECT casenumber, casestatus, caseprioritydesc, violationnumber, violationdate, violationcode, violationcodetitle, violationstatus, mostrecentinvestigation, underappeal FROM violations WHERE opa_account_num = '" + opa + "' ORDER BY violationdate DESC LIMIT 400")),
+        both(atlSql("SELECT permitnumber, permitdescription, typeofwork, approvedscopeofwork, permitissuedate, status, contractorname, certificateofoccupancydate FROM permits WHERE opa_account_num = '" + opa + "' ORDER BY permitissuedate DESC LIMIT 40")),
+        both(atlSql("SELECT casenumber, violationdate, violationcodetitle FROM imm_dang WHERE opa_account_num = '" + opa + "'")),
+        both(atlSql("SELECT casenumber, violationdate, violationcodetitle FROM unsafe WHERE opa_account_num = '" + opa + "'"))
+      ]).then(function(R){
+        var o = (R[0] && R[0][0]) || null;
+        if (o) {
+          A.prop = { owner: [o.owner_1, o.owner_2].filter(Boolean).join(' & '), value: o.market_value, land: o.taxable_land, bldg: o.taxable_building, homestead: o.homestead_exemption,
+            saleDate: o.sale_date, salePrice: o.sale_price, year: o.year_built, sqft: o.total_livable_area, lot: o.total_area, front: o.frontage, depth: o.depth, stories: o.number_stories,
+            beds: o.number_of_bedrooms, baths: o.number_of_bathrooms, use: o.category_code_description, bldgType: o.building_code_description_new || o.building_code_description,
+            ext: o.exterior_condition, int: o.interior_condition, mail: [o.mailing_street, o.mailing_city_state].filter(Boolean).join(', ') };
+          if (!A.address) A.address = o.location; if (!A.lat && o.lat) { A.lat = o.lat; A.lng = o.lng; }
+          if (!A.zoning.base && o.zoning) A.zoning.base = o.zoning;
+        }
+        if (R[1] === null) A.violErr = 1;
+        var V = R[1] || [], open = V.filter(atlIsOpen), closed = V.filter(function(v){ return !atlIsOpen(v); });
+        var pick = function(v){ return { c: v.casenumber, n: v.violationnumber, d: v.violationdate, code: v.violationcode, t: v.violationcodetitle, vs: v.violationstatus, cs: v.casestatus, pr: v.caseprioritydesc, inv: v.mostrecentinvestigation, ap: v.underappeal === 'Y' }; };
+        A.viol = { open: open.map(pick), closed: closed.length, recent: closed.slice(0, 15).map(pick),
+          court: V.some(function(v){ return /COURT/i.test(v.casestatus || ''); }) && open.some(function(v){ return /COURT/i.test(v.casestatus || ''); }),
+          balance: V.some(function(v){ return /BALANCE DUE/i.test(v.casestatus || ''); }) };
+        A.permits = (R[2] || []).slice(0, 25).map(function(x){ return { n: x.permitnumber, d: x.permitissuedate, t: x.permitdescription, w: x.typeofwork, s: x.status, scope: String(x.approvedscopeofwork || '').slice(0, 240), by: x.contractorname || '', co: x.certificateofoccupancydate || '' }; });
+        A.imm = (R[3] || []).map(function(x){ return { c: x.casenumber, d: x.violationdate, t: x.violationcodetitle }; });
+        A.unsafe = (R[4] || []).map(function(x){ return { c: x.casenumber, d: x.violationdate, t: x.violationcodetitle }; });
+        if (!A.lat) return;
+        return Promise.all([ both(atlPoint('Zoning_BaseDistricts', 'long_code,zoninggroup,pending,pendingbill,pendingbillurl', A.lng, A.lat)), both(atlPoint('Zoning_Overlays', 'overlay_name,overlay_symbol,code_section,pending,pendingbill', A.lng, A.lat)) ]).then(function(Z){
+          var b = Z[0] && Z[0][0];
+          if (b) { A.zoning.base = b.long_code || A.zoning.base; A.zoning.group = b.zoninggroup || ''; if (/yes/i.test(b.pending || '')) A.zoning.pending = (b.pendingbill && b.pendingbill !== 'N/A' ? 'Bill ' + b.pendingbill : 'Change pending'); }
+          A.zoning.overlays = (Z[1] || []).map(function(x){ return String(x.overlay_name || x.overlay_symbol || '').trim(); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; }).slice(0, 8);
+        });
+      });
+    }).catch(function(e){ A.err = (e && e.message) || 'lookup failed'; }).then(function(){
+      delete ATL.busy[p.id];
+      if (A.err === 'not-found') A.note = 'The city has no record for “' + addr + '”. Check the address spelling (e.g. 2413 Cecil B Moore Ave).';
+      else if (A.err) A.note = 'Couldn’t reach the city records (' + A.err + '). Tap Refresh to try again.';
+      var keep = p.atlas && !p.atlas.err && A.err ? p.atlas : null;   /* a failed refresh never wipes good records */
+      if (keep) { keep.note = A.note; } else p.atlas = A;
+      if (!A.err) {   /* fill blanks on the property from the city file — never overwrite what Stan typed */
+        if (!p.zip && A.zip) p.zip = String(A.zip).slice(0, 5);
+        if (!p.city) p.city = 'Philadelphia'; if (!p.state) p.state = 'PA';
+        if (A.prop) { if (!p.year && +A.prop.year) p.year = String(A.prop.year); if (!p.sqft && +A.prop.sqft) p.sqft = String(A.prop.sqft); }
+      }
+      touch(p); if (on()) draw();
+      if (manual) toastInfo(A.err ? (A.err === 'not-found' ? 'No city record for that address' : 'Couldn’t reach the city records') : (A.viol && A.viol.open.length ? A.viol.open.length + ' open violation' + (A.viol.open.length > 1 ? 's' : '') + ' found' : 'City records updated — no open violations'));
+    });
+  }
+  function atlasStale(p){ var a = p.atlas; if (!a) return true; var age = Date.now() - new Date(a.at).getTime(); return a.err ? age > 3600e3 : age > 7 * 864e5; }
+  function atlasAlert(p){
+    var a = p.atlas; if (!a || a.err) return '';
+    var n = a.viol ? a.viol.open.length : 0, bits = [];
+    if ((a.imm || []).length) bits.push('IMMINENTLY DANGEROUS'); if ((a.unsafe || []).length) bits.push('UNSAFE');
+    if (n) bits.push(n + ' open L&amp;I violation' + (n > 1 ? 's' : '')); if (a.viol && a.viol.court) bits.push('in court');
+    return bits.length ? '<div data-a="atlgo" style="cursor:pointer;color:#FF453A;font-weight:900;font-size:13px;margin:-4px 2px 10px">' + svg('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', 15) + ' ' + bits.join(' · ') + '</div>' : '';
+  }
+  function atlasCard(p){
+    if (!atlPhilly(p)) return '';
+    var a = p.atlas, busy = ATL.busy[p.id];
+    if (!busy && atlasStale(p) && !(ATL.tried[p.id] && Date.now() - ATL.tried[p.id] < 60000)) setTimeout(function(){ atlasRun(p, false); }, 60);
+    var linkA = 'https://atlas.phila.gov/' + encodeURIComponent((a && a.address) || atlAddr(p)), opa = a && a.opa;
+    var h = '<div class="sc-card" id="sc-atlas"><div class="sc-h" style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">Atlas · City records' + (a && a.at && !busy ? ' · ' + new Date(a.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') + '</span>'
+      + '<button class="sc-chip sm" data-a="atlas" style="color:#0A84FF;flex:none"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Looking up…' : a ? 'Refresh' : 'Look up') + '</button></div>';
+    if (!a) return h + '<div class="sc-hint">' + (busy ? 'Checking zoning, owner and open violations with the City of Philadelphia…' : 'Zoning, owner, value and L&amp;I violations from atlas.phila.gov.') + '</div></div>';
+    if (a.err) return h + '<div class="sc-hint" style="color:#FFD60A">' + E(a.note || 'Lookup failed') + '</div><div style="padding:0 14px 12px"><a class="sc-link" href="' + E(linkA) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + 'Open on Atlas</a></div></div>';
+    var V = a.viol || { open: [], closed: 0, recent: [] }, n = V.open.length, Z = a.zoning || {}, zr = atlZoneRead(Z.base), P = a.prop || {};
+    var red = function(t){ return '<div style="margin:8px 14px 0;padding:10px 12px;border-radius:12px;background:rgba(255,69,58,.14);border:1px solid rgba(255,69,58,.5);color:#FF453A;font-weight:900;font-size:14px">' + t + '</div>'; };
+    if ((a.imm || []).length) h += red('IMMINENTLY DANGEROUS — city case ' + E(a.imm[0].c) + (a.imm[0].d ? ' · ' + atlDay(a.imm[0].d) : ''));
+    if ((a.unsafe || []).length) h += red('UNSAFE building — ' + a.unsafe.length + ' open unsafe violation' + (a.unsafe.length > 1 ? 's' : ''));
+    h += '<div style="margin:8px 14px 4px;padding:12px;border-radius:12px;text-align:center;font-weight:900;font-size:17px;' + (V.err || a.violErr ? 'background:rgba(255,214,10,.12);color:#FFD60A">Violations couldn’t load — tap Refresh' : n ? 'background:rgba(255,69,58,.16);color:#FF453A">' + n + ' OPEN VIOLATION' + (n > 1 ? 'S' : '') : 'background:rgba(48,209,88,.14);color:#30D158">No open violations') + '</div>';
+    if (V.court) h += '<div class="sc-hint" style="color:#FF453A;padding-top:4px">A case is in court — the city is suing to force repairs.</div>';
+    if (V.balance) h += '<div class="sc-hint" style="color:#FF9F0A;padding-top:4px">The city lists a balance due on a violation case — fines or fees may be owed.</div>';
+    if (n) {
+      var cases = {}; V.open.forEach(function(v){ (cases[v.c] = cases[v.c] || []).push(v); });
+      h += '<div class="sc-sub" style="color:#FF453A!important">Open violations</div>' + Object.keys(cases).map(function(c){ var L = cases[c], f = L[0];
+        return '<div style="padding:8px 14px;border-top:1px solid var(--border,#2a2a2a)"><div style="font-size:12px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Case ' + E(c) + ' · ' + E(String(f.cs || '').toLowerCase()) + (f.pr ? ' · ' + E(String(f.pr).toLowerCase()) : '') + (f.ap ? ' · under appeal' : '') + '</div>'
+          + L.map(function(v){ return '<div style="display:flex;gap:8px;align-items:baseline;margin-top:4px"><b style="color:#FF453A;flex:1;min-width:0;font-size:14px;line-height:1.3">' + E(v.t || v.code) + '</b><span style="font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap">' + atlDay(v.d) + '</span></div>' + (v.code ? '<div style="font-size:11px;color:var(--muted,#8e8e93)">' + E(v.code) + ' · ' + E(String(v.vs || '').toLowerCase()) + '</div>' : ''); }).join('') + '</div>';
+      }).join('');
+    }
+    var r2 = function(l, v, col){ return v === '' || v == null ? '' : '<div class="sc-row sc-arow"><label style="color:var(--muted,#8e8e93)!important">' + l + '</label><span class="v"' + (col ? ' style="color:' + col + '"' : '') + '>' + v + '</span></div>'; };
+    h += '<div class="sc-sub">Zoning</div>'
+      + r2('Zoning', Z.base ? '<b>' + E(Z.base) + '</b>' + (zr[0] ? ' · ' + E(zr[0]) : '') : '—')
+      + r2('Allows', zr[1] ? E(zr[1]) : '')
+      + r2('Pending change', Z.pending ? E(Z.pending) : '', '#FFD60A')
+      + r2('Overlays', (Z.overlays || []).length ? Z.overlays.map(E).join('<br>') : '')
+      + r2('Historic', a.historic ? E(a.historic) : '', '#FF9F0A')
+      + '<div class="sc-sub">Property record</div>'
+      + r2('City address', E(a.address || '')) + r2('OPA #', E(opa || ''))
+      + r2('Owner', E(P.owner || '')) + r2('Mailing address', P.mail && atlNorm(P.mail).indexOf(atlNorm(a.address || '~')) !== 0 ? E(P.mail) + ' <span style="color:#FF9F0A">(owner lives elsewhere)</span>' : '')
+      + r2('Market value', +P.value ? money(+P.value) : '') + r2('Last sale', P.saleDate ? atlDay(P.saleDate) + (P.salePrice != null ? ' · ' + money(+P.salePrice) + (+P.salePrice <= 100 ? ' <span style="color:#FF9F0A">(nominal — not a market sale)</span>' : '') : '') : '')
+      + r2('Use', E([P.use, P.bldgType].filter(Boolean).join(' · ')))
+      + r2('Built', +P.year ? E(P.year) : '') + r2('Stories', +P.stories ? E(P.stories) : '') + r2('Livable sq ft', +P.sqft ? (+P.sqft).toLocaleString() : '')
+      + r2('Lot', +P.lot ? (+P.lot).toLocaleString() + ' sq ft' + (+P.front && +P.depth ? ' · ' + P.front + ' × ' + P.depth + ' ft' : '') : '')
+      + r2('Condition (city)', P.ext || P.int ? 'Outside: ' + E(ATL_COND[P.ext] || P.ext || '—') + '<br>Inside: ' + E(ATL_COND[P.int] || P.int || '—') : '')
+      + r2('Homestead', +P.homestead ? 'Yes · ' + money(+P.homestead) + ' off assessed value' : '');
+    if ((a.permits || []).length) h += '<details style="border-top:1px solid var(--border,#2a2a2a)"><summary style="padding:12px 14px;font-weight:800;cursor:pointer;list-style:none">' + svg(I.doc, 16) + ' Permits · ' + a.permits.length + '</summary>'
+      + a.permits.map(function(x){ return '<div style="padding:6px 14px 8px;border-top:1px solid var(--border,#2a2a2a)"><div style="display:flex;gap:8px"><b style="flex:1;min-width:0;font-size:13px">' + E(x.t || 'Permit') + (x.w ? ' · ' + E(String(x.w).toLowerCase()) : '') + '</b><span style="font-size:12px;color:var(--muted,#8e8e93);white-space:nowrap">' + atlDay(x.d) + '</span></div><div style="font-size:12px;color:' + (/complet|issued/i.test(x.s) ? '#30D158' : '#FFD60A') + ';font-weight:800">' + E(String(x.s || '').toLowerCase()) + (x.co ? ' · CO ' + atlDay(x.co) : '') + '</div>' + (x.scope ? '<div style="font-size:12px;color:var(--muted,#8e8e93);line-height:1.35">' + E(x.scope) + '</div>' : '') + '</div>'; }).join('') + '</details>';
+    if (V.closed) h += '<details style="border-top:1px solid var(--border,#2a2a2a)"><summary style="padding:12px 14px;font-weight:800;cursor:pointer;list-style:none;color:var(--muted,#8e8e93)">' + svg(I.doc, 16) + ' Closed / complied violations · ' + V.closed + '</summary>'
+      + (V.recent || []).map(function(v){ return '<div style="display:flex;gap:8px;padding:6px 14px;border-top:1px solid var(--border,#2a2a2a);font-size:13px"><span style="flex:1;min-width:0">' + E(v.t || v.code) + '</span><span style="color:var(--muted,#8e8e93);white-space:nowrap">' + atlDay(v.d) + '</span></div>'; }).join('') + '</details>';
+    h += '<div class="sc-hint" style="padding-top:8px">Taxes owed aren’t in the city’s open data — check them on the property page.</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px">'
+      + '<a class="sc-link" style="flex:1 1 140px;margin:0" href="' + E(linkA) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + 'Atlas</a>'
+      + '<a class="sc-link" style="flex:1 1 140px;margin:0" href="https://li.phila.gov/Property-History/search?address=' + encodeURIComponent(a.address || atlAddr(p)) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + 'L&amp;I history</a>'
+      + (opa ? '<a class="sc-link" style="flex:1 1 140px;margin:0" href="https://property.phila.gov/?p=' + E(opa) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + 'Taxes owed</a>' : '') + '</div>'
+      + (a.note ? '<div class="sc-hint" style="color:#FFD60A">' + E(a.note) + '</div>' : '') + '</div>';
+    return h;
+  }
   function listingCard(p){
     var L = p.listing || {}, H = L.history || [], has = Object.keys(L).some(function(k){ return !/^(src|srcs|updated)$/.test(k); });
     var h = '<div class="sc-card"><div class="sc-h">Listing info' + (L.updated ? ' · ' + new Date(L.updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') + '</div>';
@@ -1188,6 +1378,8 @@
       if (a === 'lread') { var tx2 = (document.getElementById('sc-lt') || {}).value || ''; if (!tx2.trim()) return; var n2 = applyListing(p, readListing(tx2), 'pasted'); touch(p); draw(); return toastInfo(n2 ? 'Filled in ' + n2 + ' item' + (n2 > 1 ? 's' : '') + ' from the listing' : 'Nothing new in that text'); }
       if (a === 'lview') { if (!viewListing(p)) toastInfo('Add the listing link first'); return; }
       if (a === 'aifill') { aiFill(p, true); return; }
+      if (a === 'atlas') { atlasRun(p, true); return; }
+      if (a === 'atlgo') { var ac = document.getElementById('sc-atlas'); if (ac) ac.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (a === 'lfetch') { b.disabled = true; b.textContent = 'Reading the listing…';
         resolve(p.zillow).then(function(r){ var n3 = r && r.details ? applyListing(p, r.details, 'link') : 0; if (r && r.price && !p.asking) { p.asking = num(r.price); n3++; } touch(p); if (on()) draw();
           if (n3) toastInfo('Filled in ' + n3 + ' item' + (n3 > 1 ? 's' : '') + ' from the listing'); if (aiMissing(p)) aiFill(p, !n3); else if (!n3) toastInfo('Nothing new on the listing'); }); return; }
