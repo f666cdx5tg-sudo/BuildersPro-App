@@ -40,7 +40,7 @@ async def scanner(b, name, url, scan, **kw):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
-    ok(await pg.evaluate("APP_VERSION") == '7.0.12', name + ': beta 7.0.11')
+    ok(await pg.evaluate("APP_VERSION") == '7.0.13', name + ': beta 7.0.12')
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
     await pg.evaluate(SEED); await pg.evaluate("try { bpSetActiveJob('j1') } catch(e){}")
     # feet-inches reading
@@ -193,7 +193,21 @@ async def ledger(b, name, url):
       var d = bpRentDocsData.ledgerPdf(p, '2026-12'); return [L.units.map(function(x){ return [x.u.name, x.repSum]; }), L.noUnit.length, d.pages, d.blob.size]; })()""")
     ok(['#3', 180] in r[0] and ['#2', 60] in r[0] and r[1] == 0, name + ': repairs show under their units ' + str(r[0]))
     ok(r[2] >= 1 and r[3] > 20000, name + ': owner ledger PDF builds (%d pages)' % r[2])
-    # picker shows unit chips
+    # v6.9.78: spaces belong to a unit or the building; shared repairs show once, as Building
+    await pg.evaluate("""DB.rooms.push({id:'rb',jobId:'rp1',name:'Basement'}); DB.rooms.find(function(r){ return r.id === 'rk'; }).unitId = 'ru3';
+      DB.punchlist.find(function(r){ return r.id === 'k1'; }).ledgerUnit = '';
+      DB.punchlist.push({id:'b1',roomId:'rb',jobId:'rp1',text:'Sump pump',value:400,created:'2026-12-06T10:00:00Z',ownerLedger:'2026-12'});""")
+    r2 = await pg.evaluate("""(() => { var p = DB.jobs.find(function(j){ return j.id === 'rp1'; }); DB.rooms.find(function(r){ return r.id === 'rb'; }).unitId = 'building';
+      var L = bpRentDocsData.ledgerData(p, '2026-12'); var d = bpRentDocsData.ledgerPdf(p, '2026-12');
+      return [L.units.map(function(x){ return [x.u.name, x.repSum]; }), L.buildingSum, L.noUnit.length, L.spent, d.blob.size > 20000]; })()""")
+    ok(['#3', 180] in r2[0] and r2[1] == 400 and r2[2] == 0 and r2[3] == 640 and r2[4], name + ': space→unit sets its repairs; Building line counts in the total ' + str(r2))
+    host = '#modal-room-detail' if 'desktop' in url else '#s-room-detail'
+    await pg.evaluate("openRoomDetail('rk')"); await pg.wait_for_timeout(700)
+    chips = await pg.evaluate("[].map.call(document.querySelectorAll('%s #rd-sp-unit [data-su]'), function(b){ return [b.textContent, b.style.background.indexOf('rgb(10, 132, 255)') >= 0 || b.style.background === '#0A84FF']; })" % host)
+    ok([c[0] for c in chips] == ['#2', '#3', 'Building'] and chips[1][1], name + ': space shows Belongs to #2 · #3 · Building (#3 picked) ' + str(chips))
+    await pg.click(host + ' #rd-sp-unit [data-su=building]'); await pg.wait_for_timeout(200)
+    ok(await pg.evaluate("DB.rooms.find(function(r){ return r.id === 'rk'; }).unitId") == 'building', name + ': tapping Building moves the space to the building')
+    await pg.screenshot(path='/tmp/s76/%s-space-unit.png' % name.replace(' ', '_'))
     await pg.evaluate("window.bpRentOpen && window.bpRentOpen()"); await pg.wait_for_timeout(300)
     ok(not errs, name + ': no page errors ' + str(errs[:3]))
     await ctx.close()
