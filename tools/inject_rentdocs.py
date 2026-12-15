@@ -11,6 +11,11 @@ PATCHES = [
    "'Repair from text</button>' : '')\n      + (U.length ? '<button type=\"button\" class=\"rt-add blue\" data-a=\"docs\">' + svg('<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/>', 18) + 'Statements &amp; ledgers</button>' : '') + '</div>';"),
   ("    if (a === 'stmts') return window.bpRentStatements();",
    "    if (a === 'docs' || a === 'stmts') return window.bpRentDocs ? window.bpRentDocs() : window.bpRentStatements();   /* v6.9.73 */"),
+  # v6.9.74: the Rent / Late cards on Rentals were cutting off "$1,700.00" on iPhone
+  (".rt-sum b{display:block;font-size:18px;font-weight:900;white-space:nowrap}",
+   ".rt-sum b{display:block;font-size:clamp(14px,4.6vw,18px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"),
+  ("h += '<div class=\"rt-sum\"><div><span>Rent</span><b>' + money(monthRent) + '</b></div><div><span>Late</span><b style=\"color:' + (late ? '#FF453A' : '#30D158') + '\">' + (late ? money(owed) : 'None')",
+   "var sumMoney = function(n){ n = Math.round((+n || 0) * 100) / 100; return n % 1 ? money(n) : '$' + n.toLocaleString('en-US'); };   /* v6.9.74: whole dollars fit the card */\n    h += '<div class=\"rt-sum\"><div><span>Rent</span><b>' + sumMoney(monthRent) + '</b></div><div><span>Late</span><b style=\"color:' + (late ? '#FF453A' : '#30D158') + '\">' + (late ? sumMoney(owed) : 'None')"),
 ]
 for f in ['index.html', 'desktop.html', 'beta/index.html', 'beta/desktop.html']:
     p = os.path.join(ROOT, f); s = open(p, encoding='utf-8').read()

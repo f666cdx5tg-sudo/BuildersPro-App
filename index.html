@@ -1632,7 +1632,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.73';
+var APP_VERSION = '6.9.74';
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -35537,7 +35537,7 @@ html,body{background:var(--bg) !important}
   + '.rt-ib{width:42px;height:42px;border-radius:21px;border:none;background:var(--card2,#2c2c2e);color:var(--text,#fff);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}'
   + '#bp-rent .rt-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px));width:100%;max-width:760px;margin:0 auto;box-sizing:border-box}'
   + '.rt-sum{display:flex;gap:8px;margin-bottom:12px}.rt-sum div{flex:1;background:var(--card,#1c1c1e);border-radius:14px;padding:10px 12px;min-width:0}'
-  + '.rt-sum b{display:block;font-size:18px;font-weight:900;white-space:nowrap}.rt-sum span{white-space:nowrap;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#8e8e93)}'
+  + '.rt-sum b{display:block;font-size:clamp(14px,4.6vw,18px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rt-sum span{white-space:nowrap;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#8e8e93)}'
   + '.rt-card{background:var(--card,#1c1c1e);border-radius:16px;margin-bottom:12px;overflow:hidden}'
   + '.rt-ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border,#2a2a2a)}'
   + '.rt-ph .t{flex:1;min-width:0}.rt-ph .t b{display:block;font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rt-ph .t small{color:var(--muted,#8e8e93);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}'
@@ -35607,7 +35607,8 @@ html,body{background:var(--bg) !important}
     var SD = stmtWindow() ? stmtDue() : [];
     if (SD.length) h += '<button type="button" class="rt-u rt-card" data-a="stmts" style="border:1.5px solid rgba(255,159,10,.5);background:rgba(255,159,10,.1);border-radius:16px;margin-bottom:12px"><span style="color:#FF9F0A">' + svg(I.cash) + '</span><div class="n"><b style="color:#FF9F0A">' + monTxt(stmtMonth()) + ' statements ready</b><small>' + SD.length + ' to send · tap to text or email</small></div></button>';
     if (!P.length) return h + '<div class="rt-card rt-empty">' + svg(I.rent, 40) + '<br><b style="color:var(--text,#fff);font-size:17px">No rentals yet</b><br>Add a property, then its units. Each unit holds the tenant, rent, repairs and a list of appliances, windows and built-ins.</div>';
-    h += '<div class="rt-sum"><div><span>Rent</span><b>' + money(monthRent) + '</b></div><div><span>Late</span><b style="color:' + (late ? '#FF453A' : '#30D158') + '">' + (late ? money(owed) : 'None') + '</b></div><div><span>Repairs</span><b style="color:' + (openRep ? '#FF453A' : '#30D158') + '">' + openRep + '</b></div></div>';
+    var sumMoney = function(n){ n = Math.round((+n || 0) * 100) / 100; return n % 1 ? money(n) : '$' + n.toLocaleString('en-US'); };   /* v6.9.74: whole dollars fit the card */
+    h += '<div class="rt-sum"><div><span>Rent</span><b>' + sumMoney(monthRent) + '</b></div><div><span>Late</span><b style="color:' + (late ? '#FF453A' : '#30D158') + '">' + (late ? sumMoney(owed) : 'None') + '</b></div><div><span>Repairs</span><b style="color:' + (openRep ? '#FF453A' : '#30D158') + '">' + openRep + '</b></div></div>';
     P.forEach(function(p){
       var us = units(p.id);
       h += '<div class="rt-card"><div class="rt-ph">' + svg(I.rent) + '<div class="t"><b>' + E(p.name) + '</b><small>' + E([p.address, p.city].filter(Boolean).join(', ') || (us.length + (us.length === 1 ? ' unit' : ' units'))) + '</small></div>'
@@ -39662,8 +39663,8 @@ html,body{background:var(--bg) !important}
    • Money is a running account per unit: every month's rent from move-in, + a late fee when the
      month isn't paid in full by due day + grace, − every payment. Prepaid money shows as a credit.
      Late fees can be waived per month.
-   • Ledger expenses = the property's job expenses dated in the month, only from the day it became a
-     rental (first move-in / lease start), so renovation costs never land on an owner ledger.
+   • Ledger repairs = only the expenses / unit repairs Stan picks for that month (v6.9.74, "Select" on
+     each owner ledger). Nothing is added by itself, so renovation costs never land on a ledger.
    • Auto-send: settings + sent log live in DB.rentdocs (syncs). A monthly scheduled task builds the same
      PDFs from this code (window.bpRentDocsBuild) and emails them from Stan's Gmail, bcc Stan.
    Same block on the iPhone field app and the Command Center, live and beta. ══════════════════════════ */
@@ -39724,15 +39725,18 @@ html,body{background:var(--bg) !important}
     all.forEach(function(r){ bal = Math.round((bal + r.amt) * 100) / 100; r.bal = bal; });
     return { rows: all, bal: bal };
   }
-  function rentalStart(p){
-    var ds = []; units(p.id).forEach(function(u){ var t = u.tenant || {}, L = u.lease || {}; if (t.moveIn) ds.push(t.moveIn); if (L.start) ds.push(L.start); (u.pastTenants || []).forEach(function(pt){ if (pt.tenant && pt.tenant.moveIn) ds.push(pt.tenant.moveIn); }); });
-    ds.sort(); return p.ledgerFrom || ds[0] || '';
+  /* v6.9.74 — Stan: "do not add repair cost unless i add it to the ledger. i want to be able to select
+     repair cost if there are any". Nothing lands on an owner ledger by itself any more: he picks each
+     expense or unit repair (with a cost) for a month; the pick is saved on the item as ownerLedger = 'YYYY-MM'. */
+  function costItems(p){
+    var us = {}; units(p.id).forEach(function(u){ us[u.id] = u; });
+    var X = (DB.expenses || []).filter(function(x){ return x && x.jobId === p.id && !x.deleted && +x.amount; }).map(function(x){
+      return { src: 'exp', o: x, id: x.id, date: String(x.date || '').slice(0, 10), who: x.vendor || x.category || 'Expense', desc: x.desc || x.description || '', amount: +x.amount || 0 }; });
+    var Rp = (DB.punchlist || []).filter(function(r){ return r && us[r.roomId] && !r.deleted && +r.value; }).map(function(r){
+      return { src: 'rep', o: r, id: r.id, date: String(r.completedAt || r.created || '').slice(0, 10), who: 'Repair · ' + (us[r.roomId].name || 'unit'), desc: r.text || '', amount: +r.value || 0 }; });
+    return X.concat(Rp).sort(function(a, b){ return a.date.localeCompare(b.date); });
   }
-  function expensesIn(p, from, to){
-    var st = rentalStart(p);
-    return (DB.expenses || []).filter(function(x){ if (!x || x.jobId !== p.id || x.deleted || x.offLedger) return false; var d = String(x.date || '').slice(0, 10); return d && d >= from && d <= to && (!st || d >= st); })
-      .sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
-  }
+  function onLedger(p, k1, k2){ return costItems(p).filter(function(x){ var m = x.o.ownerLedger; return m && m >= k1 && m <= (k2 || k1); }); }
 
   /* ── statement + ledger numbers ── */
   function stmtData(u, k){
@@ -39755,12 +39759,12 @@ html,body{background:var(--bg) !important}
       var endBal = acc.rows.filter(function(r){ return r.d <= to; }).reduce(function(s, r){ return r.bal; }, 0);
       return { u: u, tenant: has ? t.name : 'Vacant', rent: sum('rent'), late: sum('late'), paid: -sum('pay'), bal: has ? endBal : 0, ytd: ytd, pays: inM.filter(function(r){ return r.kind === 'pay'; }) };
     });
-    var X = expensesIn(p, from, to), XY = expensesIn(p, yfrom, to);
+    var X = onLedger(p, k), XY = onLedger(p, k.slice(0, 4) + '-01', k);
     var tot = function(a, f){ return a.reduce(function(s, x){ return s + (+f(x) || 0); }, 0); };
     var collected = tot(U, function(x){ return x.paid; }), spent = tot(X, function(x){ return x.amount; });
     var collYtd = tot(U, function(x){ return x.ytd; }), spentYtd = tot(XY, function(x){ return x.amount; });
     return { p: p, k: k, units: U, exp: X, collected: collected, spent: spent, net: collected - spent, owed: tot(U, function(x){ return x.bal > 0 ? x.bal : 0; }),
-      ytd: { collected: collYtd, spent: spentYtd, net: collYtd - spentYtd }, start: rentalStart(p) };
+      ytd: { collected: collYtd, spent: spentYtd, net: collYtd - spentYtd } };
   }
 
   /* ── PDF drawing (letter page, same look as the other BuildersPro reports) ── */
@@ -39834,12 +39838,11 @@ html,body{background:var(--bg) !important}
     if (P.length) { D.head('Payments received'); var xp = [M, M + 170, M + 560, W - M - 210]; P.forEach(function(r){ D.cols(r, xp, '500 22px ' + FONT, '#222', 3); }); }
     D.head('Repairs & expenses');
     if (!L.exp.length) D.wrap('None this month.', '500 23px ' + FONT, '#8e8e93');
-    else { var xe = [M, M + 170, M + 470, W - M - 210]; L.exp.forEach(function(x){ D.cols([dayTxt(x.date), x.vendor || x.category || '', x.desc || x.description || '', money(x.amount)], xe, '500 22px ' + FONT, '#222', 3); }); D.rule(); D.cols(['', '', 'Total expenses', money(L.spent)], xe, '800 23px ' + FONT, '#111', 3); }
+    else { var xe = [M, M + 170, M + 470, W - M - 210]; L.exp.forEach(function(x){ D.cols([dayTxt(x.date), x.who, x.desc, money(x.amount)], xe, '500 22px ' + FONT, '#222', 3); }); D.rule(); D.cols(['', '', 'Total expenses', money(L.spent)], xe, '800 23px ' + FONT, '#111', 3); }
     D.head('Summary — ' + monTxt(k));
     D.kv('Rent collected', money(L.collected), '#1f9d48'); D.kv('Repairs & expenses', money(-L.spent), L.spent ? '#d70015' : null);
     D.kv('Net to owner', money(L.net), L.net < 0 ? '#d70015' : '#111', true); if (L.owed > 0.004) D.kv('Rent still owed by tenants', money(L.owed), '#d70015');
     D.head('Year to date — ' + k.slice(0, 4)); D.kv('Collected', money(L.ytd.collected)); D.kv('Repairs & expenses', money(-L.ytd.spent)); D.kv('Net to owner', money(L.ytd.net), L.ytd.net < 0 ? '#d70015' : '#111', true);
-    if (L.start) { D.gap(10); D.wrap('Expenses are counted from ' + dayTxt(L.start) + ', when the property became a rental.', '500 20px ' + FONT, '#8e8e93'); }
     var r = D.done(); r.name = ('Owner Ledger ' + monTxt(k) + ' ' + (p.address || p.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
   function stmtEmail(u, k){ var p = job(u.jobId) || {}, S = stmtData(u, k), t = u.tenant || {};
@@ -39881,7 +39884,7 @@ html,body{background:var(--bg) !important}
     + '#bp-rd .rd-day{width:64px;min-height:36px;margin:0;text-align:center}';
   document.head.appendChild(CSS);
   function svg(p, s){ return '<svg viewBox="0 0 24 24" style="width:' + (s || 20) + 'px;height:' + (s || 20) + 'px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0">' + p + '</svg>'; }
-  var IC = { back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', text: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/>', person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>', ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
+  var IC = { back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', text: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/>', person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>', ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', wrench: '<path d="M14.7 6.3a4 4 0 00-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 005.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>' };
   var V = { k: null, kl: null, root: null };
   function defStmtMonth(){ var d = new Date(); return monKey(d.getDate() >= 20 ? new Date(d.getFullYear(), d.getMonth() + 1, 1) : d); }
   function defLedgerMonth(){ var d = new Date(); return monKey(d.getDate() <= 15 ? new Date(d.getFullYear(), d.getMonth() - 1, 1) : d); }
@@ -39915,6 +39918,7 @@ html,body{background:var(--bg) !important}
       h += '<div class="rd-card"><div class="rd-row"><div class="rd-n"><b>' + E(p.name) + '</b><span style="color:' + (L.net < 0 ? '#FF453A' : '#30D158') + '">Net ' + money(L.net) + '</span></div>'
         + '<small>Collected ' + money(L.collected) + ' · expenses ' + money(L.spent) + (L.owed > 0.004 ? ' · <span style="color:#FF453A">owed ' + money(L.owed) + '</span>' : '') + '</small>'
         + '<div data-a="owner" data-p="' + E(p.id) + '" style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;color:' + (p.ownerEmail ? 'var(--text,#f0f0f0)' : '#FF9F0A') + ';font-weight:800;font-size:14px">' + svg(IC.person, 18) + '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (p.ownerName || p.ownerEmail ? E([p.ownerName, p.ownerEmail].filter(Boolean).join(' · ')) : 'Add the owner’s name and email') + '</span><span style="color:#0A84FF;font-size:13px">Edit</span></div>'
+        + pickRow(p, L)
         + (log ? '<small style="color:#30D158">' + E(sentTxt(log)) + '</small>' : '')
         + '<div class="rd-acts"><button class="rd-b" data-a="lpdf" data-p="' + E(p.id) + '">' + svg(IC.ledger, 16) + 'PDF</button>'
         + '<button class="rd-b' + (p.ownerEmail ? ' go' : ' warn') + '" data-a="lmail" data-p="' + E(p.id) + '">' + svg(IC.mail, 16) + (p.ownerEmail ? 'Email' : 'No email') + '</button></div></div></div>'; });
@@ -39924,6 +39928,38 @@ html,body{background:var(--bg) !important}
       + '<div class="rd-row"><small style="white-space:normal;line-height:1.4">' + (S.auto ? 'On. Each one goes from your Gmail with the PDF attached and a copy to you. Anything already sent that month is skipped. Tenants and owners with no email are skipped — you’ll see them here.' : 'Off. Turn it on once the PDFs look right.') + '</small></div></div>';
     h += '<div class="rd-h">Statement settings</div><div class="rd-card"><div class="rd-row" style="font-size:14px;font-weight:700">Late fee and grace days come from each unit’s lease. "Statement is from" and "How to pay" are set per property in Rentals › Statement.</div></div>';
     R.innerHTML = h + '</div>'; R.querySelector('.rd-body').scrollTop = st;
+  }
+  function pickRow(p, L){
+    var inMon = costItems(p).filter(function(x){ return x.date.slice(0, 7) === V.kl && !x.o.ownerLedger; }).length;
+    return '<div data-a="pick" data-p="' + E(p.id) + '" style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;font-weight:800;font-size:14px">' + svg(IC.wrench, 18)
+      + '<span style="flex:1;min-width:0;line-height:1.3">' + (L.exp.length ? 'Repairs ' + L.exp.length + ' · <span style="color:#FF453A">' + money(L.spent) + '</span>' : 'Repairs: none') + (inMon ? ' <span style="color:var(--muted,#8e8e93)">· ' + inMon + ' to pick</span>' : '') + '</span><span style="color:#0A84FF;font-size:13px">Select</span></div>';
+  }
+  function pickSheet(p){
+    var k = V.kl, older = false, ov = document.createElement('div'); ov.id = 'rd-pick';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.55);display:flex;align-items:' + (MAC ? 'center' : 'flex-end') + ';justify-content:center';
+    function paint(){
+      var all = costItems(p), list = all.filter(function(x){ return x.o.ownerLedger === k || (!x.o.ownerLedger && (older ? x.date.slice(0, 7) <= k : x.date.slice(0, 7) === k)); }).reverse();
+      var picked = all.filter(function(x){ return x.o.ownerLedger === k; }), sum = picked.reduce(function(s, x){ return s + x.amount; }, 0);
+      ov.innerHTML = '<div class="bp-fit-skip" data-bp-wrap="1" style="background:var(--card,#1c1c1e);color:var(--text,#fff);width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;border-radius:' + (MAC ? '18px' : '18px 18px 0 0') + ';padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));font-family:inherit;box-sizing:border-box">'
+        + '<div style="font-size:19px;font-weight:900;line-height:1.25">Pick repairs · ' + E(monTxt(k)) + '</div>'
+        + '<div style="font-size:13px;color:var(--muted,#8e8e93);font-weight:700;margin:4px 0 10px;line-height:1.35">' + E(p.name) + ' owner ledger · tap to add or remove · ' + picked.length + ' added · <span style="color:#FF453A">' + money(sum) + '</span></div>'
+        + '<div style="flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch">'
+        + (list.length ? list.map(function(x){ var on = x.o.ownerLedger === k;
+            return '<button data-t="' + E(x.src + ':' + x.id) + '" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;min-height:56px;padding:8px 10px;margin-top:6px;border-radius:12px;font:inherit;cursor:pointer;color:var(--text,#fff);background:' + (on ? 'rgba(10,132,255,.14)' : 'transparent') + ';border:1px solid ' + (on ? '#0A84FF' : 'var(--border,#333)') + '">'
+              + '<span style="width:24px;height:24px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid ' + (on ? '#0A84FF' : '#636366') + ';background:' + (on ? '#0A84FF' : 'transparent') + ';color:#fff">' + (on ? svg('<path d="M5 12l5 5 9-10"/>', 16) : '') + '</span>'
+              + '<span style="flex:1;min-width:0"><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;font-weight:800;line-height:1.3;overflow:hidden;white-space:normal;overflow-wrap:anywhere">' + E(x.who) + (x.desc ? ' — ' + E(x.desc) : '') + '</b><small style="display:block;font-size:12.5px;color:var(--muted,#8e8e93);font-weight:700">' + E(dayTxt(x.date)) + '</small></span>'
+              + '<b style="flex:none;font-size:15px;font-weight:900;color:' + (on ? '#FF453A' : 'var(--text,#fff)') + '">' + money(x.amount) + '</b></button>'; }).join('')
+          : '<div style="padding:14px 4px;font-weight:700;color:var(--muted,#8e8e93)">No repairs or expenses dated ' + E(monTxt(k)) + ' for this property.</div>')
+        + (older ? '' : '<button data-x="older" style="' + BTN('transparent', '#0A84FF', 1) + '">Show earlier months too</button>')
+        + '</div><button data-x="close" style="' + BTN('#0A84FF', '#fff') + ';flex:none">Done</button></div>';
+    }
+    paint(); document.body.appendChild(ov);
+    ov.onclick = function(ev){ if (ev.target === ov) { ov.remove(); draw(); return; }
+      var t = ev.target.closest('[data-t]'), x = ev.target.closest('[data-x]');
+      if (t) { var id = t.getAttribute('data-t'), it = costItems(p).find(function(c){ return c.src + ':' + c.id === id; }); if (!it) return;
+        it.o.ownerLedger = it.o.ownerLedger === k ? '' : k; it.o.updatedAt = iso(); persist(); var sc = ov.querySelector('div[style*="overflow:auto"]'), top = sc ? sc.scrollTop : 0; paint(); sc = ov.querySelector('div[style*="overflow:auto"]'); if (sc) sc.scrollTop = top; return; }
+      if (x && x.getAttribute('data-x') === 'older') { older = true; paint(); return; }
+      if (x && x.getAttribute('data-x') === 'close') { ov.remove(); draw(); } };
   }
   function unitById(i){ return (DB.rooms || []).find(function(r){ return r && r.id === i; }); }
   function share(doc, mail, type, key, k){
@@ -39961,14 +39997,12 @@ html,body{background:var(--bg) !important}
       + '<div style="font-size:19px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Owner · ' + E(p.name) + '</div>'
       + (!p.ownerName && !p.ownerEmail && (p.client || p.clientEmail) ? '<div style="font-size:12.5px;color:#FF9F0A;font-weight:800;margin-top:6px">Filled from this job’s client — change it if the owner is someone else.</div>' : '')
       + f('Owner name', 'name', p.ownerName || (!p.ownerEmail ? p.client : '')) + f('Email', 'email', p.ownerEmail || (!p.ownerName ? p.clientEmail : ''), 'email', 'email') + f('Cell', 'phone', p.ownerPhone || (!p.ownerName && !p.ownerEmail ? p.clientPhone : ''), 'tel', 'tel')
-      + f('Count expenses from (date)', 'from', p.ledgerFrom || rentalStart(p), 'date')
-      + '<div style="font-size:12px;color:var(--muted,#8e8e93);font-weight:700;margin-top:6px">Expenses before this date (the renovation) stay off the owner ledger.</div>'
       + '<div style="display:flex;gap:8px;margin-top:14px"><button data-x="no" style="' + BTN('transparent', 'var(--text,#fff)', 1) + ';margin-top:0">Cancel</button><button data-x="ok" style="' + BTN('#0A84FF', '#fff') + ';margin-top:0">Save</button></div></div>';
     document.body.appendChild(ov);
     ov.onclick = function(ev){ var b = ev.target.closest('[data-x]'); if (ev.target === ov) return ov.remove(); if (!b) return;
       if (b.getAttribute('data-x') === 'ok') { var g = function(k){ return String((document.getElementById('rdo-' + k) || {}).value || '').trim(); };
         var em = g('email'); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('Check the email address'); return; }
-        p.ownerName = g('name'); p.ownerEmail = em; p.ownerPhone = g('phone'); var fr = g('from'); p.ledgerFrom = fr && fr !== rentalStart(p) ? fr : (p.ledgerFrom && fr ? fr : ''); p.updatedAt = iso(); persist(); }
+        p.ownerName = g('name'); p.ownerEmail = em; p.ownerPhone = g('phone'); p.updatedAt = iso(); persist(); }
       ov.remove(); draw(); };
   }
   function waiveSheet(u){
@@ -39993,11 +40027,12 @@ html,body{background:var(--bg) !important}
       if (a === 'stext' && u) { var t = u.tenant || {}, txt = (A() && A().stmtText ? A().stmtText(u, V.k) : '') || ('Rent statement ' + monTxt(V.k) + ': ' + money(stmtData(u, V.k).total) + ' due ' + dayTxt(stmtData(u, V.k).due)); logSent('stmt', u.id, V.k, 'text', t.phone); location.href = 'sms:' + String(t.phone || '').replace(/\D/g, '').slice(-10) + '&body=' + encodeURIComponent(txt); return draw(); }
       if (a === 'waive' && u) return waiveSheet(u);
       if (a === 'owner' && p) return ownerSheet(p);
+      if (a === 'pick' && p) return pickSheet(p);
       if (a === 'lpdf' && p) return share(ledgerPdf(p, V.kl), null, 'ledger', p.id, V.kl);
       if (a === 'lmail' && p) { if (!p.ownerEmail) return ownerSheet(p); return share(ledgerPdf(p, V.kl), ledgerEmail(p, V.kl), 'ledger', p.id, V.kl); }
     } catch(err){ console.error(err); alert('Could not make the PDF: ' + err.message); }
   }
   function onChange(e){ var el = e.target, k = el.getAttribute && el.getAttribute('data-s'); if (!k) return; var n = Math.max(1, Math.min(28, parseInt(el.value, 10) || 1)); var S = settings(); S[k] = n; S.updatedAt = iso(); persist(); draw(); }
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.73 — rent statements + owner ledgers');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.74 — rent statements + owner ledgers (repairs picked by hand)');
 })();
 </script>

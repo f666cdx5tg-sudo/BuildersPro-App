@@ -1,5 +1,5 @@
-"""v6.9.73 — Rentals › Statements & ledgers: tenant statement PDFs with balance + automatic late fee,
-owner ledgers (rent per unit, repairs & expenses since the property became a rental, net), owner info,
+"""v6.9.73 / v6.9.74 — Rentals › Statements & ledgers: tenant statement PDFs with balance + automatic late fee,
+owner ledgers (rent per unit, only the repairs Stan picks for the month (v6.9.74), net), owner info,
 waive a late fee, sent log, auto-send switch, and the build used by the monthly Gmail send.
 Clock fixed at Dec 15 2026. Live + beta, iPhone + Mac."""
 import subprocess, time, asyncio, os, datetime, base64
@@ -15,6 +15,7 @@ DB.expenses=DB.expenses||[];
 DB.expenses.push({id:'x1',jobId:'rp1',date:'2026-08-30',desc:'Refrigerator (renovation)',vendor:'Home Depot',amount:776.23});
 DB.expenses.push({id:'x2',jobId:'rp1',date:'2026-11-15',desc:'Toilet flapper + labor',vendor:'Ace Plumbing',amount:250});
 DB.expenses.push({id:'x3',jobId:'rp1',date:'2026-12-03',desc:'Smoke detector',vendor:'Lowes',amount:100});
+DB.punchlist=DB.punchlist||[]; DB.punchlist.push({id:'r1',jobId:'rp1',roomId:'ru3',text:'Leaky faucet',value:120,done:true,created:'2026-11-20T15:00:00.000Z'});
 DB.jobs.push({id:'oj1',name:'Other Job',status:'Active'}); DB.expenses.push({id:'x4',jobId:'oj1',date:'2026-11-15',desc:'Not this property',amount:999});
 (typeof save==='function'?save():saveDB()); 1"""
 fails = []; checks = 0
@@ -46,10 +47,28 @@ async def run(b, name, url, ver, **kw):
     ok(abs(D['s2']) < 0.01, name + ': Delia paid ahead — $0 due for December')
     ok(abs(D['s2j'] - 1700) < 0.01, name + ': January statement = $1,700 (credit used up)')
     ok(abs(D['s3'] - 1150) < 0.01 and abs(D['s3fees'] - 150) < 0.01, name + ': Bob owes $1,150 incl. 2 automatic $75 late fees (' + str(D['s3']) + ')')
-    ok(D['lex'] == ['x2'], name + ': Nov ledger: only the plumber — renovation + other job left off ' + str(D['lex']))
-    ok(abs(D['lc'] - 4400) < 0.01 and abs(D['ls'] - 250) < 0.01 and abs(D['ln'] - 4150) < 0.01, name + ': Nov collected $4,400 − $250 = net $4,150')
+    ok(D['lex'] == [] and D['l12ex'] == [] and abs(D['ls']) < 0.01, name + ': v6.9.74 no repair cost on a ledger until picked ' + str(D['lex']))
+    ok(abs(D['lc'] - 4400) < 0.01 and abs(D['ln'] - 4400) < 0.01, name + ': Nov collected $4,400, net $4,400 with nothing picked')
     ok(abs(D['lo'] - 75) < 0.01 and D['lu'][0][4] == -1700, name + ': Bob owes $75 at month end; Delia shows a $1,700 credit ' + str(D['lu']))
-    ok(D['l12ex'] == ['x3'] and abs(D['ytd']['spent'] - 350) < 0.01, name + ': Dec ledger + year-to-date expenses $350')
+    # Rent card fits (Stan: "the money is not fitting into cell")
+    F = await pg.evaluate("""(()=>{ bpRentOpen(); const b=[...document.querySelectorAll('#bp-rent .rt-sum b')]; return {t:b.map(x=>x.textContent), fit:b.every(x=>x.scrollWidth<=x.clientWidth+1)}; })()""")
+    ok(F['t'][0] == '$2,700' and F['fit'], name + ': Rent card shows $2,700 and every summary number fits ' + str(F))
+    # pick repairs by hand (Stan: "i want to be able to select repair cost if there are any")
+    await pg.click('#bp-rd [data-a=pick]'); await pg.clock.run_for(200)
+    pt = await pg.evaluate("document.getElementById('rd-pick').innerText")
+    ok('Toilet flapper' in pt and 'Leaky faucet' in pt and 'Refrigerator' not in pt and 'Smoke detector' not in pt and 'Not this property' not in pt, name + ': November picker lists the Nov expense + the unit repair only')
+    await pg.click('#rd-pick [data-x=older]'); await pg.clock.run_for(100)
+    ok('Refrigerator' in await pg.evaluate("document.getElementById('rd-pick').innerText"), name + ': "Show earlier months" reaches older costs')
+    await pg.click('#rd-pick [data-t="exp:x2"]'); await pg.click('#rd-pick [data-t="rep:r1"]'); await pg.click('#rd-pick [data-x=close]'); await pg.clock.run_for(200)
+    D = await pg.evaluate("(()=>{ const L=bpRentDocsData.ledgerData(DB.jobs.find(x=>x.id==='rp1'),'2026-11'); return {ex:L.exp.map(x=>x.id), s:L.spent, n:L.net}; })()")
+    ok(D['ex'] == ['x2', 'r1'] and abs(D['s'] - 370) < 0.01 and abs(D['n'] - 4030) < 0.01, name + ': picked plumber $250 + repair $120 → net $4,030 ' + str(D))
+    ok('Repairs 2 ·' in await pg.evaluate("document.getElementById('bp-rd').innerText"), name + ': ledger card shows 2 repairs picked')
+    await pg.click('#bp-rd [data-a="m+"][data-w=kl]'); await pg.clock.run_for(100)
+    await pg.click('#bp-rd [data-a=pick]'); await pg.click('#rd-pick [data-t="exp:x3"]'); await pg.click('#rd-pick [data-x=close]')
+    await pg.click('#bp-rd [data-a="m-"][data-w=kl]'); await pg.clock.run_for(100)
+    ok(abs(await pg.evaluate("bpRentDocsData.ledgerData(DB.jobs.find(x=>x.id==='rp1'),'2026-12').ytd.spent") - 470) < 0.01, name + ': Dec pick + year to date $470')
+    await pg.click('#bp-rd [data-a=pick]'); await pg.click('#rd-pick [data-t="rep:r1"]'); await pg.click('#rd-pick [data-x=close]')
+    ok(abs(await pg.evaluate("bpRentDocsData.ledgerData(DB.jobs.find(x=>x.id==='rp1'),'2026-11').spent") - 250) < 0.01, name + ': tapping again takes a repair off')
     txt = await pg.evaluate("document.getElementById('bp-rd').innerText")
     ok('Delia Avery' in txt and 'Bob Late' in txt and '$1,150.00' in txt, name + ': both tenants listed with balances')
     ok('Add the owner' in txt, name + ': asks for the owner when missing')
@@ -102,10 +121,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '6.9.73', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '6.9.73', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '7.0.8', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.8', **mac)
+            await run(b, 'Live iPhone', 'index.html', '6.9.74', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '6.9.74', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '7.0.9', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.9', **mac)
             await pdfshots(b)
             await b.close()
     finally: srv.terminate()
