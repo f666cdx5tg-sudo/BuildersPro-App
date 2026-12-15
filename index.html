@@ -1632,8 +1632,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.76';
-var APP_BUILD = '139';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '6.9.77';
+var APP_BUILD = '140';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -39651,6 +39651,128 @@ html,body{background:var(--bg) !important}
   console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.70 — Plans (blueprints) on every job');
 })();
 </script>
+<script id="v6977">
+/* ══ v6.9.77 — PDF READER INSIDE THE APP ════════════════════════════════════════════════════════════
+   Stan (Dec 15, 2026): "i want to be able to see the statement prior to it going out. add a pdf reader
+   into the app."
+   • window.bpPdfReader({ name, imgs | blob | src, sub, actions:[{label, color, primary, run}] })
+     full-screen reader: every page, pinch or − / + to zoom, double-tap to zoom in/out, page x of y,
+     buttons along the bottom (Email, Text, Share…).
+   • PDFs the app makes (rent statements, owner ledgers) hand over their page pictures, so they open
+     instantly with no signal. Any other PDF (leases, documents) is drawn with pdf.js (cdnjs; needs signal
+     the first time it loads).
+   • openDocSrc (tapping a PDF in Documents, a lease file…) now opens PDFs here instead of a new tab;
+     pictures still open the old way.
+   Same block on the iPhone field app and the Command Center, live and beta. ════════════════════════ */
+(function(){
+  'use strict';
+  if (window.__bp6977) return; window.__bp6977 = 1;
+  var MAC = !document.getElementById('s-home');
+  var PDFJS = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'];
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function svg(p, s){ return '<svg viewBox="0 0 24 24" style="width:' + (s || 20) + 'px;height:' + (s || 20) + 'px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0">' + p + '</svg>'; }
+  var pdfReady = null;
+  function loadPdf(){
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfReady) return pdfReady;
+    pdfReady = new Promise(function(res, rej){
+      var i = 0;
+      (function next(){
+        if (i >= PDFJS.length) { pdfReady = null; return rej(new Error('Could not load the PDF reader — check your signal and try again')); }
+        var url = PDFJS[i++], s = document.createElement('script'); s.src = url; s.async = true;
+        s.onload = function(){ if (!window.pdfjsLib) return next(); try { pdfjsLib.GlobalWorkerOptions.workerSrc = url.replace('pdf.min.js', 'pdf.worker.min.js'); } catch(e){} res(window.pdfjsLib); };
+        s.onerror = next; document.head.appendChild(s);
+      })();
+    });
+    return pdfReady;
+  }
+  function toBuf(o){
+    if (o.blob) return o.blob.arrayBuffer ? o.blob.arrayBuffer() : new Response(o.blob).arrayBuffer();
+    var src = String(o.src || '');
+    if (/^data:/.test(src)) { var b = atob(src.split(',')[1] || ''), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return Promise.resolve(a.buffer); }
+    return fetch(src).then(function(r){ return r.arrayBuffer(); });
+  }
+
+  var CSS = document.createElement('style'); CSS.id = 'bp-v6977-css';
+  CSS.textContent = '#bp-pdfr{position:fixed;inset:0;z-index:2147482550;background:#2c2c2e;color:#fff;display:flex;flex-direction:column;font-family:inherit}'
+    + '#bp-pdfr .pr-top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:#1c1c1e;border-bottom:1px solid #3a3a3c;flex:none}'
+    + '#bp-pdfr .pr-ib{min-width:44px;height:44px;border-radius:22px;border:1px solid #3a3a3c;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font:inherit;font-weight:800;padding:0 10px;flex:none}'
+    + '#bp-pdfr .pr-t{flex:1;min-width:0;line-height:1.2}#bp-pdfr .pr-t b{display:block;font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bp-pdfr .pr-t small{display:block;font-size:12.5px;font-weight:700;color:#aeaeb2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '#bp-pdfr .pr-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 0 18px;touch-action:pan-x pan-y}'
+    + '#bp-pdfr .pr-pages{margin:0 auto;padding:0 12px;box-sizing:border-box}'
+    + '#bp-pdfr .pr-pg{display:block;width:100%;height:auto;background:#fff;margin:0 auto 14px;box-shadow:0 4px 18px rgba(0,0,0,.45);border-radius:3px}'
+    + '#bp-pdfr .pr-msg{padding:40px 20px;text-align:center;font-weight:800;color:#d1d1d6;line-height:1.5}'
+    + '#bp-pdfr .pr-bot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#1c1c1e;border-top:1px solid #3a3a3c;flex:none}'
+    + '#bp-pdfr .pr-b{flex:1 1 30%;min-height:50px;border-radius:14px;border:1px solid #3a3a3c;background:transparent;color:#0A84FF;font:inherit;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 10px;white-space:nowrap}'
+    + '#bp-pdfr .pr-b.go{background:#0A84FF;border-color:#0A84FF;color:#fff;flex-basis:100%}';
+  document.head.appendChild(CSS);
+  var IC = { back: '<path d="M15 5l-7 7 7 7"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>' };
+
+  window.bpPdfReader = function(o){
+    o = o || {};
+    var old = document.getElementById('bp-pdfr'); if (old) old.remove();
+    var R = document.createElement('div'); R.id = 'bp-pdfr'; R.className = 'bp-fit-skip'; R.setAttribute('data-bp-wrap', '1');
+    var acts = o.actions || [];
+    R.innerHTML = '<div class="pr-top"><button class="pr-ib" data-r="close" aria-label="Back">' + svg(IC.back, 22) + '</button>'
+      + '<div class="pr-t"><b>' + E(o.name || 'PDF') + '</b><small class="pr-n">' + E(o.sub || '') + '</small></div>'
+      + '<button class="pr-ib" data-r="out" aria-label="Zoom out">' + svg(IC.minus, 20) + '</button><button class="pr-ib" data-r="in" aria-label="Zoom in">' + svg(IC.plus, 20) + '</button></div>'
+      + '<div class="pr-body"><div class="pr-pages"><div class="pr-msg">Opening…</div></div></div>'
+      + (acts.length ? '<div class="pr-bot">' + acts.map(function(a, i){ return '<button class="pr-b' + (a.primary ? ' go' : '') + '" data-act="' + i + '"' + (a.color ? ' style="color:' + a.color + '"' : '') + '>' + (a.icon ? svg(a.icon, 18) : '') + E(a.label) + '</button>'; }).join('') + '</div>' : '');
+    document.body.appendChild(R);
+    var body = R.querySelector('.pr-body'), box = R.querySelector('.pr-pages'), zoom = 1, n = 0;
+    var maxW = function(){ return Math.min(body.clientWidth, MAC ? 900 : 9999); };
+    function setZoom(z, cx, cy){
+      z = Math.max(1, Math.min(4, z)); var k = z / zoom; if (Math.abs(k - 1) < 0.001) return;
+      cx = cx == null ? body.clientWidth / 2 : cx; cy = cy == null ? body.clientHeight / 2 : cy;
+      var sx = body.scrollLeft + cx, sy = body.scrollTop + cy; zoom = z; box.style.width = Math.round(maxW() * zoom) + 'px';
+      body.scrollLeft = sx * k - cx; body.scrollTop = sy * k - cy;
+    }
+    box.style.width = maxW() + 'px';
+    function pageLabel(){ if (!n) return; var top = body.scrollTop + 60, pgs = box.querySelectorAll('.pr-pg'), i = 0; for (var j = 0; j < pgs.length; j++) if (pgs[j].offsetTop <= top) i = j;
+      R.querySelector('.pr-n').textContent = (o.sub ? o.sub + ' · ' : '') + 'page ' + (i + 1) + ' of ' + n; }
+    body.addEventListener('scroll', pageLabel, { passive: true });
+    function show(list){ n = list.length; box.innerHTML = ''; list.forEach(function(el){ el.className = 'pr-pg'; box.appendChild(el); }); pageLabel(); }
+    if (o.imgs && o.imgs.length) show(o.imgs.map(function(u){ var im = new Image(); im.src = u; im.alt = 'page'; return im; }));
+    else toBuf(o).then(function(buf){ return loadPdf().then(function(lib){ return lib.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(doc){
+      var count = Math.min(doc.numPages, 80), out = [], W = Math.min(1600, Math.round((window.devicePixelRatio || 2) * maxW() * 1.5));
+      function one(i){ if (i > count || !R.isConnected) { show(out); if (doc.numPages > count) box.insertAdjacentHTML('beforeend', '<div class="pr-msg">Showing the first ' + count + ' of ' + doc.numPages + ' pages.</div>'); return; }
+        box.innerHTML = '<div class="pr-msg">Opening page ' + i + ' of ' + count + '…</div>';
+        return doc.getPage(i).then(function(pg){ var v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: W / v1.width }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          return pg.render({ canvasContext: g, viewport: vp }).promise.then(function(){ c.style.aspectRatio = c.width + ' / ' + c.height; out.push(c); return one(i + 1); }); }); }
+      return one(1);
+    }).catch(function(e){ box.innerHTML = '<div class="pr-msg">' + E((e && e.message) || 'This PDF could not be opened') + '</div>'; });
+    /* pinch + double-tap zoom */
+    var p0 = null, lastTap = 0;
+    function dist(t){ var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+    body.addEventListener('touchstart', function(e){ if (e.touches.length === 2) { var r = body.getBoundingClientRect(); p0 = { d: dist(e.touches), z: zoom, x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top }; } }, { passive: true });
+    body.addEventListener('touchmove', function(e){ if (p0 && e.touches.length === 2) { e.preventDefault(); setZoom(p0.z * dist(e.touches) / p0.d, p0.x, p0.y); } }, { passive: false });
+    body.addEventListener('touchend', function(e){ if (e.touches.length < 2) p0 = null;
+      if (e.changedTouches.length === 1 && !e.touches.length) { var t = Date.now(); if (t - lastTap < 300) { var r = body.getBoundingClientRect(), c = e.changedTouches[0]; setZoom(zoom > 1.2 ? 1 : 2.2, c.clientX - r.left, c.clientY - r.top); lastTap = 0; } else lastTap = t; } }, { passive: true });
+    body.addEventListener('dblclick', function(e){ var r = body.getBoundingClientRect(); setZoom(zoom > 1.2 ? 1 : 2.2, e.clientX - r.left, e.clientY - r.top); });
+    function close(){ R.remove(); window.removeEventListener('resize', onRs); try { if (o.onClose) o.onClose(); } catch(e){} }
+    function onRs(){ box.style.width = Math.round(maxW() * zoom) + 'px'; }
+    window.addEventListener('resize', onRs);
+    R.addEventListener('click', function(e){ var b = e.target.closest('[data-r],[data-act]'); if (!b) return;
+      var r = b.getAttribute('data-r');
+      if (r === 'close') return close();
+      if (r === 'in') return setZoom(zoom * 1.5);
+      if (r === 'out') return setZoom(zoom / 1.5);
+      var a = acts[+b.getAttribute('data-act')]; if (a && a.run) { try { a.run({ close: close }); } catch(err){ console.error(err); } }
+    });
+    return { close: close };
+  };
+
+  /* PDFs anywhere in the app (Documents, lease files) open in the reader instead of a new tab */
+  var prevOpen = window.openDocSrc;
+  if (typeof prevOpen === 'function') window.openDocSrc = function(src){
+    if (src && /^data:application\/pdf/i.test(String(src))) { var nm = 'PDF'; try { var d = (window.DB && DB.documents || []).find(function(x){ return x && x.fileSrc === src; }); if (d) nm = d.name || d.title || nm; } catch(e){}
+      return window.bpPdfReader({ src: src, name: nm, actions: [{ label: 'Open outside the app', run: function(){ prevOpen(src); } }] }); }
+    return prevOpen.apply(this, arguments);
+  };
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.77 — PDF reader in the app');
+})();
+</script>
 <script id="v6973">
 /* ══ v6.9.73 — RENT STATEMENTS (tenants) + OWNER LEDGERS (owners), PDF, monthly email ══════════════
    Stan (Dec 15, 2026): "I need to create rent statements for tenants and provide rent ledgers to owners
@@ -39805,9 +39927,9 @@ html,body{background:var(--bg) !important}
     self.box = function(label, value, color){ self.need(130); g.fillStyle = '#f2f2f7'; g.fillRect(M, y, W - 2 * M, 112); g.fillStyle = '#8e8e93'; g.font = '700 21px ' + FONT; g.fillText(label.toUpperCase(), M + 26, y + 20); g.fillStyle = color || '#111'; g.font = '800 46px ' + FONT; g.fillText(value, M + 26, y + 50); y += 132; };
     self.gap = function(n){ y += n; };
     self.done = function(){ if (c) pages.push(c); c = null;
-      var list = pages.map(function(cv){ var u = cv.toDataURL('image/jpeg', 0.86), b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return { w: cv.width, h: cv.height, bytes: a }; });
+      var imgs = [], list = pages.map(function(cv){ var u = cv.toDataURL('image/jpeg', 0.86), b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); imgs.push(u); return { w: cv.width, h: cv.height, bytes: a }; });
       pages.forEach(function(cv){ cv.width = cv.height = 0; });
-      return { blob: pdfBlob(list, title), pages: list.length }; };
+      return { blob: pdfBlob(list, title), pages: list.length, imgs: imgs }; };   /* imgs: the page pictures, for the in-app reader (v6.9.77) */
     page(); return self;
   }
   function pdfBlob(pages, title){
@@ -39933,7 +40055,7 @@ html,body{background:var(--bg) !important}
       h += '<div class="rd-row"><div class="rd-n"><b>' + E(t.name) + '</b><span style="color:' + (S2.total > S2.rent + 0.004 ? '#FF453A' : S2.total > 0 ? '#FF9F0A' : '#30D158') + '">' + (S2.total >= 0 ? money(S2.total) : 'Credit ' + money(-S2.total)) + '</span></div>'
         + '<small>' + E([p.name, u.name].filter(Boolean).join(' · ')) + ' · due ' + dayTxt(S2.due) + (S2.fees ? ' · late fees ' + money(S2.fees) : '') + '</small>'
         + (log ? '<small style="color:#30D158">' + E(sentTxt(log)) + '</small>' : '')
-        + '<div class="rd-acts"><button class="rd-b" data-a="spdf" data-u="' + E(u.id) + '">' + svg(IC.doc, 16) + 'PDF</button>'
+        + '<div class="rd-acts"><button class="rd-b" data-a="spdf" data-u="' + E(u.id) + '">' + svg(IC.doc, 16) + 'Preview</button>'
         + '<button class="rd-b' + (t.email ? ' go' : ' warn') + '" data-a="smail" data-u="' + E(u.id) + '">' + svg(IC.mail, 16) + (t.email ? 'Email' : 'No email') + '</button>'
         + (t.phone ? '<button class="rd-b" data-a="stext" data-u="' + E(u.id) + '">' + svg(IC.text, 16) + 'Text</button>' : '')
         + (S2.fees ? '<button class="rd-b" data-a="waive" data-u="' + E(u.id) + '">Waive a late fee</button>' : '') + '</div></div>'; }); });
@@ -39947,12 +40069,12 @@ html,body{background:var(--bg) !important}
         + '<div data-a="owner" data-p="' + E(p.id) + '" style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;color:' + (p.ownerEmail ? 'var(--text,#f0f0f0)' : '#FF9F0A') + ';font-weight:800;font-size:14px">' + svg(IC.person, 18) + '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (p.ownerName || p.ownerEmail ? E([p.ownerName, p.ownerEmail].filter(Boolean).join(' · ')) : 'Add the owner’s name and email') + '</span><span style="color:#0A84FF;font-size:13px">Edit</span></div>'
         + pickRow(p, L)
         + (log ? '<small style="color:#30D158">' + E(sentTxt(log)) + '</small>' : '')
-        + '<div class="rd-acts"><button class="rd-b" data-a="lpdf" data-p="' + E(p.id) + '">' + svg(IC.ledger, 16) + 'PDF</button>'
+        + '<div class="rd-acts"><button class="rd-b" data-a="lpdf" data-p="' + E(p.id) + '">' + svg(IC.ledger, 16) + 'Preview</button>'
         + '<button class="rd-b' + (p.ownerEmail ? ' go' : ' warn') + '" data-a="lmail" data-p="' + E(p.id) + '">' + svg(IC.mail, 16) + (p.ownerEmail ? 'Email' : 'No email') + '</button></div></div></div>'; });
     /* automatic */
     h += '<div class="rd-h">Email automatically</div><div class="rd-card"><div class="rd-sw">' + svg(IC.clock, 20) + '<span class="t">Send from my Gmail each month</span><button class="rd-tg' + (S.auto ? ' on' : '') + '" data-a="auto" aria-label="Email automatically"></button></div>'
       + '<div class="rd-row" style="font-weight:700;font-size:14px;line-height:1.5">Tenant statements: the 25th, for next month<br>Owner ledgers: the 1st, for the month that just ended</div>'
-      + '<div class="rd-row"><small style="white-space:normal;line-height:1.4">' + (S.auto ? 'On. Each one goes from your Gmail with the PDF attached and a copy to you. Anything already sent that month is skipped. Tenants and owners with no email are skipped — you’ll see them here.' : 'Off. Turn it on once the PDFs look right.') + '</small></div></div>';
+      + '<div class="rd-row"><small style="white-space:normal;line-height:1.4">' + ((S.auto ? 'On. Each one goes from your Gmail with the PDF attached and a copy to you. Anything already sent that month is skipped. Tenants and owners with no email are skipped — you’ll see them here.' : 'Off. Turn it on once the PDFs look right.') + ' Tap Preview on any statement to see exactly what goes out — next month’s are ready to check any time before the 25th.') + '</small></div></div>';
     h += '<div class="rd-h">Statement settings</div><div class="rd-card"><div class="rd-row" style="font-size:14px;font-weight:700">Late fee and grace days come from each unit’s lease. "Statement is from" and "How to pay" are set per property in Rentals › Statement.</div></div>';
     R.innerHTML = h + '</div>'; R.querySelector('.rd-body').scrollTop = st;
   }
@@ -40020,6 +40142,17 @@ html,body{background:var(--bg) !important}
       if (x === 'mailto') { open(); setTimeout(function(){ location.href = 'mailto:' + encodeURIComponent(mail.to) + '?subject=' + encodeURIComponent(mail.subject) + '&body=' + encodeURIComponent(mail.body + '\n\n(PDF attached: ' + doc.name + ')'); }, 400); logSent(type, key, k, 'email', mail.to); ov.remove(); draw(); }
     };
   }
+  /* v6.9.77 — Stan: "i want to be able to see the statement prior to it going out". PDF / Email open the
+     statement or ledger in the in-app reader first; sending happens from the reader's buttons. */
+  function preview(doc, mail, type, key, k, sub, phone, textFn){
+    if (typeof window.bpPdfReader !== 'function') return share(doc, mail, type, key, k);
+    var acts = [];
+    if (mail && mail.to) acts.push({ label: 'Email to ' + mail.to, primary: true, icon: IC.mail, run: function(){ share(doc, mail, type, key, k); } });
+    else if (mail) acts.push({ label: type === 'ledger' ? 'Add the owner’s email to send' : 'No email on file — add it in Rentals', color: '#FF9F0A', run: function(r){ if (type === 'ledger') { r.close(); ownerSheet(job(key)); } else say('Add the tenant’s email in Rentals'); } });
+    if (phone && textFn) acts.push({ label: 'Text', icon: IC.text, run: textFn });
+    acts.push({ label: 'Share / Save', icon: IC.doc, run: function(){ share(doc, null, type, key, k); } });
+    window.bpPdfReader({ name: doc.name.replace(/\.pdf$/i, ''), sub: sub, imgs: doc.imgs, blob: doc.blob, actions: acts, onClose: draw });
+  }
   function BTN(bg, fg, line){ return 'width:100%;min-height:52px;border-radius:14px;margin-top:8px;font:inherit;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:' + bg + ';color:' + fg + ';border:' + (line ? '1px solid var(--border,#333)' : 'none'); }
   function ownerSheet(p){
     var ov = document.createElement('div'); ov.id = 'rd-owner';
@@ -40054,16 +40187,15 @@ html,body{background:var(--bg) !important}
     if (a === 'auto') { var S = settings(); S.auto = !S.auto; S.updatedAt = iso(); persist(); draw(); return say(S.auto ? 'Automatic email is on' : 'Automatic email is off'); }
     var u = unitById(b.getAttribute('data-u')), p = job(b.getAttribute('data-p'));
     try {
-      if (a === 'spdf' && u) return share(statementPdf(u, V.k), null, 'stmt', u.id, V.k);
-      if (a === 'smail' && u) { if (!(u.tenant || {}).email) return say('Add the tenant’s email in Rentals'); return share(statementPdf(u, V.k), stmtEmail(u, V.k), 'stmt', u.id, V.k); }
-      if (a === 'stext' && u) { var t = u.tenant || {}, txt = (A() && A().stmtText ? A().stmtText(u, V.k) : '') || ('Rent statement ' + monTxt(V.k) + ': ' + money(stmtData(u, V.k).total) + ' due ' + dayTxt(stmtData(u, V.k).due)); logSent('stmt', u.id, V.k, 'text', t.phone); location.href = 'sms:' + String(t.phone || '').replace(/\D/g, '').slice(-10) + '&body=' + encodeURIComponent(txt); return draw(); }
+      if ((a === 'spdf' || a === 'smail') && u) { var tt = u.tenant || {}; return preview(statementPdf(u, V.k), stmtEmail(u, V.k), 'stmt', u.id, V.k, 'Rent statement · ' + (tt.name || '') + ' · ' + monTxt(V.k), tt.phone, function(){ textStmt(u); }); }
+      if (a === 'stext' && u) return textStmt(u);
       if (a === 'waive' && u) return waiveSheet(u);
       if (a === 'owner' && p) return ownerSheet(p);
       if (a === 'pick' && p) return pickSheet(p);
-      if (a === 'lpdf' && p) return share(ledgerPdf(p, V.kl), null, 'ledger', p.id, V.kl);
-      if (a === 'lmail' && p) { if (!p.ownerEmail) return ownerSheet(p); return share(ledgerPdf(p, V.kl), ledgerEmail(p, V.kl), 'ledger', p.id, V.kl); }
+      if ((a === 'lpdf' || a === 'lmail') && p) return preview(ledgerPdf(p, V.kl), ledgerEmail(p, V.kl), 'ledger', p.id, V.kl, 'Owner ledger · ' + (p.ownerName || p.name) + ' · ' + monTxt(V.kl));
     } catch(err){ console.error(err); alert('Could not make the PDF: ' + err.message); }
   }
+  function textStmt(u){ var t = u.tenant || {}, txt = (A() && A().stmtText ? A().stmtText(u, V.k) : '') || ('Rent statement ' + monTxt(V.k) + ': ' + money(stmtData(u, V.k).total) + ' due ' + dayTxt(stmtData(u, V.k).due)); logSent('stmt', u.id, V.k, 'text', t.phone); location.href = 'sms:' + String(t.phone || '').replace(/\D/g, '').slice(-10) + '&body=' + encodeURIComponent(txt); draw(); }
   function onChange(e){ var el = e.target, k = el.getAttribute && el.getAttribute('data-s'); if (!k) return; var n = Math.max(1, Math.min(28, parseInt(el.value, 10) || 1)); var S = settings(); S[k] = n; S.updatedAt = iso(); persist(); draw(); }
   console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.76 — rent statements + owner ledgers (all payments per unit, repairs tied to units)');
 })();
