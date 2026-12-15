@@ -1632,13 +1632,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.78';
-var APP_BUILD = '141';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '6.9.79';
+var APP_BUILD = '142';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
 var APP_WHERE = (function(){ try { return (window.BPShell || /BuildersProShell/.test(navigator.userAgent || '')) ? 'X' : 'W'; } catch(e){ return 'W'; } })();
-var APP_VERSION_LABEL = APP_VERSION + ' (' + APP_BUILD + ') ' + APP_WHERE;   /* v6.9.75: build number shows too */
+var APP_VERSION_LABEL = APP_VERSION + ' ' + APP_WHERE;   /* v6.9.79: Stan wants version numbers only, no build # on screen */
 /* v6.9.40 (Dec 2 2026): Stan's Peach St work went missing after a fresh Mac build synced. Until it is put back,
    iCloud sync, the automatic daily backup file and the on-device safety copies are PAUSED, so nothing can be
    overwritten or rotated out while the good copies are found. Lifted only on Stan's yes. */
@@ -37344,7 +37344,10 @@ html,body{background:var(--bg) !important}
     if (changed) {
       applying = true;
       try { if (typeof ensureDbShape === 'function') ensureDbShape(); } catch(e){}
-      try { if (typeof window.bpPersist === 'function') window.bpPersist(); } catch(e){}
+      /* v6.9.79: save like a change made here, so the iCloud file sync and the second copy get it too
+         (bpPersist alone let an older iCloud copy come back and be sent up again — Delia's payments, Dec 15) */
+      try { var sv = typeof window.saveDB === 'function' ? window.saveDB : (typeof window.save === 'function' ? window.save : null);
+        if (sv) sv(); else if (typeof window.bpPersist === 'function') window.bpPersist(); } catch(e){ try { window.bpPersist(); } catch(e2){} }
       applying = false;
       rerender();
     }

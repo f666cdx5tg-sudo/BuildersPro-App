@@ -5,7 +5,8 @@ monitor each build"). Bumps, all together:
   - APP_BUILD in all four files and CURRENT_PROJECT_VERSION in native/project.yml (+1)
   - MARKETING_VERSION in native/project.yml
   - the version strings the current tests expect
-The app shows it as  v6.9.75 (138) W  - version, (build number), W web / X Xcode app.
+The app shows only the version:  v6.9.79 W  (W web / X Xcode app). Stan, Dec 15: "should be version updates".
+APP_BUILD is kept in the code (and native CURRENT_PROJECT_VERSION, which the App Store needs) but not shown.
 Run:  python3 tools/bump_build.py"""
 import os, re, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,9 +22,6 @@ for f, old, new in [('index.html', live, L), ('desktop.html', live, L), ('beta/i
     s = re.sub(r"^var APP_VERSION = '[^']+';", "var APP_VERSION = '%s';" % new, s, count=1, flags=re.M)
     if re.search(r"^var APP_BUILD = '\d+';", s, re.M): s = re.sub(r"^var APP_BUILD = '\d+';", "var APP_BUILD = '%d';" % N, s, count=1, flags=re.M)
     else: s = re.sub(r"^(var APP_VERSION = '[^']+';)", r"\1\nvar APP_BUILD = '%d';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */" % N, s, count=1, flags=re.M)
-    a = "var APP_VERSION_LABEL = APP_VERSION + ' ' + APP_WHERE;"
-    if a in s: s = s.replace(a, "var APP_VERSION_LABEL = APP_VERSION + ' (' + APP_BUILD + ') ' + APP_WHERE;   /* v6.9.75: build number shows too */", 1)
-    assert "APP_VERSION + ' (' + APP_BUILD + ') '" in s, f
     wr(f, s)
 yml = yml.replace('MARKETING_VERSION: "%s"' % live, 'MARKETING_VERSION: "%s"' % L).replace('CURRENT_PROJECT_VERSION: "%d"' % build, 'CURRENT_PROJECT_VERSION: "%d"' % N)
 wr('native/project.yml', yml)
