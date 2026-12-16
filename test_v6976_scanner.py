@@ -40,7 +40,7 @@ async def scanner(b, name, url, scan, **kw):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
-    ok(await pg.evaluate("APP_VERSION") == '7.0.14', name + ': beta 7.0.12')
+    ok(await pg.evaluate("APP_VERSION") == '7.0.15', name + ': beta 7.0.12')
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
     await pg.evaluate(SEED); await pg.evaluate("try { bpSetActiveJob('j1') } catch(e){}")
     # feet-inches reading
