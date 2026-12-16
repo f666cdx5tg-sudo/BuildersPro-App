@@ -837,7 +837,7 @@
       + ests.map(function(e){ return '<button type="button" class="bp-pl-opt" data-e="' + E(e.id) + '">' + IC.est + '<div style="min-width:0"><b>' + E(e.title || 'Estimate') + '</b><span>' + E(e.client || 'Draft') + ' · ' + (e.lineItems || []).length + ' lines</span></div></button>'; }).join(''));
     o.addEventListener('click', function(ev){
       var b = ev.target.closest('[data-e]'); if (!b) return;
-      var id = b.getAttribute('data-e'), lines = items.map(function(it){ return { desc: it.text + ' (' + it.qty + ' ' + it.unit + ')', qty: it.qty, price: 0 }; });
+      var id = b.getAttribute('data-e'), lines = items.map(function(it){ var u = it.unit === 'ft' ? 'ln ft' : it.unit; return { desc: it.text, qty: it.qty, unit: u, price: 0 }; });   /* v6.9.80: unit kept so the price book can price it */
       DB.estimates = DB.estimates || [];
       var est;
       if (id === 'new') { est = { id: nid(), title: (jb && jb.name ? jb.name + ' · ' : '') + where, client: (jb && (jb.client || jb.clientName)) || '', status: 'Draft', lineItems: lines, notes: 'Quantities from the plan. Add your prices.', created: iso(), updatedAt: iso() }; DB.estimates.push(est); }
