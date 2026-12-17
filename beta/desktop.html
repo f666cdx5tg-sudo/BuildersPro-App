@@ -1684,8 +1684,32 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '7.0.18';
-var APP_BUILD = '146';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.19';
+var APP_BUILD = '147';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+/* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
+(function(){
+  try {
+    var mac = /Mac/.test(navigator.platform || '') && (navigator.maxTouchPoints || 0) < 2;   /* an iPad says "Mac" too, but has touch */
+    if (!(window.BPShell && mac)) return;
+    var fix = function(el){
+      if (!el || el.__bp984) return; el.__bp984 = 1;
+      el.setAttribute('type', 'text'); el.setAttribute('data-bp-pw', '1');
+      el.setAttribute('autocomplete', 'off'); el.setAttribute('autocorrect', 'off'); el.setAttribute('autocapitalize', 'off');
+      el.setAttribute('spellcheck', 'false'); el.setAttribute('data-form-type', 'other');
+      el.style.setProperty('-webkit-text-security', 'disc');
+    };
+    var sweep = function(root){ try { (root.querySelectorAll ? root : document).querySelectorAll('input[type="password"]').forEach(fix); } catch(e){} };
+    window.bpMacPwFix = sweep;
+    new MutationObserver(function(ms){
+      ms.forEach(function(m){
+        if (m.type === 'attributes') { if (m.target.matches && m.target.matches('input[type="password"]')) fix(m.target); return; }
+        m.addedNodes.forEach(function(n){ if (n.nodeType !== 1) return; if (n.matches && n.matches('input[type="password"]')) fix(n); else sweep(n); });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] });
+    sweep(document);
+    document.addEventListener('DOMContentLoaded', function(){ sweep(document); });
+  } catch(e){}
+})();
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
