@@ -1668,8 +1668,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '7.0.17';
-var APP_BUILD = '145';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.18';
+var APP_BUILD = '146';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -29160,7 +29160,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
   window.bpBackupDone = function(r){
     busy = false;
     r = r || {};
-    if (r.ok) { ls(KEY_AT, today()); ls(KEY_INFO, JSON.stringify({ at: new Date().toISOString(), where: r.where, name: r.name, bytes: r.bytes })); }
+    if (r.ok) { ls(KEY_AT, today()); ls(KEY_INFO, JSON.stringify({ at: new Date().toISOString(), where: r.where, name: r.name, bytes: r.bytes, sb: window.__bpBackupSB || null })); }
     else ls(KEY_INFO, JSON.stringify({ at: new Date().toISOString(), err: r.err || 'unknown' }));
     paint();
     if (waiter) { var w = waiter; waiter = null; w(r); }
@@ -29171,9 +29171,19 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     if (busy) return { ok:false, err:'already running' };
     busy = true; paint();
     try {
+      /* v6.9.83: Supabase first */
+      var sbInfo = null;
+      try {
+        if (window.bpSB && bpSB.isOn() && bpSB.status().signedIn && navigator.onLine !== false) {
+          var r0 = await Promise.race([bpSB.syncNow(), new Promise(function(res){ setTimeout(function(){ res({ timedOut: true }); }, 90000); })]);
+          var st0 = bpSB.status();
+          sbInfo = { synced: !r0.timedOut && !st0.err, last: st0.last || '', sent: r0.sent || 0, got: r0.got || 0, err: r0.timedOut ? 'no answer in 90 s' : (st0.err || '') };
+        } else if (window.bpSB) { sbInfo = { synced: false, err: !bpSB.isOn() ? 'Supabase off' : (navigator.onLine === false ? 'no signal' : 'not signed in') }; }
+      } catch(e0){ sbInfo = { synced: false, err: (e0 && e0.message) || String(e0) }; }
+      window.__bpBackupSB = sbInfo;
       var blobs = {}, lean = bpSplitBlobs(DB, blobs);
       var head = JSON.stringify({ app:'BuildersPro', exportedAt: new Date().toISOString(),
-        exportedBy: 'BuildersPro ' + (window.APP_VERSION || '') + ' daily file', note: 'Daily automatic backup. Photos are embedded.', db: lean });
+        exportedBy: 'BuildersPro ' + (window.APP_VERSION || '') + ' daily file', note: 'Daily automatic backup. Photos are embedded.', supabase: sbInfo, db: lean });
       /* v6.9.43: named by date, time and device, so the iPhone, iPad and Mac never save over each other's file */
       var dn = new Date(), ua = navigator.userAgent || '', tp = (navigator.maxTouchPoints || 0) > 0;
       var kind = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) || (/Macintosh/.test(ua) && tp)) ? 'iPad' : /Macintosh/.test(ua) ? 'Mac' : 'device';
@@ -29210,7 +29220,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     var when = info.at ? new Date(info.at).toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '';
     var line = busy ? '⏳ Saving today\'s backup file…'
       : info.err ? '⚠️ Last try failed (' + when + '): ' + esc(info.err)
-      : info.at ? '✅ Last backup file: ' + when + ' · ' + (info.bytes ? Math.round(info.bytes/1048576) + ' MB' : '') + '<br><span style="color:var(--muted)">' + esc(info.where || '') + '</span>'
+      : info.at ? '✅ Last backup file: ' + when + ' · ' + (info.bytes ? Math.round(info.bytes/1048576) + ' MB' : '') + '<br><span style="color:var(--muted)">' + esc(info.where || '') + '</span>' + (info.sb ? '<br><span style="color:' + (info.sb.synced ? '#30D158' : '#FF9F0A') + '">' + (info.sb.synced ? 'Includes the newest Supabase data' : 'Made from this device only (' + esc(info.sb.err || 'Supabase not reached') + ')') + '</span>' : '')
       : (shell() ? 'First backup file is saved shortly after opening the app.' : 'Saved by the BuildersPro app on iPhone, iPad and Mac.');
     el.innerHTML = '<div style="font-size:15px;font-weight:800;margin-bottom:6px">🗂 Daily backup file</div>'
       + '<div style="font-size:13px;line-height:1.5">' + line + '</div>'
