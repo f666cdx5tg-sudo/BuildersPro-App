@@ -1684,8 +1684,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '7.0.16';
-var APP_BUILD = '144';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.17';
+var APP_BUILD = '145';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.36 — which copy is running, shown after the number everywhere the version shows:
    X = the BuildersPro app built in Xcode (it slips window.BPShell into the page before anything runs),
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
@@ -30314,7 +30314,9 @@ html,body{background:var(--bg) !important}
   var DEV = ls('bp_device_id'); if (!DEV) { DEV = (IS_DESK ? 'mac-' : 'dev-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); ls('bp_device_id', DEV); }
 
   function isOn(){ return ls('bp_sb_on') === '1'; }
-  var ST = { busy: false, err: '', last: ls('bp_sb_last') || '', waiting: 0 };
+  var ST = { busy: false, err: '', last: ls('bp_sb_last') || '', waiting: 0, step: '', stepAt: 0 };
+  /* v6.9.82: which step a round is on, kept on the device so the card can say where it stopped */
+  function step(t){ ST.step = t; ST.stepAt = Date.now(); try { ls('bp_sb_step', S({ step: t, at: iso() })); } catch(e){} if (ST.busy) { try { paint(); } catch(e){} } }
 
   /* ── sign-in (one user) ─────────────────────────────────────────────────────── */
   function sess(){ return J('bp_sb_session', null); }
@@ -30421,6 +30423,7 @@ html,body{background:var(--bg) !important}
     var sent = 0;
     for (var i = 0; i < keys.length; i += BATCH) {
       var part = keys.slice(i, i + BATCH), rows = part.map(function(k){ var r = clone(OUT[k]); r.owner = s.user.id; return r; });
+      step('Sending ' + Math.min(i + BATCH, keys.length) + ' of ' + keys.length);
       await rest('POST', 'bsp_items?on_conflict=owner,kind,id', rows, { Prefer: 'resolution=merge-duplicates,return=minimal' });
       part.forEach(function(k){ if (OUT[k] && OUT[k].updated_at === rows[part.indexOf(k)].updated_at) delete OUT[k]; });   /* still waiting if it changed again meanwhile */
       sent += part.length; await keep();
@@ -30503,32 +30506,50 @@ html,body{background:var(--bg) !important}
   }
 
   /* one round: changes here → the line → Supabase → other devices' changes back */
-  var round = null;
+  var round = null, roundAt = 0, roundId = 0, HANG = 90000;
   function syncNow(){
     if (!isOn()) return Promise.resolve({ off: true });
+    /* v6.9.82: a round with no answer for 90 s is let go, so it can't block every round after it */
+    if (round && Date.now() - ST.stepAt > HANG) {
+      ST.err = 'Stopped at: ' + (ST.step || 'starting') + ' — no answer for 90 seconds. Trying again.';
+      ls('bp_sb_lasterr', S({ err: ST.err, at: iso() })); round = null; ST.busy = false;
+    }
     if (round) return round;
+    var me = ++roundId; roundAt = Date.now();
     round = (async function(){
-      ST.busy = true; paint();
+      ST.busy = true; step('Getting ready'); paint();
       var r = { sent: 0, got: 0 };
       try {
-        if (ls('bp_sb_joined') === '1') { await scan(); if (ST.guard) throw new Error(ST.err); }   /* v6.9.48: stop the round */
+        if (ls('bp_sb_joined') === '1') { step('Looking for changes'); await scan(); if (ST.guard) throw new Error(ST.err); }   /* v6.9.48: stop the round */
+        step('Checking login');
         if (!sess()) throw new Error('Not signed in');
         if (navigator.onLine === false) throw new Error('No signal — saved on this ' + (IS_DESK ? 'computer' : 'phone') + ', sends when you have signal');
+        if (!(await token())) throw new Error(ST.err || 'Not signed in');
         if (ls('bp_sb_joined') !== '1') {
+          /* v6.9.82: a device that never joined sends nothing old. Anything piled up in its line before joining
+             (the background scan bug) is dropped, so it can't block what is already in Supabase from coming in. */
+          step('Getting ready to join'); await load();
+          if (!J('bp_sb_first', null)) { OUT = {}; SNAP = {}; await keep(); }
           /* a device joining: take what is already in Supabase first and send nothing old from here,
              so a stale copy on this device can't overwrite newer work (the Mac's one-time move sets joined itself) */
           /* v6.9.45 (Stan, Dec 2): what is already in Supabase wins, then anything only this device has
              (jobs, expenses, subs ...) is sent, so the first device moves everything and no device loses anything */
-          await load(); r.got = await pull();
-          ls('bp_sb_joined', '1'); await scan(); r.sent = await push();
+          step('Bringing in from Supabase'); r.got = await pull();
+          ls('bp_sb_joined', '1'); step('Looking for what only this device has'); await scan(); r.sent = await push();
           ST.lastRound = { sent: r.sent, got: r.got, at: iso() }; ls('bp_sb_first', S(ST.lastRound));
         } else {
-          r.sent = await push();
-          r.got = await pull();
+          step('Sending'); r.sent = await push();
+          step('Bringing in from Supabase'); r.got = await pull();
         }
-        ST.err = ''; ST.last = iso(); ls('bp_sb_last', ST.last);
-      } catch(e){ ST.err = (e && e.message) || String(e); if (/Failed to fetch|NetworkError|Load failed/i.test(ST.err)) ST.err = 'No signal — saved on this device, sends when you have signal'; }
-      ST.busy = false; round = null; paint();
+        if (me !== roundId) return r;   /* let go by the 90-second rule: a newer round owns the card */
+        ST.err = ''; ST.last = iso(); ls('bp_sb_last', ST.last); ST.lastRound = { sent: r.sent, got: r.got, at: ST.last };
+      } catch(e){
+        if (me !== roundId) return r;
+        ST.err = (e && e.message) || String(e); if (/Failed to fetch|NetworkError|Load failed/i.test(ST.err)) ST.err = 'No signal — saved on this device, sends when you have signal';
+        if (ST.step && !/^No signal|^Not signed in|^Signed out/.test(ST.err)) ST.err = 'Stopped at: ' + ST.step + ' — ' + ST.err;
+        ls('bp_sb_lasterr', S({ err: ST.err, at: iso() }));
+      }
+      ST.busy = false; round = null; ST.step = ''; paint();
       return r;
     })();
     return round;
@@ -30545,7 +30566,7 @@ html,body{background:var(--bg) !important}
   });
   window.addEventListener('online', function(){ if (isOn()) syncNow(); });
   window.addEventListener('focus', function(){ if (isOn()) syncNow(); });
-  document.addEventListener('visibilitychange', function(){ if (isOn()) { if (document.hidden) scan(); else syncNow(); } });
+  document.addEventListener('visibilitychange', function(){ if (isOn()) { if (document.hidden) { if (ls('bp_sb_joined') === '1') scan(); } else syncNow(); } });
   setInterval(function(){ if (isOn() && !document.hidden) syncNow(); }, EVERY);
 
   /* ── on screen: one line on the Sync page; a small "N waiting" chip only while the switch is on ── */
@@ -30575,13 +30596,14 @@ html,body{background:var(--bg) !important}
       if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
       return h;
     }
-    if (ST.busy) h += '<div style="color:#0A84FF;font-weight:800;font-size:14px">Saving…</div>';
+    if (ST.busy) h += '<div style="color:#0A84FF;font-weight:800;font-size:14px">Saving…' + (ST.step ? ' ' + E(ST.step) : '') + '</div>';
     else if (ST.err) h += '<div style="color:#FF9F0A;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:flex-start">' + ic('off') + '<span>' + E(ST.err) + '</span></div>';
     else h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center">' + ic('ok') + '<span>On' + (ST.last ? ' · saved ' + E(new Date(ST.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '') + '</span></div>';
     var fr = J('bp_sb_first', null);
     if (fr) h += '<div style="' + M + ';margin-top:4px">First move: ' + fr.sent + ' item' + (fr.sent === 1 ? '' : 's') + ' sent up, ' + fr.got + ' brought in.</div>';
     h += '<div style="' + M + ';margin-top:4px">' + (ST.waiting ? ST.waiting + ' change' + (ST.waiting === 1 ? '' : 's') + ' waiting to send. ' : 'Nothing waiting. ') + (s && s.user && s.user.email ? 'Signed in as ' + E(s.user.email) + '.' : '') + '</div>';
     if (!s) h += form(false);
+    else h += '<button type="button" id="bp982-now" ' + (ST.busy ? 'disabled ' : '') + 'style="margin-top:10px;width:100%;padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit;opacity:' + (ST.busy ? '.55' : '1') + '">' + (ST.busy ? 'Sending…' : 'Send now') + '</button>';
     if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
     return h;
   }
@@ -30597,6 +30619,12 @@ html,body{background:var(--bg) !important}
       function say(t, col){ UI.note = t; UI.noteColor = col || ''; }
       if (b && !b.__w) { b.__w = 1; b.onclick = async function(){ var v = vals(); if (!v.em || !v.pw) { say('Type your email and password first.', '#FF9F0A'); paint(); return; } try { await signIn(v.em, v.pw); ST.err = ''; say('Signed in.', '#30D158'); syncNow(); } catch(e){ ST.err = isOn() ? e.message : ''; say(/confirm/i.test(e.message) ? 'Tap the link in the email from Supabase first, then Sign in.' : 'Didn’t sign in: ' + e.message, '#FF453A'); } paint(); }; }
       testWire();
+      var now = document.getElementById('bp982-now');
+      if (now && !now.__w) { now.__w = 1; now.onclick = async function(){ say('', ''); var r = await syncNow();
+        if (r && r.off) say('Supabase saving is off on this device.', '#FF9F0A');
+        else if (ST.err) say(ST.err, '#FF453A');
+        else say('Done. ' + (r.sent || 0) + ' sent up, ' + (r.got || 0) + ' brought in.', '#30D158');
+        paint(); }; }
       var on = document.getElementById('bp945-on');
       if (on && !on.__w) { on.__w = 1; on.onclick = async function(){
         on.disabled = true; on.textContent = 'Moving your data…';
