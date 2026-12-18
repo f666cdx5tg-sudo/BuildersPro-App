@@ -1668,8 +1668,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '7.0.19';
-var APP_BUILD = '147';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.20';
+var APP_BUILD = '148';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -37573,6 +37573,7 @@ html,body{background:var(--bg) !important}
       + '<input id="bp937-pw" type="password" autocomplete="current-password" placeholder="Password" style="padding:12px;border-radius:10px;border:1px solid var(--border,#444);background:transparent;color:inherit;font-size:15px">'
       + '<button type="button" id="bp937-in" style="padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Sign in</button>' + (withCreate ? '<button type="button" id="bp937-up" style="padding:13px;border-radius:12px;border:1px solid #0A84FF;background:transparent;color:#0A84FF;font-weight:800;font-size:15px;font-family:inherit">Create login</button>' : '') + '</div>';
   }
+  function fw(c){ return '<!--bp937f--><div id="bp937-form">' + form(c) + '</div><!--/bp937f-->'; }   /* v6.9.85 */
   function cardHTML(){
     var M = 'font-size:13px;color:var(--muted);line-height:1.55';
     var h = '<div style="font-size:15px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center">' + ic('db', 18) + 'Supabase saving · login</div>';
@@ -37582,7 +37583,7 @@ html,body{background:var(--bg) !important}
       if (s && s.user && s.user.email) h += '<div style="color:#30D158;font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;margin-top:8px">' + ic('ok') + '<span>Login set up: ' + E(s.user.email) + '</span></div>'
         + '<div style="' + M + ';margin-top:8px">Turn on Supabase saving for this ' + (IS_DESK ? 'computer' : 'phone') + '. What is already in Supabase comes in first, then everything only this ' + (IS_DESK ? 'computer' : 'phone') + ' has is sent up. Nothing here is deleted. The sample entries are removed.</div>'
         + '<button type="button" id="bp945-on" style="margin-top:10px;width:100%;padding:13px;border-radius:12px;border:none;background:#30D158;color:#fff;font-weight:800;font-size:15px;font-family:inherit">Turn on Supabase saving</button>' + testHTML();
-      else h += '<div style="' + M + ';margin-top:8px">Set up your BuildersPro login: type your email and pick a password. Only you see the password. Supabase emails you a link to confirm; tap it, then come back and tap Sign in.</div>' + form(true);
+      else h += '<div style="' + M + ';margin-top:8px">Set up your BuildersPro login: type your email and pick a password. Only you see the password. Supabase emails you a link to confirm; tap it, then come back and tap Sign in.</div>' + fw(true);
       if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
       return h;
     }
@@ -37592,7 +37593,7 @@ html,body{background:var(--bg) !important}
     var fr = J('bp_sb_first', null);
     if (fr) h += '<div style="' + M + ';margin-top:4px">First move: ' + fr.sent + ' item' + (fr.sent === 1 ? '' : 's') + ' sent up, ' + fr.got + ' brought in.</div>';
     h += '<div style="' + M + ';margin-top:4px">' + (ST.waiting ? ST.waiting + ' change' + (ST.waiting === 1 ? '' : 's') + ' waiting to send. ' : 'Nothing waiting. ') + (s && s.user && s.user.email ? 'Signed in as ' + E(s.user.email) + '.' : '') + '</div>';
-    if (!s) h += form(false);
+    if (!s) h += fw(false);
     else h += '<button type="button" id="bp982-now" ' + (ST.busy ? 'disabled ' : '') + 'style="margin-top:10px;width:100%;padding:13px;border-radius:12px;border:none;background:#0A84FF;color:#fff;font-weight:800;font-size:15px;font-family:inherit;opacity:' + (ST.busy ? '.55' : '1') + '">' + (ST.busy ? 'Sending…' : 'Send now') + '</button>';
     if (UI.note) h += '<div style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.5;color:' + (UI.noteColor || 'var(--muted)') + '">' + E(UI.note) + '</div>';
     return h;
@@ -37603,7 +37604,18 @@ html,body{background:var(--bg) !important}
     if (anchor && card && card.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', card);   /* v6.9.39: stay right under iCloud Sync */
     if (anchor && !card) { card = document.createElement('div'); card.id = 'bp937'; card.className = anchor.className; card.style.cssText = anchor.style.cssText; card.style.marginTop = '12px'; anchor.insertAdjacentElement('afterend', card); }
     if (card) {
-      var h = cardHTML(); if (card.__h !== h) { card.__h = h; card.innerHTML = h; }
+      var h = cardHTML(); if (card.__h !== h) { card.__h = h;
+        /* v6.9.85: keep the login boxes (and what is typed in them) when only the lines around them change */
+        var fa = h.indexOf('<!--bp937f-->'), fz = h.indexOf('<!--/bp937f-->');
+        if (fa >= 0 && fz > fa) {
+          var pre = h.slice(0, fa), fh = h.slice(fa + 13, fz), post = h.slice(fz + 14);
+          var fEl = document.getElementById('bp937-form'), tp = document.getElementById('bp937-top'), bt = document.getElementById('bp937-bot');
+          if (fEl && tp && bt && fEl.parentNode === card && card.__fh === fh) {
+            if (tp.__h !== pre) { tp.__h = pre; tp.innerHTML = pre; }
+            if (bt.__h !== post) { bt.__h = post; bt.innerHTML = post; }
+          } else { card.__fh = fh; card.innerHTML = '<div id="bp937-top">' + pre + '</div>' + fh + '<div id="bp937-bot">' + post + '</div>'; }
+        } else { card.__fh = null; card.innerHTML = h; }
+      }
       var b = document.getElementById('bp937-in');
       function vals(){ return { em: (document.getElementById('bp937-em') || {}).value.trim(), pw: (document.getElementById('bp937-pw') || {}).value || '' }; }
       function say(t, col){ UI.note = t; UI.noteColor = col || ''; }
