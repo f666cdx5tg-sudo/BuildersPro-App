@@ -1,3 +1,4 @@
+// @ts-nocheck
 // BuildersPro Property Scout — opens a real-estate share link (redf.in, Realtor.com app, Zillow, Trulia, Homes.com, Compass)
 // and returns where it really goes plus what the listing page itself says, so the app can fill in the property.
 // v2 (v6.9.56, Dec 3 2026): Stan — "All info taken from web link shall be summarized and placed in the proper category.
@@ -5,10 +6,16 @@
 //   → reads the same page it already opened (no extra requests, no private APIs): schema.org JSON-LD, the page's own
 //   embedded data, and plain text — price, price history, beds / baths, sq ft, lot, year built, type, taxes, HOA,
 //   heat, basement, the agent's remarks. If a site serves a block page instead of the listing, nothing is returned.
+// v3 (v6.9.88, Dec 23 2026): Stan — "add photos realtors websites in property scout" / "add the photos that are apart of the listing".
+//   → also returns the listing's own photo gallery (up to 40 links, same picker the X app uses on the page it opens), and
+//   ?img=<photo link> passes one listing photo through (photo sites only) so the app can keep a copy on the device for
+//   no-signal use. Nothing is stored here.
 // Only real-estate hosts are allowed, so this cannot be used to fetch anything else.
 const OK = [/(^|\.)redf\.in$/, /(^|\.)redfin\.com$/, /(^|\.)zillow\.com$/, /(^|\.)zillow\.app\.link$/, /(^|\.)realtor\.com$/, /(^|\.)rdc\.link$/, /^realtor\.app\.link$/, /^(realtor|rdc|zillow|redfin|homes|trulia|compass)[a-z0-9-]*\.(app\.link|page\.link)$/, /(^|\.)trulia\.com$/, /(^|\.)homes\.com$/, /(^|\.)compass\.com$/, /(^|\.)movoto\.com$/, /(^|\.)har\.com$/];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const PHOTO_OK = [/(^|\.)zillowstatic\.com$/, /(^|\.)cdn-redfin\.com$/, /(^|\.)rdcpix\.com$/, /(^|\.)homes\.com$/, /(^|\.)compass\.com$/, /(^|\.)trulia\.com$/, /(^|\.)truliacdn\.com$/, /(^|\.)movoto\.com$/, /(^|\.)har\.com$/];
+function photoAllowed(u: string) { try { const x = new URL(u); return x.protocol === 'https:' && PHOTO_OK.some((r) => r.test(x.hostname.toLowerCase())); } catch { return false; } }
 function allowed(u: string) { try { const h = new URL(u).hostname.toLowerCase(); return OK.some((r) => r.test(h)); } catch { return false; } }
 function meta(html: string, prop: string) {
   const re = new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]*content=["\']([^"\']*)', 'i');
@@ -91,9 +98,66 @@ function details(html: string, host: string) {
   return d;
 }
 
+/* ── the listing's own photos (same picker as the app's listingPhotos in tools/v6949_scout.js) ── */
+function listingPhotos(html: string, url: string): string[] {
+  if (!html) return [];
+  const u = String(html).replace(/\\u002F/gi, '/').replace(/\\\//g, '/').replace(/\\\\"/g, '"').replace(/\\"/g, '"').replace(/&amp;/g, '&');
+  const BAD = /maps\.googleapis|staticmap|streetview|\/logo|logo[._-]|icon|avatar|headshot|agent[_-]?photo|sprite|\.svg|\.gif|placeholder|no[_-]?photo/i;
+  const ok = (x: string) => /^https:\/\/[^\s"'<>]+$/.test(x) && !BAD.test(x) && (/\.(jpe?g|webp|png)(\?|$)/i.test(x) || /zillowstatic|rdcpix|cdn-redfin/i.test(x));
+  const fam = (x: string) => { let m;
+    if ((m = x.match(/zillowstatic\.com\/fp\/([a-f0-9]{16,})/i))) return { k: 'z' + m[1], f: 'z', s: +((x.match(/(?:cc_ft_|within_)(\d+)/) || [])[1] || 0) };
+    if ((m = x.match(/cdn-redfin\.com\/photo\/\d+\/([a-z]+)\/\d+\/([A-Za-z0-9]+)_(\d+)/i))) return { k: 'r' + m[2] + '_' + m[3], f: 'r' + m[2], s: /bigphoto/i.test(m[1]) ? 3 : /mbpaddedwide|islphoto/i.test(m[1]) ? 2 : 1 };
+    if ((m = x.match(/rdcpix\.com\/([a-f0-9]{8,})l-m(\d+)/i))) return { k: 'c' + m[1] + m[2], f: 'c' + m[1], s: /od|w1024|w1280|w2048/i.test(x) ? 2 : 1 };
+    return { k: x.split('?')[0], f: '', s: 0 }; };
+  let og = ''; const mm = u.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]*content=["']([^"']+)/i) || u.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)/i);
+  if (mm) og = mm[1];
+  let cand: string[] = [];
+  const re = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi; let m;
+  while ((m = re.exec(String(html)))) { let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
+    (function w(o: any, d: number) { if (!o || typeof o !== 'object' || d > 10) return;
+      if (/Residence|House|Apartment|SingleFamily|Product|RealEstateListing|Accommodation|Place/i.test(String(o['@type'] || ''))) [o.image, o.photo, o.photos].forEach((v) => { (Array.isArray(v) ? v : [v]).forEach((x) => { const s = typeof x === 'string' ? x : x && (x.contentUrl || x.url); if (typeof s === 'string') cand.push(s); }); });
+      for (const k in o) w(o[k], d + 1); })(j, 0); }
+  const zs = /"(?:responsivePhotos|originalPhotos|photos|mediaPhotos)"\s*:\s*\[/g; let zm; let zset: string[] | null = null;
+  if (/zillow/i.test(url) || /zillowstatic/.test(u)) while ((zm = zs.exec(u))) {
+    let i = zm.index + zm[0].length, dep = 1; const end = Math.min(u.length, i + 600000);
+    for (; i < end && dep; i++) { const ch = u.charCodeAt(i); if (ch === 91) dep++; else if (ch === 93) dep--; }
+    const seg = u.slice(zm.index, i), zr = /https:\/\/photos\.zillowstatic\.com\/fp\/[a-f0-9]{16,}-[a-z_0-9]+\.(?:jpe?g|webp)/gi; let zx; const got: string[] = [];
+    while ((zx = zr.exec(seg))) got.push(zx[0]);
+    if (got.length && (!zset || got.length > zset.length)) zset = got;
+  }
+  if (zset) cand = cand.concat(zset);
+  if (/redfin|rdcpix|realtor|rdc\./i.test(url + og)) { const ar = /https:\/\/[a-z0-9.-]*(?:cdn-redfin\.com\/photo|rdcpix\.com)\/[^\s"'<>\\]+/gi; let ax; while ((ax = ar.exec(u))) cand.push(ax[0]); }
+  const ogF = og ? fam(og).f : '', keep: Record<string, any> = {}, order: string[] = [];
+  [og].concat(cand).forEach((x0) => {
+    const x = String(x0 || '').trim().replace(/^\/\//, 'https://').replace(/^http:/, 'https:'); if (!ok(x)) return;
+    const F = fam(x);
+    if (F.f && ogF && F.f.charAt(0) === ogF.charAt(0) && F.f !== ogF && F.f.charAt(0) !== 'z') return;
+    if (F.f === 'z' && zset && zset.length && x !== og && zset.indexOf(x) < 0 && !zset.some((y) => fam(y).k === F.k)) return;
+    if (F.s > 1536) return;
+    if (!keep[F.k]) { keep[F.k] = x; order.push(F.k); keep[F.k + '#'] = F.s; }
+    else if (F.s > keep[F.k + '#'] && F.s <= 1536) { keep[F.k] = x; keep[F.k + '#'] = F.s; }
+  });
+  return order.map((k) => keep[k]).slice(0, 40);
+}
+
+/* ── one listing photo passed through, so the app can keep a copy for no signal (photo sites only, nothing kept here) ── */
+async function photo(u: string) {
+  if (!photoAllowed(u)) return new Response('Only listing photos', { status: 400, headers: CORS });
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept': 'image/avif,image/webp,image/jpeg,image/*' }, signal: c.signal });
+    const ct = r.headers.get('content-type') || '';
+    if (!r.ok || !/^image\//i.test(ct)) return new Response('Not a photo', { status: 502, headers: CORS });
+    const len = +(r.headers.get('content-length') || 0); if (len > 12000000) return new Response('Too big', { status: 413, headers: CORS });
+    const b = await r.arrayBuffer(); if (b.byteLength > 12000000) return new Response('Too big', { status: 413, headers: CORS });
+    return new Response(b, { status: 200, headers: { ...CORS, 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400' } });
+  } catch { return new Response('Photo site did not answer', { status: 504, headers: CORS }); } finally { clearTimeout(t); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const out = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  if (req.method === 'GET') { const im = new URL(req.url).searchParams.get('img'); if (im) return photo(im); }
   let url = '';
   try { url = req.method === 'GET' ? (new URL(req.url).searchParams.get('url') || '') : ((await req.json()).url || ''); } catch { /* */ }
   url = String(url).trim(); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -114,5 +178,5 @@ Deno.serve(async (req) => {
   let host = ''; try { host = new URL(cur).hostname.replace(/^www\./, ''); } catch { /* */ }
   let det: any = {}; try { det = details(html, host); } catch (e) { det = { error: String(e).slice(0, 120) }; }
   return out({ final: cur, status, host, size: html.length, title, ogTitle: dec(meta(html, 'og:title')), description: dec(meta(html, 'og:description') || meta(html, 'description')), image: meta(html, 'og:image'),
-    price: (dec(meta(html, 'og:description') + ' ' + title).match(/\$[\d,]{4,}/) || [''])[0], details: det });
+    price: (dec(meta(html, 'og:description') + ' ' + title).match(/\$[\d,]{4,}/) || [''])[0], details: det, photos: (() => { try { return listingPhotos(html, cur); } catch { return []; } })() });
 });
