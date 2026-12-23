@@ -9,7 +9,7 @@ Run from repo root: python3 test_v6982_send_now.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9082
-SHELL = "window.BPShell={version:'6.9.86',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
+SHELL = "window.BPShell={version:'6.9.87',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 SESSION = json.dumps({'access_token':'at','refresh_token':'rt','expires_at':4102444800000,'user':{'id':'u1','email':'t@x'}})
 fails = []
 def ok(c, m):
