@@ -6,7 +6,7 @@ Run from repo root: python3 test_v6984_mac_password.py     Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9184
-SHELL = "window.BPShell={version:'6.9.86',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
+SHELL = "window.BPShell={version:'6.9.87',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 fails = []
 def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
