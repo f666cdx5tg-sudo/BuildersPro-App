@@ -1668,8 +1668,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '7.0.24';
-var APP_BUILD = '152';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.25';
+var APP_BUILD = '153';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -37909,6 +37909,11 @@ html,body{background:var(--bg) !important}
   var CHECKS = []; GROUPS.forEach(function(g){ CHECKS = CHECKS.concat(g[1]); });
   var RATE = { good: ['Good','#30D158'], fair: ['Fair','#FFD60A'], bad: ['Bad','#FF453A'] };
   var STATUS = { Looking: '#0A84FF', Offer: '#FFD60A', Bought: '#30D158', Passed: '#8E8E93' };
+  /* v6.9.90: where the listing itself stands. For sale is the normal case, so it gets no tag. */
+  var MKTC = { Pending: '#FF9F0A', Sold: '#FF453A', 'Off market': '#AEAEB2' };
+  function mkt(p){ var s = String((p.listing || {}).status || ''); return /pending|contingent|contract/i.test(s) ? 'Pending' : /sold|closed/i.test(s) ? 'Sold' : /off|removed|withdrawn|expired|not for sale/i.test(s) ? 'Off market' : ''; }
+  function mktPill(p){ var m = mkt(p); return m ? '<span class="sc-pill sc-mkt" style="background:' + MKTC[m] + '">' + m + '</span>' : ''; }
+  function setAsking(p, v){ v = num(v) || ''; if (num(v) === num(p.asking)) return; p.asking = v; if (v) p.askMine = 1; else delete p.askMine; if (p.listing) delete p.listing.askWas; }   /* he typed it: it stays until the listing price changes */
   var BASE = ['None','Unfinished','Partial','Finished'];
   function chk(p, k){ p.checks = p.checks || {}; return p.checks[k] = p.checks[k] || { r: '', note: '', photos: [], cost: '' }; }
   function tally(p){ var t = { good: 0, fair: 0, bad: 0, open: 0 }; CHECKS.forEach(function(c){ var r = chk(p, c[0]).r; if (t[r] != null) t[r]++; else t.open++; }); return t; }
@@ -37997,6 +38002,7 @@ html,body{background:var(--bg) !important}
   + '.sc-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border,#2a2a2a);cursor:pointer}.sc-item:first-child{border-top:none}'
   + '.sc-item .t{flex:1;min-width:0;overflow:hidden}.sc-item .t > b{display:block!important;white-space:nowrap!important;font-size:16px;font-weight:900;overflow:hidden;text-overflow:ellipsis}'
   + '.sc-item .t span{display:block!important;white-space:nowrap!important;font-size:12.5px;font-weight:700;color:var(--muted,#8e8e93);overflow:hidden;text-overflow:ellipsis}'
+  + '.sc-mline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 10px;font-size:13px;font-weight:700;color:var(--muted,#8e8e93)}'
   + '.sc-dot{width:9px;height:9px;border-radius:5px;display:inline-block}.sc-pill{font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:10px;color:#000;white-space:nowrap}'
   + '.sc-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}@media (max-width:560px){.sc-sum{grid-template-columns:1fr 1fr}}.sc-sum div{flex:1;background:var(--card,#1c1c1e);border-radius:14px;padding:10px 12px;min-width:0}'
   + '.sc-sum b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-sum span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#8e8e93);white-space:nowrap}'
@@ -38139,7 +38145,7 @@ html,body{background:var(--bg) !important}
     sheet('Edit property', field('Address', 'address', p.address) + field('City', 'city', p.city) + field('State', 'state', p.state, 'text', 'PA') + field('Zip', 'zip', p.zip, 'numeric')
       + field('Asking', 'asking', p.asking, 'decimal', '$0') + field('My offer', 'offer', p.offer, 'decimal', '$0')
       + choice('status', Object.keys(STATUS).map(function(s){ return [s, s, STATUS[s]]; }), p.status || 'Looking'),
-      function(v){ ['address','city','state','zip'].forEach(function(k){ p[k] = String(v[k] || '').trim(); }); p.asking = num(v.asking) || ''; p.offer = num(v.offer) || ''; if (v.status) p.status = v.status; touch(p); draw(); });
+      function(v){ ['address','city','state','zip'].forEach(function(k){ p[k] = String(v[k] || '').trim(); }); setAsking(p, v.asking); p.offer = num(v.offer) || ''; if (v.status) p.status = v.status; touch(p); draw(); });
   }
   function editComp(p, c){
     sheet('Edit comp', field('Address', 'address', c.address) + field('Sold $', 'price', c.price || '', 'decimal', '$0') + field('Sq ft', 'sqft', c.sqft || '', 'numeric') + field('Beds', 'beds', c.beds || '', 'numeric') + field('Baths', 'baths', c.baths || '', 'decimal') + field('Sold date', 'date', c.date, 'text', 'Oct 2026') + field('Link', 'link', c.link, 'url')
@@ -38370,7 +38376,7 @@ html,body{background:var(--bg) !important}
         + '<span style="margin-top:3px"><i class="sc-dot" style="background:#30D158"></i> ' + t.good + ' &nbsp;<i class="sc-dot" style="background:#FFD60A"></i> ' + t.fair + ' &nbsp;<i class="sc-dot" style="background:#FF453A"></i> ' + t.bad
         + (N.maxOffer != null ? ' &nbsp;·&nbsp; Max <b style="display:inline;font-size:12.5px;color:' + (under ? '#30D158' : '#FF453A') + '">' + money(Math.max(0, N.maxOffer)) + '</b>' : '')
         + (N.rent ? ' &nbsp;·&nbsp; <b style="display:inline;font-size:12.5px;color:' + (N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + signed(N.rent.cf) + '/mo</b>' : '') + '</span></div>'
-        + '<span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span></div>'); }).join('') + '</div>'
+        + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span>' + mktPill(p) + '</div></div>'); }).join('') + '</div>'
       + '<div class="sc-hint" style="padding:0 4px 10px">' + (MAC ? 'Right-click or slide a row left' : 'Slide a row left') + ' to edit or delete.</div>';
     if (shown.length > 1) h += '<button class="sc-btn ghost" data-a="cmp">' + svg(I.cols, 18) + 'Compare these ' + shown.length + ' side by side</button>';
     return h;
@@ -38383,6 +38389,15 @@ html,body{background:var(--bg) !important}
   function out(lbl, val, color, tot){ return '<div class="sc-row' + (tot ? ' tot' : '') + '"><label>' + lbl + '</label><span class="v" style="' + (color ? 'color:' + color : '') + '">' + val + '</span></div>'; }
   function step(lbl, key, p){ return '<div class="sc-row"><label>' + lbl + '</label>' + (p.aiSet && p.aiSet[key] ? '<span class="sc-ai">AI</span>' : '') + '<div class="sc-step"><button class="sc-sb" data-dec="' + key + '" aria-label="Less">' + svg(I.minus, 16) + '</button><b>' + (+p[key] || 0) + '</b><button class="sc-sb" data-inc="' + key + '" aria-label="More">' + svg(I.plus, 16) + '</button></div></div>'; }
 
+  /* v6.9.90: under the totals — Pending / Sold / Off market, and what the listing price did to the asking price */
+  function askLine(p){
+    var L = p.listing || {}, m = mkt(p), out = '', lp = num(L.price), ask = num(p.asking), was = num(L.askWas);
+    var day = function(d){ return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    if (m) out += '<div class="sc-mline">' + mktPill(p) + '<span>' + (m === 'Pending' ? 'Another buyer has it under contract' : m === 'Sold' ? 'The listing shows it sold' : 'Not listed for sale') + (L.updated ? ' · read ' + day(L.updated) : '') + '</span></div>';
+    if (was && lp && ask === lp && was !== ask) out += '<div class="sc-mline"><span>Asking follows the listing: was ' + money(was) + ', <b style="color:' + (ask < was ? '#30D158' : '#FF453A') + '">' + (ask < was ? 'down ' : 'up ') + money(Math.abs(ask - was)) + '</b>' + (L.askAt ? ' · ' + day(L.askAt) : '') + '</span></div>';
+    else if (lp && ask && ask !== lp && m !== 'Sold' && m !== 'Off market') out += '<div class="sc-mline"><span>The listing says ' + money(lp) + '</span><button class="sc-chip" data-a="askuse">Use it</button></div>';
+    return out;
+  }
   function detail(p){
     var st = p.status || 'Looking', N = numbers(p), R = N.R, t = tally(p);
     var h = '<div class="sc-chips" style="margin-bottom:12px">' + Object.keys(STATUS).map(function(s){ var on = st === s; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-st="' + s + '" style="' + (on ? 'background:' + STATUS[s] + ';border-color:' + STATUS[s] : '') + '">' + s + '</button>'; }).join('') + '</div>';
@@ -38393,7 +38408,7 @@ html,body{background:var(--bg) !important}
       + '<div><span>After rehab</span><b>' + (N.arv ? money(N.arv) : '—') + '</b></div>'
       + '<div><span>Flip profit</span><b style="color:' + (N.flip == null ? 'inherit' : N.flip >= 0 ? '#30D158' : '#FF453A') + '">' + (N.flip == null ? '—' : signed(N.flip)) + '</b></div>'
       + '<div><span>Cash flow / mo</span><b style="color:' + (!N.rent ? 'inherit' : N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + (N.rent ? signed(N.rent.cf) : '—') + '</b></div></div><div style="height:4px"></div>';
-    h += atlasAlert(p);
+    h += askLine(p) + atlasAlert(p);
     if (p.note2) h += '<div style="color:#FFD60A;font-weight:800;font-size:13px;margin:-4px 2px 10px">' + E(p.note2) + '</div>';
     h += phHero(p);   /* v6.9.81 listing photos */
     h += '<div class="sc-card"><div class="sc-h">Property</div>' + row('Address', 'address', p, '123 Main St') + row('City', 'city', p) + row('State', 'state', p, 'PA') + row('Zip', 'zip', p, '', 'numeric')
@@ -38472,6 +38487,7 @@ html,body{background:var(--bg) !important}
   function compareRows(){
     return [
       ['Status', function(p){ return p.status || 'Looking'; }],
+      ['Listing', function(p){ return mkt(p) || ((p.listing || {}).status ? 'For sale' : '—'); }, function(p){ return MKTC[mkt(p)] || ''; }],
       ['Asking', function(p){ return p.asking ? money(num(p.asking)) : '—'; }],
       ['My offer', function(p){ return p.offer ? money(num(p.offer)) : '—'; }],
       ['Max offer', function(p, N){ return N.maxOffer == null ? '—' : money(Math.max(0, N.maxOffer)); }, function(p, N){ return N.maxOffer == null || !N.buy ? '' : N.buy <= N.maxOffer ? '#30D158' : '#FF453A'; }],
@@ -38532,7 +38548,7 @@ html,body{background:var(--bg) !important}
     page();
     g.fillStyle = '#0b1f3a'; g.fillRect(0, 0, W, 230);
     y = 48; txt(p.address || 'Property', '800 54px ' + FONT, '#fff'); y += 70;
-    txt([p.city, p.state, p.zip].filter(Boolean).join(', ') + '   ·   ' + (p.status || 'Looking'), '500 28px ' + FONT, 'rgba(255,255,255,.85)'); y += 44;
+    txt([p.city, p.state, p.zip].filter(Boolean).join(', ') + '   ·   ' + (p.status || 'Looking') + (mkt(p) ? '   ·   Listing: ' + mkt(p).toLowerCase() : ''), '500 28px ' + FONT, 'rgba(255,255,255,.85)'); y += 44;
     txt([(p.beds || 0) + ' bd', ((+p.bathsFull || 0) + (+p.bathsHalf || 0) / 2) + ' ba', p.sqft ? num(p.sqft).toLocaleString() + ' sq ft' : '', p.year ? 'built ' + p.year : '', (p.units || []).length ? p.units.length + ' units' : '', 'basement: ' + (p.basement || 'None').toLowerCase()].filter(Boolean).join('   ·   '), '500 24px ' + FONT, 'rgba(255,255,255,.75)');
     y = 262;
     var tiles = [['Asking', p.asking ? money(num(p.asking)) : '—', '#FF9F0A'], ['Max offer', N.maxOffer == null ? '—' : money(Math.max(0, N.maxOffer)), N.maxOffer == null || !N.buy ? '#111' : N.buy <= N.maxOffer ? '#1f9d48' : '#d70015'], ['After rehab', N.arv ? money(N.arv) : '—', '#111'], ['Repairs', R.total ? money(R.total) : '—', '#d70015'], ['Flip profit', N.flip == null ? '—' : signed(N.flip), N.flip == null ? '#111' : N.flip >= 0 ? '#1f9d48' : '#d70015'], ['Cash flow / mo', N.rent ? signed(N.rent.cf) : '—', !N.rent ? '#111' : N.rent.cf >= 0 ? '#1f9d48' : '#d70015']];
@@ -38762,7 +38778,7 @@ html,body{background:var(--bg) !important}
     sentences(text).forEach(function(s){ if (s.length > 220) s = s.slice(0, 217).replace(/\s+\S*$/, '') + '…'; if (STANDOUT.test(s) && out.indexOf(s) < 0 && out.length < 10) out.push(s); });
     return out;
   }
-  /* put each fact in its place — blank fields only */
+  /* put each fact in its place — blank fields only. v6.9.90: one exception, the asking price follows the listing (Stan, Dec 23 2026) */
   function applyListing(p, o, src){
     if (!o) return 0; var n = 0, L = p.listing = p.listing || {};
     function mark(k){ if (src === 'ai') (p.aiSet = p.aiSet || {})[k] = 1; }
@@ -38771,8 +38787,11 @@ html,body{background:var(--bg) !important}
     ['address', 'city', 'state', 'zip'].forEach(function(k){ fill(k, o[k]); });
     if (o.dom) o.dom = domDays(o.dom);
     if (num(L.dom) > 10000) delete L.dom; if (L.parking && !/^[A-Za-z0-9]/.test(L.parking)) delete L.parking;   /* v6.9.89: clear what the old reader saved wrong */
-    if (o.own && !o.dom) delete L.dom; if (o.own && o.status) keep('status', o.status);
-    if (o.price) { fill('asking', o.price); keep('price', o.price); }
+    if (o.own && !o.dom) delete L.dom; if (o.own && o.status) { keep('status', o.status); L.statusBy = 'site'; }
+    if (o.price) {
+      /* only a price read as this house's own replaces one; his typed price stays until the listing price changes. Other sources fill a blank or show "The listing says". */
+      if (o.own && num(p.asking) && num(p.asking) !== num(o.price) && !(p.askMine && num(L.price) === num(o.price))) { L.askWas = num(p.asking); L.askAt = iso(); p.asking = o.price; delete p.askMine; n++; }
+      fill('asking', o.price); if (!(src === 'ai' && L.statusBy === 'site')) keep('price', o.price); }
     fill('sqft', o.sqft); fill('year', o.year); fill('beds', o.beds); if (num(o.halls) > 0) fill('halls', num(o.halls));
     var b = num(o.baths), hb = num(o.halfBaths);
     if (b && !num(p.bathsFull) && !num(p.bathsHalf)) { p.bathsFull = Math.floor(b); p.bathsHalf = hb || (b % 1 >= 0.5 ? 1 : 0); n++; mark('bathsFull'); mark('bathsHalf'); }
@@ -39304,7 +39323,7 @@ html,body{background:var(--bg) !important}
           if (Array.isArray(o.history)) d.history = o.history.filter(function(x){ return x && x.date && x.event; }).map(function(x){ return { date: String(x.date).slice(0, 10), event: String(x.event), price: num(x.price) }; }).slice(0, 25);
           if (p.address && p.address !== 'New property') delete d.address;
           var n = applyListing(p, d, 'ai'), L = p.listing = p.listing || {};
-          if (o.status) L.status = String(o.status);
+          if (o.status && L.statusBy !== 'site') L.status = String(o.status);
           if (Array.isArray(o.sources)) L.aiSources = o.sources.filter(function(u){ return /^https?:\/\//.test(u); }).slice(0, 6);
           delete p.note2; touch(p);
           finish(n, n ? 'AI filled in ' + n + ' item' + (n > 1 ? 's' : '') + ' from the listing' : 'AI found the listing — nothing new to add');
@@ -39468,6 +39487,7 @@ html,body{background:var(--bg) !important}
       if (a === 'unit') { p.units = p.units || []; p.units.push({ id: nid(), name: 'Unit ' + (p.units.length + 1), beds: '', rent: '' }); touch(p); return draw(); }
       if (a === 'lpaste') { try { navigator.clipboard.readText().then(function(tx){ var el = document.getElementById('sc-lt'); if (el) el.value = tx || ''; if (tx) { var n = applyListing(p, readListing(tx), 'pasted'); touch(p); draw(); toastInfo(n ? 'Filled in ' + n + ' item' + (n > 1 ? 's' : '') + ' from the listing' : 'Nothing new in that text'); } }); } catch(e){} return; }
       if (a === 'lread') { var tx2 = (document.getElementById('sc-lt') || {}).value || ''; if (!tx2.trim()) return; var n2 = applyListing(p, readListing(tx2), 'pasted'); touch(p); draw(); return toastInfo(n2 ? 'Filled in ' + n2 + ' item' + (n2 > 1 ? 's' : '') + ' from the listing' : 'Nothing new in that text'); }
+      if (a === 'askuse') { var lp = num((p.listing || {}).price); if (lp) { p.listing.askWas = num(p.asking); p.listing.askAt = iso(); p.asking = lp; delete p.askMine; touch(p); } return draw(); }
       if (a === 'lview') { if (!viewListing(p)) toastInfo('Add the listing link first'); return; }
       if (a === 'phview') { phView(p, +(b.getAttribute('data-n') || 0)); return; }
       if (a === 'aifill') { aiFill(p, true); return; }
@@ -39515,7 +39535,7 @@ html,body{background:var(--bg) !important}
         if (k === 'zillow') { var z = parseZillow(v); p.zillow = z ? z.link : v.trim(); if (z) { p.zpid = z.zpid; ['address','city','state','zip'].forEach(function(f){ if (z[f] && (!p[f] || p[f] === 'New property')) p[f] = z[f]; }); }
           if (ANY.test(v)) resolve(v.trim()).then(function(r){ if (!r) return; p.zillow = r.link || p.zillow; ['address','city','state','zip'].forEach(function(f){ if (r[f] && (!p[f] || p[f] === 'New property')) p[f] = r[f]; }); if (r.details) applyListing(p, r.details, 'link'); if (r.price && !p.asking) p.asking = num(r.price); touch(p); if (on()) draw(); });
           touch(p); return draw(); }
-        p[k] = MONEYK.test(k) ? (num(v) || '') : v; touch(p); if (k !== 'notes' && !/^(address|city|state|zip|year)$/.test(k)) draw(); return; }
+        if (k === 'asking') setAsking(p, v); else p[k] = MONEYK.test(k) ? (num(v) || '') : v; touch(p); if (k !== 'notes' && !/^(address|city|state|zip|year)$/.test(k)) draw(); return; }
       if (el.hasAttribute('data-note')) { chk(p, el.getAttribute('data-note')).note = el.value; touch(p); }
       if (el.hasAttribute('data-cost')) { chk(p, el.getAttribute('data-cost')).cost = num(el.value) || ''; touch(p); return draw(); }
       if (el.hasAttribute('data-unit')) { var uq = el.getAttribute('data-unit').split('|'), u = (p.units || [])[+uq[0]]; if (u) { u[uq[1]] = uq[1] === 'name' ? el.value : (num(el.value) || ''); touch(p); if (uq[1] !== 'name') draw(); } }
