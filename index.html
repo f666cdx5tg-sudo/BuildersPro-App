@@ -1632,8 +1632,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '6.9.88';
-var APP_BUILD = '151';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '6.9.89';
+var APP_BUILD = '152';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -38635,7 +38635,8 @@ html,body{background:var(--bg) !important}
   function readHistory(t){
     var out = [], seen = {}, re = new RegExp(DATE.source + '([\\s\\S]{0,120}?)' + EVENT.source + '([\\s\\S]{0,140}?)\\$\\s?([\\d,]{4,}(?:\\.\\d\\d)?|\\d+(?:\\.\\d+)?\\s?[KkMm]\\b)', 'gi'), m;
     while ((m = re.exec(t))) {
-      var mid = m[2] + m[4]; if (DATE.test(mid)) { re.lastIndex = m.index + m[1].length; continue; }   /* a later date means this one had no event */
+      var mid = m[2] + m[4]; if (new RegExp(DATE.source, 'i').test(mid) || /\$\s?\d/.test(mid)) {   /* v6.9.89: "SOLD OCT 30, 2026" on a nearby home's card counts as a date too, and a price before the event is another home's */
+        re.lastIndex = m.index + m[1].length; continue; }   /* a later date means this one had no event */
       var d = isoDate(m[1].replace(/\.$/, '')), pr = num(m[5]); if (/[kK]$/.test(m[5])) pr *= 1e3; if (/[mM]$/.test(m[5])) pr *= 1e6;
       var ev = m[3].replace(/\s+/g, ' ').replace(/^Listed for sale$/i, 'Listed').trim(); ev = ev.charAt(0).toUpperCase() + ev.slice(1);
       var k = d + ev + pr; if (!d || seen[k]) continue; seen[k] = 1; out.push({ date: d, event: ev, price: pr });
@@ -38651,8 +38652,58 @@ html,body{background:var(--bg) !important}
     ['violations', /violation|\bpermits?\b|\bL\s?&\s?I\b|certificate of|\bC\.?O\.?\b|code enforcement|zoned|zoning/i], ['tenants', /tenant|occupied|\blease|\bvacant|\brented\b|\brent roll|section 8/i]
   ];
   var STANDOUT = /\bnew\b|renovat|updated|upgraded|remodel|replaced|gut|rehab|as[- ]is|cash only|investor|investment|motivated|price (?:reduc|improv)|\blegal\b|duplex|triplex|\bunits?\b|separate|zoned|corner|parking|garage|driveway|\byard\b|deck|patio|porch|roof ?deck|hardwood|granite|quartz|stainless|central air|finished basement|laundry|w\/d|washer|open (?:floor|concept)|natural light|transit|walk to|near|steps from|abatement|tax|opportunity|needs? (?:work|tlc|repair)|tlc|fixer|handyman|estate sale|probate|short sale|foreclos|auction|subject to|financing|fha|203k|occupied|tenant|income|rent/i;
+  /* OWN-HOUSE:BEGIN — the same lines are in tools/listing-link.ts (test_v6989 checks they match)
+     v6.9.89: Stan — "do all of the repairs". A listing page also shows nearby homes for sale and nearby sales.
+     The reader took their sold prices, units, cooling and days for this house's own. These keep to this house. */
+  var OTHER_HOMES = /^(?:more homes you might like|(?:nearby|similar|comparable) (?:open houses|comparable homes|similar homes|recently sold|homes)|(?:new |more )?listings (?:for sale )?(?:in|near)\b|new listings\b|early access listings|recently sold(?: homes)?\b|homes (?:for you|similar to|near)|home values near)/i;
+  var THIS_HOME = /^(?:about this home|overview|what['’]s special|(?:property|home) (?:details|facts|description)|facts (?:&|and) features|sale (?:(?:and|&) tax )?history|(?:price|property|tax) history|price (?:and|&) tax history|public (?:tax history|record)|payment calculator|monthly payment|open houses$|no upcoming open houses|redfin estimate for|street view|for sale$|pending$|off market|active$|request showing|view comparables on map|interested in buying|around this home|see all homes|climate risks|schools$)/i;
+  function ownText(t){
+    var skip = false;
+    return String(t || '').split(/\r?\n/).filter(function(x){ var l = x.trim(); if (!l) return !skip;
+      if (l.length < 90) { if (OTHER_HOMES.test(l)) skip = true; else if (skip && THIS_HOME.test(l)) skip = false; }
+      return !skip; }).join('\n');
+  }
+  /* the {…} or […] that follows a key in the page's data, as an object */
+  function jsonAfter(u, key, from){
+    var i = u.indexOf('"' + key + '":', from || 0); if (i < 0) return null; i += key.length + 3; while (/\s/.test(u.charAt(i))) i++;
+    var a = u.charAt(i); if (a !== '{' && a !== '[') return null;
+    var dep = 0, str = false, end = Math.min(u.length, i + 400000);
+    for (var j = i; j < end; j++) { var c = u.charAt(j);
+      if (str) { if (c === '\\') j++; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true; else if (c === '{' || c === '[') dep++; else if (c === '}' || c === ']') { if (!--dep) { try { return JSON.parse(u.slice(i, j + 1)); } catch(e){ return null; } } } }
+    return null;
+  }
+  function dayOf(ms, tz){ var d = new Date(+ms); if (isNaN(d)) return ''; try { return d.toLocaleDateString('en-CA', { timeZone: tz || 'America/New_York' }); } catch(e){ return d.toISOString().slice(0, 10); } }
+  /* Redfin says "time on Redfin" in milliseconds; nothing sits 27 years, so a big number is milliseconds */
+  function domDays(v){ v = +v || 0; return v > 10000 ? Math.floor(v / 86400000) : Math.floor(v); }
+  /* Redfin: this house's own block, its own sale history and its own features — never a nearby home's */
+  function redfinOwn(u){
+    var A = jsonAfter(u, 'addressSectionInfo'); if (!A) return null;
+    var o = {}, val = function(x){ return x && typeof x === 'object' ? x.value : x; }, pi = A.priceInfo || {}, st = String((A.status || {}).displayValue || '');
+    o.status = /pending|contingent|contract/i.test(st) ? 'Pending' : /active|coming/i.test(st) ? 'For sale' : /sold|closed/i.test(st + ' ' + (st ? '' : pi.label || '')) ? 'Off market' : st || 'Off market';
+    if (o.status !== 'Off market' && +pi.amount) o.price = +pi.amount;
+    o.sqft = +val(A.sqFt) || 0; o.beds = +val(A.beds) || 0; o.baths = +val(A.baths) || 0; o.fullBaths = +A.numFullBaths || 0; o.halfBaths = +A.numPartialBaths || (o.baths % 1 ? 1 : 0); o.year = +val(A.yearBuilt) || 0; o.lotSqft = +val(A.lotSize) || 0;
+    o.dom = domDays(val(A.timeOnRedfin));
+    var h = u.indexOf('"propertyHistoryInfo":'), ph = h < 0 ? null : jsonAfter(u, 'propertyHistoryInfo', h);
+    if (ph && Array.isArray(ph.events)) o.history = ph.events.filter(function(e){ return e && e.eventDate && e.eventDescription; }).map(function(e){ return { date: dayOf(e.eventDate, ph.displayTimeZone), event: /^price changed$/i.test(e.eventDescription) && +e.price > 0 && +e.price < 8000 ? 'Rent changed' : String(e.eventDescription), price: +e.price || 0 }; }).filter(function(x, i){ return i < 25 || /^sold/i.test(x.event); });   /* newest 25, and every sale */
+    var am = function(k){ var m = u.match(new RegExp('"referenceName":"' + k + '"[^{}]{0,120}?"amenityValues":\\[([^\\]]*)\\]')); return m ? m[1].replace(/\\+u002F/gi, '/').replace(/^"|"$/g, '').split(/"\s*,\s*"/).filter(function(x){ return x && !/^other$/i.test(x); }).join(', ') : ''; };
+    var pk = am('PARKING_TYPES'); if (pk) o.parking = pk;
+    var hs = am('HEATING'), hf = am('HEATING_FUEL'), ht = hs && hf && hs.toLowerCase().indexOf(hf.toLowerCase()) < 0 ? hs + ', ' + hf : hs || hf, cl = am('COOLING'); if (ht) o.heat = ht; if (cl) o.cooling = cl;
+    var by = ['ONE', 'TWO', 'THREE', 'FOUR'].reduce(function(n, k){ return n + (+am(k + '_BEDROOM_UNITS') || 0); }, 0), un = Math.max(+am('NUMBER_OF_UNITS_TOTAL') || 0, by); if (un) o.units = un;
+    return o;
+  }
+  /* a parking value has to read like one ("On street", "2 car garage"), not a scrap of a sentence */
+  function parkingOf(t){
+    var L = String(t || '').split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean), m;
+    for (var i = 0; i < L.length; i++) {
+      if (/^parking$/i.test(L[i]) && L[i + 1] && L[i + 1].length < 60 && /^[A-Za-z0-9]/.test(L[i + 1]) && /park|garage|street|driveway|carport|space|\blot\b|none|^\d+$/i.test(L[i + 1])) return L[i + 1];
+      if ((m = L[i].match(/(?:^|[\s•.;,])Parking(?: features| type)?\s*:\s*([A-Za-z0-9][A-Za-z0-9 ,\/\-]{1,39}?)(?=\s(?:Heating|Cooling|Water|Sewer|Basement|Zoning|Lot|Year|Tax|[A-Z][a-z]+:)|[.;•]|$)/i))) return m[1].trim();
+    }
+    return '';
+  }
+  /* OWN-HOUSE:END */
   function readListing(text){
-    var t = String(text || ''), o = {}, m, flat = t.replace(/\s+/g, ' ');
+    var t = ownText(text), o = {}, m, flat = t.replace(/\s+/g, ' ');
     var f = facts(flat); ['price', 'beds', 'baths', 'sqft'].forEach(function(k){ if (f[k]) o[k] = f[k]; });
     if ((m = flat.match(/(?:Year Built|Built in|Built)\s*:?\s*(1[6-9]\d\d|20[0-3]\d)\b/i))) o.year = +m[1];
     if ((m = flat.match(/Lot(?: Size)?\s*:?\s*([\d,]{3,7})\s*(?:sq\.?\s*ft|sqft|square feet|sf)/i))) o.lotSqft = num(m[1]);
@@ -38672,7 +38723,7 @@ html,body{background:var(--bg) !important}
     else if ((m = flat.match(/\b(gas|oil|electric|hot water|steam|forced air|radiant)\s+(?:baseboard\s+)?(heat|heating|boiler|furnace)\b/i))) o.heat = m[0];
     if ((m = flat.match(/Cooling(?: type)?\s*:?\s*([A-Za-z ,\/\-]{3,30}?)(?=\s(?:Heating|Water|Sewer|Basement|Parking|Zoning|Lot|Year|Tax|[A-Z][a-z]+:)|[.;]|$)/i))) o.cooling = m[1].trim();
     else if (/central air|central a\/c/i.test(flat)) o.cooling = 'Central air';
-    if ((m = flat.match(/Parking\s*:?\s*([A-Za-z0-9 ,\/\-]{3,40}?)(?=\s(?:Heating|Cooling|Water|Sewer|Basement|Zoning|Lot|Year|Tax|[A-Z][a-z]+:)|[.;]|$)/i))) o.parking = m[1].trim();
+    if ((m = parkingOf(t))) o.parking = m;
     if (/partial(?:ly)? finished basement|basement\s*:?\s*partial(?:ly)?/i.test(flat)) o.basement = 'Partial';
     else if (/unfinished basement|basement\s*:?\s*(?:unfinished|full\b(?! finished))/i.test(flat)) o.basement = 'Unfinished';
     else if (/\bfinished basement|basement\s*:?\s*(?:fully )?finished/i.test(flat)) o.basement = 'Finished';
@@ -38697,6 +38748,9 @@ html,body{background:var(--bg) !important}
     function fill(k, v){ if (v === undefined || v === null || v === '' || (typeof v === 'number' && !isFinite(v))) return; if (p[k] === undefined || p[k] === null || p[k] === '' || p[k] === 0 || p[k] === 'New property') { p[k] = v; n++; mark(k); } }
     function keep(k, v){ if (v === undefined || v === null || v === '' || (typeof v === 'number' && !v && k !== 'hoa')) return; if (L[k] !== v) { L[k] = v; n++; } }
     ['address', 'city', 'state', 'zip'].forEach(function(k){ fill(k, o[k]); });
+    if (o.dom) o.dom = domDays(o.dom);
+    if (num(L.dom) > 10000) delete L.dom; if (L.parking && !/^[A-Za-z0-9]/.test(L.parking)) delete L.parking;   /* v6.9.89: clear what the old reader saved wrong */
+    if (o.own && !o.dom) delete L.dom; if (o.own && o.status) keep('status', o.status);
     if (o.price) { fill('asking', o.price); keep('price', o.price); }
     fill('sqft', o.sqft); fill('year', o.year); fill('beds', o.beds); if (num(o.halls) > 0) fill('halls', num(o.halls));
     var b = num(o.baths), hb = num(o.halfBaths);
@@ -38708,10 +38762,12 @@ html,body{background:var(--bg) !important}
     if (Array.isArray(o.photos) && o.photos.length) { var offP = L.photosOff || [], nP = o.photos.filter(function(x){ return offP.indexOf(x) < 0; }).slice(0, 40);   /* v6.9.81: listing photos — a fuller set replaces a smaller one */
       if (nP.length && (!(L.photos || []).length || nP.length >= L.photos.length) && JSON.stringify(nP) !== JSON.stringify(L.photos || [])) { L.photos = nP; n++; setTimeout(function(){ phKeep(p); }, 800); } }
     n += mergeRooms(p, o.rooms, src);   /* v6.9.88 */
+    if (o.own && o.units > 1 && (p.units || []).length && p.units.length !== o.units && !p.units.some(function(x){ return !/^Unit \d+$/.test(x.name || '') || Object.keys(x).some(function(k){ return k !== 'id' && k !== 'name' && x[k]; }); })) p.units = [];   /* v6.9.89: empty units made from a wrong count are made again */
     if (o.units > 1 && !(p.units || []).length) { p.units = []; for (var i = 1; i <= o.units; i++) p.units.push({ id: nid(), name: 'Unit ' + i, beds: '', rent: '' }); n++; }
     /* price history: merge, newest first */
-    if ((o.history || []).length) { var H = L.history = L.history || [], seen = {}; H.forEach(function(x){ seen[x.date + x.event + x.price] = 1; });
-      o.history.forEach(function(x){ var k = x.date + x.event + x.price; if (!seen[k]) { seen[k] = 1; H.push({ date: x.date, event: x.event, price: num(x.price) }); n++; } });
+    if ((o.history || []).length) { var H = L.history = (L.history || []).filter(function(x){ return !(o.own && x.event === 'SOLD'); }), seen = {}, hk = function(x){ return x.date + String(x.event).toLowerCase() + num(x.price); };   /* v6.9.89: "SOLD" in capitals only ever came from a nearby home's card */
+      H.forEach(function(x){ seen[hk(x)] = 1; });
+      o.history.forEach(function(x){ var k = hk(x); if (!seen[k]) { seen[k] = 1; H.push({ date: x.date, event: x.event, price: num(x.price) }); n++; } });
       H.sort(function(a, c){ return (a.date || '9999') < (c.date || '9999') ? 1 : -1; }); }
     /* remarks → highlights + checklist notes */
     var rem = String(o.remarks || '').trim();
@@ -38918,22 +38974,24 @@ html,body{background:var(--bg) !important}
         if (/Residence|House|Apartment|SingleFamily/i.test(t)) set('type', t.replace(/([a-z])([A-Z])/g, '$1 $2'));
       }); }
     var u = html.replace(/\\\\"/g, '"').replace(/\\"/g, '"');
+    var own = redfinOwn(u); if (own) { if (own.status === 'Off market') delete d.price; ['beds', 'baths', 'halfBaths', 'fullBaths', 'sqft', 'year'].forEach(function(x){ delete d[x]; }); for (var ok in own) if (own[ok]) d[ok] = own[ok]; d.own = 1; }   /* v6.9.89 */
     function g(rx){ var mm = u.match(rx); return mm ? mm[1] : ''; }
-    set('price', num(g(/"(?:listingPrice|listPrice|list_price)"\s*:\s*\{?\s*"?(?:amount|value)?"?\s*:?\s*"?([\d.]+)/)));
-    set('beds', num(g(/"(?:beds|bedrooms|numBeds)"\s*:\s*"?(\d+)/)));
-    set('baths', num(g(/"(?:baths|bathrooms|numBaths|baths_consolidated)"\s*:\s*"?([\d.]+)/)));
-    set('halfBaths', num(g(/"(?:numPartialBaths|baths_half|bathroomsHalf)"\s*:\s*"?(\d+)/)));
-    set('sqft', num(g(/"(?:livingArea|sqFt|sqft|finishedSqFt)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(\d{3,6})/)));
-    set('lotSqft', num(g(/"(?:lotSize|lotSqFt|lot_sqft)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*acre)/)));
-    set('fullBaths', num(g(/"(?:bathroomsFull|numFullBaths|baths_full|fullBaths)"\s*:\s*"?(\d+)/)));
-    set('year', num(g(/"(?:yearBuilt|year_built)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(1[6-9]\d\d|20\d\d)/)));
+    if (!own) set('price', num(g(/"(?:listingPrice|listPrice|list_price)"\s*:\s*\{?\s*"?(?:amount|value)?"?\s*:?\s*"?([\d.]+)/)));
+    if (!own) set('beds', num(g(/"(?:beds|bedrooms|numBeds)"\s*:\s*"?(\d+)/)));
+    if (!own) set('baths', num(g(/"(?:baths|bathrooms|numBaths|baths_consolidated)"\s*:\s*"?([\d.]+)/)));
+    if (!own) set('halfBaths', num(g(/"(?:numPartialBaths|baths_half|bathroomsHalf)"\s*:\s*"?(\d+)/)));
+    if (!own) set('sqft', num(g(/"(?:livingArea|sqFt|sqft|finishedSqFt)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(\d{3,6})/)));
+    if (!own) set('lotSqft', num(g(/"(?:lotSize|lotSqFt|lot_sqft)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(\d[\d,]*(?:\.\d+)?)(?![\d,.]*\s*acre)/)));
+    if (!own) set('fullBaths', num(g(/"(?:bathroomsFull|numFullBaths|baths_full|fullBaths)"\s*:\s*"?(\d+)/)));
+    if (!own) set('year', num(g(/"(?:yearBuilt|year_built)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?(1[6-9]\d\d|20\d\d)/)));
     set('stories', num(g(/"(?:stories|numStories)"\s*:\s*"?(\d+)/)));
-    set('mls', g(/"(?:mlsId|listingId|mls_id|mlsNumber)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?([A-Z]{0,6}\d{5,})/));
-    set('dom', num(g(/"(?:daysOnMarket|timeOnRedfin|days_on_market|dom)"\s*:\s*"?(\d+)/)));
+    set('mls', g(/"(?:mlsId|mls_id|mlsNumber)"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?([A-Z]{0,6}\d{5,})/));
+    if (!own) { set('mls', g(/"listingId"\s*:\s*\{?\s*"?(?:value)?"?\s*:?\s*"?([A-Z]{0,6}\d{5,})/)); set('dom', domDays(g(/"(?:daysOnMarket|timeOnRedfin|days_on_market|dom)"\s*:\s*"?(\d+)/))); }
     set('hoa', num(g(/"(?:hoaDues|monthlyHoaFee|hoa_fee|monthlyHoa)"\s*:\s*"?([\d.]+)/)));
     set('taxesYear', num(g(/"(?:taxesDue|taxAnnualAmount|annualTax|taxes)"\s*:\s*"?([\d.]+)/)));
     set('type', decP(g(/"(?:propertyType|homeType|propertyTypeName)"\s*:\s*"([A-Za-z ,\-_]{3,40})"/)).replace(/_/g, ' '));
     set('remarks', decP(g(/"(?:marketingRemark|publicRemarks|description|remarks)"\s*:\s*\{?\s*"?(?:text)?"?\s*:?\s*"((?:[^"\\]|\\.){80,4000})"/)));
+    if (own) return d;   /* Redfin's own table is the whole history; the rest of the page is other homes */
     var hist = [], seen = {};
     function add(date, ev, price){ ev = decP(ev); if (!date || !ev) return; var k = date + ev + price; if (seen[k]) return; seen[k] = 1; hist.push({ date: date, event: ev, price: price || 0 }); }
     var rx1 = /"eventDescription"\s*:\s*"([^"]{2,60})"[^{}]{0,400}?"price"\s*:\s*(\d+)[^{}]{0,400}?"eventDate"\s*:\s*(\d{12,13})/g;
@@ -38954,7 +39012,9 @@ html,body{background:var(--bg) !important}
   function mergeRead(a, b){
     var o = {}, k; for (k in b) o[k] = b[k];
     for (k in a) { var v = a[k]; if (v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && !v) && k !== 'history' && k !== 'remarks') o[k] = v; }
-    var h = (a.history || []).concat(b.history || []), seen = {}; o.history = h.filter(function(x){ var key = x.date + '|' + Math.round(num(x.price)); if (seen[key]) return false; seen[key] = 1; return true; });
+    if (a.own) ['beds', 'baths', 'halfBaths', 'sqft', 'year', 'heat', 'cooling', 'parking'].forEach(function(x){ if (!a[x]) delete o[x]; });   /* the site lists these for the house; blank there means blank here */
+    if (a.status === 'Off market') delete o.price;   /* the price on an off-market page is the site's estimate */
+    var h = a.own && (a.history || []).length ? a.history : (a.history || []).concat(b.history || []), seen = {}; o.history = h.filter(function(x){ var key = x.date + '|' + (num(x.price) ? Math.round(num(x.price)) : x.event); if (seen[key]) return false; seen[key] = 1; return true; });
     if (!o.history.length) delete o.history;
     o.remarks = String(a.remarks || '').length >= String(b.remarks || '').length ? (a.remarks || '') : b.remarks;
     return o;
@@ -39162,8 +39222,8 @@ html,body{background:var(--bg) !important}
       ].filter(function(r){ return r[1] !== undefined && r[1] !== null && r[1] !== ''; });
       h += facts2.map(function(r){ return '<div class="sc-row"><label style="color:var(--muted,#8e8e93)!important">' + r[0] + '</label><span class="v" style="max-width:62%;overflow:hidden;text-overflow:ellipsis;' + (/price|Taxes|HOA/.test(r[0]) ? 'color:#FF9F0A' : '') + '">' + E(r[1]) + '</span></div>'; }).join('');
       if (H.length) {
-        h += '<div class="sc-sub">Price history</div>' + H.map(function(x, i){ var prev = H[i + 1], ch = prev && prev.price && x.price && !/sold/i.test(x.event) && !/sold/i.test(prev.event) ? x.price - prev.price : 0;
-          return '<div class="sc-row"><label>' + E(dLabel(x.date)) + ' · <span style="color:' + (/sold/i.test(x.event) ? '#30D158' : /cut|decrease|drop|reduc/i.test(x.event) || ch < 0 ? '#FF453A' : /removed|delist|withdraw|expired|off/i.test(x.event) ? '#8E8E93' : '#0A84FF') + '">' + E(x.event) + '</span></label>'
+        h += '<div class="sc-sub">Price history</div>' + H.map(function(x, i){ var prev = H[i + 1], ch = prev && prev.price && x.price && !/sold|rent/i.test(x.event + ' ' + prev.event) ? x.price - prev.price : 0;
+          return '<div class="sc-row"><label style="white-space:normal!important;line-height:1.3!important">' + E(dLabel(x.date)) + ' · <span style="color:' + (/sold/i.test(x.event) ? '#30D158' : /cut|decrease|drop|reduc/i.test(x.event) || ch < 0 ? '#FF453A' : /removed|delist|withdraw|expired|off/i.test(x.event) ? '#8E8E93' : '#0A84FF') + '">' + E(x.event) + '</span></label>'
             + '<span class="v" style="color:#FF9F0A">' + (x.price ? money(x.price) : '—') + (ch ? ' <small style="color:' + (ch < 0 ? '#FF453A' : '#30D158') + '">' + (ch < 0 ? '−' : '+') + money(Math.abs(ch)) + '</small>' : '') + '</span></div>'; }).join('');
       }
       if ((L.highlights || []).length) h += '<div class="sc-sub">Stand-out points</div>' + L.highlights.map(function(s){ return '<div class="sc-row" style="align-items:flex-start"><span class="sc-bul" style="font-weight:900">–</span><span style="font-size:14px;font-weight:600;line-height:1.4">' + E(s) + '</span></div>'; }).join('');
