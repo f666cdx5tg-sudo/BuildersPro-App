@@ -23,7 +23,8 @@
   function persist(){ try { if (typeof bpSave === 'function') bpSave(); else if (MAC) saveDB(); else save(); } catch(e){ try { saveDB(); } catch(e2){ try { save(); } catch(e3){} } } }
   function money(n){ return '$' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
-  function list(){ if (!Array.isArray(DB.prospects)) DB.prospects = []; return DB.prospects; }
+  function dbIn(){ return !!window.__bpDbIn; }
+  function list(){ if (!dbIn()) return Array.isArray(DB.prospects) ? DB.prospects : []; if (!Array.isArray(DB.prospects)) DB.prospects = []; return DB.prospects; }
   function get(i){ return list().find(function(p){ return p && p.id === i; }); }
   function touch(p){ p.updatedAt = iso(); persist(); }
 
@@ -515,8 +516,18 @@
   /* leaving Scout: back to Home (iPhone) / Dashboard (Command Center); Scout remembers where you were */
   window.bpScoutClose = function(){ clean(); if (on()) { if (MAC) window.showView('dashboard'); else window.showScreen('s-home'); } floatUp(false); };
 
+  /* v6.9.91: draw again when the data comes in, and when another device's change comes in (not while he is typing) */
+  var stale = false;
+  function busyTyping(){ var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#bp-scout')) || !!document.getElementById('sc-sheet'); }
+  function redrawIf(){ if (!on()) return; if (busyTyping()) stale = true; else draw(); }
+  window.addEventListener('bp-db-in', redrawIf);
+  document.addEventListener('focusout', function(){ if (stale) setTimeout(function(){ if (stale) redrawIf(); }, 400); });
+  if (!MAC && typeof window.bpRefreshCurrentScreen === 'function') { var refresh0 = window.bpRefreshCurrentScreen;
+    window.bpRefreshCurrentScreen = function(){ var x = refresh0.apply(this, arguments); try { redrawIf(); } catch(e){} return x; }; try { bpRefreshCurrentScreen = window.bpRefreshCurrentScreen; } catch(e){} }
   function draw(){
-    swOpen = null;
+    swOpen = null; stale = false;
+    /* v6.9.91: the app can open on this page before its data is in. Say so, and keep the property that was open. */
+    if (!dbIn()) { root().innerHTML = '<div class="sc-body sc-nobar">' + headerHTML() + '<div class="sc-loading" style="text-align:center;color:var(--muted,#8e8e93);font-weight:700;padding:40px 10px">Loading your properties…</div></div>'; return; }
     var r = root(), p = view.id && get(view.id);
     if (view.id && !p) view.id = null;
     var sc = r.querySelector('.sc-body'), keep = sc && view._last === (view.id || (view.cmp ? 'cmp' : 'list')) ? sc.scrollTop : 0;

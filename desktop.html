@@ -1651,8 +1651,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '6.9.90';
-var APP_BUILD = '153';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '6.9.91';
+var APP_BUILD = '154';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -2352,8 +2352,17 @@ function loadDbAsync(cb) {
     bpLoadLegacy(cb);
   });
 }
+/* v6.9.91: true once this device's own saved data is in memory. Before that DB is only the empty starting shape, so
+   nothing may be saved, copied or synced from it: leaving the app while it was still opening used to write that
+   empty shape over the real data on the device. Saves asked for early wait and run right after. */
+function bpDbIsIn() {
+  if (window.__bpDbIn) return;
+  window.__bpDbIn = 1;
+  setTimeout(function(){ try { window.dispatchEvent(new Event('bp-db-in')); } catch(e) {} }, 0);
+}
 function bpLoadLegacy(cb) {
   idbGet('bp_db', function(idbData) {
+    bpDbIsIn();
     if (idbData) {
       DB = idbData;
       ensureDbShape();
@@ -21179,8 +21188,9 @@ console.log('[BP Desktop] v4.24 punchlist filter shelved — Status is Open / Co
   window.bpPersist = function(onDone){
     _queued = true;
     if (onDone) _waiters.push(onDone);
-    runQueue();
+    if (window.__bpDbIn) runQueue();   /* v6.9.91: not loaded yet — wait */
   };
+  window.addEventListener('bp-db-in', function(){ if (_queued) runQueue(); });
   window.bpPersistNow = function(){ return new Promise(function(res){ window.bpPersist(res); }); };
 
   /* ── load: per-photo first, then the old single record ── */
@@ -21190,6 +21200,7 @@ console.log('[BP Desktop] v4.24 punchlist filter shelved — Status is Open / Co
       idbGet(INDEX, function(index){
         function finish(blobs){
           DB = bpJoinBlobs(meta, blobs || {});
+          bpDbIsIn();
           ensureDbShape();
           idbDel('bp_db');
           D.photos = Object.keys(blobs || {}).length;
@@ -25411,7 +25422,7 @@ html,body{background:var(--bg) !important}
 
   /* ── 1. the second copy ── */
   function writeMirror(){
-    if (!window.DB || !Array.isArray(DB.jobs)) return false;
+    if (!window.__bpDbIn || !window.DB || !Array.isArray(DB.jobs)) return false;
     try {
       var meta = bpSplitBlobs(DB, {});
       var ok = ls(MIRROR, JSON.stringify({ at: nowIso(), v: (typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''), meta: meta }));
@@ -30480,6 +30491,7 @@ html,body{background:var(--bg) !important}
   var round = null, roundAt = 0, roundId = 0, HANG = 90000;
   function syncNow(){
     if (!isOn()) return Promise.resolve({ off: true });
+    if (!window.__bpDbIn) return Promise.resolve({ off: true });   /* v6.9.91: this device's own data is still loading */
     /* v6.9.82: a round with no answer for 90 s is let go, so it can't block every round after it */
     if (round && Date.now() - ST.stepAt > HANG) {
       ST.err = 'Stopped at: ' + (ST.step || 'starting') + ' — no answer for 90 seconds. Trying again.';
@@ -30537,8 +30549,9 @@ html,body{background:var(--bg) !important}
     w.__v6937 = 1; window[fn] = w; try { (0, eval)(fn + ' = window.' + fn); } catch(e){}
   });
   window.addEventListener('online', function(){ if (isOn()) syncNow(); });
+  window.addEventListener('bp-db-in', function(){ if (isOn()) setTimeout(syncNow, 500); });
   window.addEventListener('focus', function(){ if (isOn()) syncNow(); });
-  document.addEventListener('visibilitychange', function(){ if (isOn()) { if (document.hidden) { if (ls('bp_sb_joined') === '1') scan(); } else syncNow(); } });
+  document.addEventListener('visibilitychange', function(){ if (isOn()) { if (document.hidden) { if (window.__bpDbIn && ls('bp_sb_joined') === '1') scan(); } else syncNow(); } });
   setInterval(function(){ if (isOn() && !document.hidden) syncNow(); }, EVERY);
 
   /* ── on screen: one line on the Sync page; a small "N waiting" chip only while the switch is on ── */
@@ -30844,7 +30857,8 @@ html,body{background:var(--bg) !important}
   function persist(){ try { if (typeof bpSave === 'function') bpSave(); else if (MAC) saveDB(); else save(); } catch(e){ try { saveDB(); } catch(e2){ try { save(); } catch(e3){} } } }
   function money(n){ return '$' + (Math.round((+n || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
-  function list(){ if (!Array.isArray(DB.prospects)) DB.prospects = []; return DB.prospects; }
+  function dbIn(){ return !!window.__bpDbIn; }
+  function list(){ if (!dbIn()) return Array.isArray(DB.prospects) ? DB.prospects : []; if (!Array.isArray(DB.prospects)) DB.prospects = []; return DB.prospects; }
   function get(i){ return list().find(function(p){ return p && p.id === i; }); }
   function touch(p){ p.updatedAt = iso(); persist(); }
 
@@ -31336,8 +31350,18 @@ html,body{background:var(--bg) !important}
   /* leaving Scout: back to Home (iPhone) / Dashboard (Command Center); Scout remembers where you were */
   window.bpScoutClose = function(){ clean(); if (on()) { if (MAC) window.showView('dashboard'); else window.showScreen('s-home'); } floatUp(false); };
 
+  /* v6.9.91: draw again when the data comes in, and when another device's change comes in (not while he is typing) */
+  var stale = false;
+  function busyTyping(){ var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest && a.closest('#bp-scout')) || !!document.getElementById('sc-sheet'); }
+  function redrawIf(){ if (!on()) return; if (busyTyping()) stale = true; else draw(); }
+  window.addEventListener('bp-db-in', redrawIf);
+  document.addEventListener('focusout', function(){ if (stale) setTimeout(function(){ if (stale) redrawIf(); }, 400); });
+  if (!MAC && typeof window.bpRefreshCurrentScreen === 'function') { var refresh0 = window.bpRefreshCurrentScreen;
+    window.bpRefreshCurrentScreen = function(){ var x = refresh0.apply(this, arguments); try { redrawIf(); } catch(e){} return x; }; try { bpRefreshCurrentScreen = window.bpRefreshCurrentScreen; } catch(e){} }
   function draw(){
-    swOpen = null;
+    swOpen = null; stale = false;
+    /* v6.9.91: the app can open on this page before its data is in. Say so, and keep the property that was open. */
+    if (!dbIn()) { root().innerHTML = '<div class="sc-body sc-nobar">' + headerHTML() + '<div class="sc-loading" style="text-align:center;color:var(--muted,#8e8e93);font-weight:700;padding:40px 10px">Loading your properties…</div></div>'; return; }
     var r = root(), p = view.id && get(view.id);
     if (view.id && !p) view.id = null;
     var sc = r.querySelector('.sc-body'), keep = sc && view._last === (view.id || (view.cmp ? 'cmp' : 'list')) ? sc.scrollTop : 0;

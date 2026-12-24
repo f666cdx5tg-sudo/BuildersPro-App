@@ -40,7 +40,7 @@ function device(name, db){
     idbGet:(k,cb)=>Promise.resolve().then(()=>cb(idb[k]===undefined?undefined:JSON.parse(idb[k]))),
     idbSet:(k,v,cb)=>Promise.resolve().then(()=>{idb[k]=JSON.stringify(v);cb&&cb(true);}),
     persisted:0, URL, Promise, JSON, Object, Array, Date, Math, String, encodeURIComponent };
-  win.window=win; win.DB=db; win.bpPersist=()=>{win.persisted++;}; win.save=function(){ return 'saved'; };
+  win.window=win; win.DB=db; win.__bpDbIn=1; win.bpPersist=()=>{win.persisted++;}; win.save=function(){ return 'saved'; };
   win.bpSplitBlobs=(n,b)=>JSON.parse(JSON.stringify(n,(k,v)=>typeof v==='string'&&v.startsWith('data:')?(b['bpb:'+v.length]=v,'bpb:'+v.length):v));
   win.bpJoinBlobs=(n,b)=>JSON.parse(JSON.stringify(n,(k,v)=>typeof v==='string'&&b[v]?b[v]:v));
   vm.createContext(win); vm.runInContext(SRC,win); win.store=store; win.idb=idb; win.name=name; return win;
@@ -56,6 +56,8 @@ const assert=require('assert');
  // turn on (as the move would), mark joined, sign in
  mac.localStorage.setItem('bp_sb_on','1'); mac.localStorage.setItem('bp_sb_joined','1');
  await mac.bpSB.signIn('t@x','pw');
+ // v6.9.91: while this device's own data is still loading, nothing is sent or brought in
+ mac.__bpDbIn=0; r=await mac.bpSB.syncNow(); assert.ok(r.off); assert.strictEqual(server.rows.size,0); mac.__bpDbIn=1;
  r=await mac.bpSB.syncNow(); assert.strictEqual(r.sent,3,'jobs,expense,budget sent'); assert.strictEqual(server.rows.size,3);
  // 2. resend nothing: no ping-pong even though server reorders keys
  r=await mac.bpSB.syncNow(); assert.strictEqual(r.sent,0); assert.strictEqual(r.got,0,'own rows not re-applied');
