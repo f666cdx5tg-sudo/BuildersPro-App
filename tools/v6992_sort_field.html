@@ -1,0 +1,86 @@
+<script id="v6992-field">
+/* ══ v6.9.92 — iPhone punch lists: open on top, complete below, newest to oldest ══════════
+   Space page, job page and Punch tab. The Open / Complete buttons work as before; the Open view
+   now ends with a "Complete N" bar that unfolds the finished items under the open ones.
+   Source: tools/v6992_sort_field.html ══════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+  if (window.__bp6992 || document.getElementById('modal-new-room')) return; window.__bp6992 = 1;
+  var F = window._bpClFilter = window._bpClFilter || {};
+  function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  var _apply = window.bpApplyClFilter;
+  window.bpApplyClFilter = function(items){ return bpSortPunch(_apply.apply(this, arguments), F.show === 'done' ? 'done' : 'open'); };
+
+  /* finished items that belong under the open list (same space / trade), minus any still showing above */
+  function finished(all, shown){
+    var was = F.show, out; F.show = 'done';
+    try { out = window.bpApplyClFilter(all); } finally { F.show = was; }
+    return out.filter(function(x){ return x.done && shown.indexOf(x) < 0; });
+  }
+  function card(m){ return '<div class="card" style="padding:16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5">' + m + '</div>'; }
+  function build(all, draw, spaces){
+    var view = window.bpApplyClFilter(all), sel = bpSortSelect('punch', spaces);
+    if (F.show === 'done') return bpSortHead('Complete', view.filter(function(x){ return x.done; }).length, 'done', sel) + (view.length ? draw(view) : card('Nothing finished yet'));
+    var n = view.filter(function(x){ return !x.done; }).length, rest = finished(all, view), h = bpSortHead('Open', n, 'open', sel);
+    h += view.length ? draw(view) : card('<b style="color:var(--green)">All done ✓</b>');
+    if (rest.length) { var o = bpSortDoneOpen(); h += bpSortDoneBar(rest.length, o) + (o ? draw(rest) : ''); }
+    return h;
+  }
+
+  var _room = window.bpRoomChecklistItemsHtml;
+  window.bpRoomChecklistItemsHtml = function(roomId){
+    var trade = window._bpRoomTradeFilter || '';
+    var all = (DB.punchlist || []).filter(function(n){ return n && n.roomId === roomId && (!trade || (n.trade || 'Other') === trade); });
+    if (!all.length) return _room.apply(this, arguments);
+    return build(all, function(list){ return list.map(function(x){ return window.buildChecklistLineItem(x); }).join(''); }, false);
+  };
+
+  var _job = window.bpJobPunchGroupsHtml;
+  window.bpJobPunchGroupsHtml = function(jobId){
+    var cat = (typeof _punchCategoryFilter !== 'undefined' && _punchCategoryFilter) || '';
+    var all = (DB.punchlist || []).filter(function(x){ return x && x.jobId === jobId && (!cat || x.trade === cat); });
+    if (!all.length) return _job.apply(this, arguments);
+    var names = {}; (DB.rooms || []).forEach(function(r){ if (r) names[r.id] = r.name; });
+    var one = !!F.space;                             /* already inside one space: no need to name it on every row */
+    var draw = function(list){ return list.map(function(x){
+      var h = window.buildPunchItemRow(x).replace(' · <span style="color:var(--red);font-weight:700">open</span>', ''); if (one) return h;
+      return h.replace('<div style="font-size:11px;color:var(--muted);margin-top:1px">', function(m){ return m + '<b class="bp-sort-sp">' + E(names[x.roomId] || 'General') + '</b> · '; });   /* the heading already says Open, so the row says the space instead */
+    }).join(''); };
+    if (!one && bpSortMode() === 'space') {
+      /* the old look: one heading per space, newest first inside each */
+      draw = function(list){
+        var groups = {}, order = [];
+        var rooms = (DB.rooms || []).filter(function(r){ return r && r.jobId === jobId; });
+        if (typeof window.bpRoomCmp === 'function') rooms = rooms.slice().sort(window.bpRoomCmp);
+        list.forEach(function(x){ var k = names[x.roomId] ? x.roomId : ''; (groups[k] = groups[k] || []).push(x); });
+        rooms.forEach(function(r){ if (groups[r.id]) order.push(r.id); });
+        Object.keys(groups).forEach(function(k){ if (k && order.indexOf(k) < 0) order.push(k); });
+        if (groups['']) order.push('');
+        return order.map(function(k){
+          return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;padding:6px 2px;font-size:12.5px;font-weight:800">'
+            + (k ? '<span onclick="openRoomDetail(\'' + k + '\')" style="color:#0A84FF;cursor:pointer">' + E(names[k]) + ' ›</span>' : '<span>General (no space)</span>')
+            + '<span style="color:var(--muted)">' + groups[k].length + '</span></div>' + groups[k].map(function(x){ return window.buildPunchItemRow(x); }).join('') + '</div>';
+        }).join('');
+      };
+    }
+    return build(all, draw, !one);
+  };
+
+  window.bpSortRedrawPunch = function(){
+    var a = document.querySelector('.screen.active'), y = a ? a.scrollTop : 0;
+    var rd = document.getElementById('s-room-detail'), rid = rd && rd.getAttribute('data-room-id');
+    var put = function(id, html){ var el = document.getElementById(id); if (!el) return; el.innerHTML = html(); if (typeof bpIconize === 'function') { try { bpIconize(el); } catch(e){} } };
+    if (rid) put('rd-cl-items', function(){ return bpRoomChecklistItemsHtml(rid); });
+    var pj = document.getElementById('pn-job');
+    if (pj) put('pn-groups', function(){ return bpJobPunchGroupsHtml(pj.value); });
+    var jd = document.getElementById('s-job-detail'), jid = jd && jd.getAttribute('data-job-id');
+    if (jid) {   /* the job page works on the whole job, whatever space the Punch tab is in */
+      var sp = F.space; F.space = '';
+      try { put('jd-punch-groups', function(){ return bpJobPunchGroupsHtml(jid); }); } finally { F.space = sp; }
+    }
+    if (a) a.scrollTop = y;
+  };
+  console.log('[BP] v6.9.92 — punch lists sorted by date, open above complete');
+})();
+</script>

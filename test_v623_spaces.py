@@ -65,6 +65,7 @@ async def field(b, name, vp):
     ok(await pg.evaluate(ROW_STATE, 'Paint ceiling') is None, name + ': Open hides complete items')
 
     # tick with a real touch: instant, ticked + lined, stays in view
+    await pg.evaluate("document.getElementById('cli-p1').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(200)   # v6.9.92: the sort heading moved the list down
     box = await pg.query_selector('#cli-p1 .bp-cl-check'); bb = await box.bounding_box()
     t0 = await pg.evaluate("performance.now()")
     await pg.touchscreen.tap(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)

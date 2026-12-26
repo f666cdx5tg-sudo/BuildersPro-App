@@ -1,0 +1,76 @@
+<script id="v6992-sort">
+/* ══ v6.9.92 — SORT BY DATE, OPEN ABOVE COMPLETE (shared by iPhone, iPad and Mac) ══════════
+   Stan (Dec 26, 2026): "add a sort function … by date, this way I can have hierarchy of what's
+   open closed and to sort by new to old. Especially punchlist."
+   Open work is ordered by the day it was added, finished work by the day it was finished.
+   Source: tools/v6992_sort_helpers.html — put in place by tools/patch_v6992_sort.py ══════════ */
+(function(){
+  'use strict';
+  function read(k, d){ try { return localStorage.getItem(k) || d; } catch(e){ return d; } }
+  function write(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function ms(){ for (var i = 0; i < arguments.length; i++) { var t = arguments[i] ? Date.parse(arguments[i]) : NaN; if (!isNaN(t)) return t; } return 0; }
+  function dir(){ var m = window.bpSortMode(); return m === 'old' ? 1 : -1; }
+  window.bpSortMode = function(which){ var m = read(which === 'jobs' ? 'bp_sort_jobs' : 'bp_sort_punch', 'new'); return /^(new|old|space)$/.test(m) ? m : 'new'; };
+  window.bpSortSave = function(which, v){ write(which === 'jobs' ? 'bp_sort_jobs' : 'bp_sort_punch', v); };
+  window.bpSortDoneOpen = function(){ return read('bp_sort_done_open', '') === '1'; };
+  window.bpSortDoneSave = function(on){ write('bp_sort_done_open', on ? '1' : '0'); };
+
+  /* un-ticking wipes the finish date; remember it so the row does not jump while he is still on the list */
+  var lastDone = {};
+  function doneAt(it){ if (it.completedAt) lastDone[it.id] = it.completedAt; return ms(it.completedAt, lastDone[it.id], it.updatedAt, it.created, it.date); }
+  function addedAt(it){ return ms(it.created, it.date); }
+  function by(list, when, d){
+    /* no date = always last; same date = the one added to the list later counts as newer */
+    return list.map(function(x, i){ return { x:x, i:i, t:when(x) }; }).sort(function(a, b){
+      if (!a.t !== !b.t) return a.t ? -1 : 1;
+      return (a.t - b.t) * d || (a.i - b.i) * d;
+    }).map(function(o){ return o.x; });
+  }
+  /* how: 'open' = by date added, 'done' = by date finished, nothing = open first, then finished */
+  window.bpSortPunch = function(items, how){
+    items = items || [];
+    if (how === 'open') return by(items, addedAt, dir());
+    if (how === 'done') return by(items, doneAt, dir());
+    return by(items.filter(function(x){ return !x.done; }), addedAt, dir()).concat(by(items.filter(function(x){ return x.done; }), doneAt, dir()));
+  };
+  window.bpJobClosed = function(j){ return /^(complete|completed|closed|archived)$/i.test((j && j.status) || ''); };
+  window.bpSortJobs = function(jobs){
+    var d = window.bpSortMode('jobs') === 'old' ? 1 : -1;
+    var ok = (jobs || []).filter(Boolean);
+    return {
+      open: by(ok.filter(function(j){ return !window.bpJobClosed(j); }), function(j){ return ms(j.startDate, j.created); }, d),
+      closed: by(ok.filter(window.bpJobClosed), function(j){ return ms(j.completionDate, j.updatedAt, j.created); }, d)
+    };
+  };
+  window.bpSortSelect = function(which, spaces){
+    var m = window.bpSortMode(which); if (!spaces && m === 'space') m = 'new';
+    return '<select class="bp-sort" aria-label="Sort" onclick="event.stopPropagation()" onchange="bpSortPick(\'' + which + '\',this.value)">'
+      + [['new','Newest first'],['old','Oldest first']].concat(spaces ? [['space','By space']] : []).map(function(o){
+          return '<option value="' + o[0] + '"' + (m === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+  };
+  window.bpSortHead = function(label, n, tone, right){
+    return '<div class="bp-sort-h ' + tone + '"><span>' + label + ' <b>' + n + '</b></span>' + (right || '') + '</div>';
+  };
+  window.bpSortDoneBar = function(n, open){
+    return '<button type="button" class="bp-sort-h done bp-sort-fold" aria-expanded="' + (open ? 'true' : 'false') + '" onclick="bpSortDoneToggle()"><span>Complete <b>' + n + '</b></span><i>' + (open ? 'Hide' : 'Show') + '</i></button>';
+  };
+  function redraw(which){
+    if (which === 'jobs') {
+      if (document.getElementById('jobs-list') && typeof renderJobs === 'function') renderJobs();
+      if (document.getElementById('jobs-table-wrap') && typeof renderDesktopJobs === 'function') renderDesktopJobs();
+    } else if (typeof window.bpSortRedrawPunch === 'function') window.bpSortRedrawPunch();
+    else if (typeof window.renderDesktopPunchlist === 'function') window.renderDesktopPunchlist();
+  }
+  window.bpSortPick = function(which, v){ window.bpSortSave(which, v); redraw(which); };
+  window.bpSortDoneToggle = function(){ window.bpSortDoneSave(!window.bpSortDoneOpen()); redraw('punch'); };
+
+  var st = document.createElement('style'); st.id = 'bp-v6992-css';
+  st.textContent = '.bp-sort-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:44px;padding:4px 2px;margin:2px 0 6px;font-size:15px;font-weight:800;font-family:inherit;color:var(--text);white-space:nowrap}'
+    + '.bp-sort-h b{margin-left:4px}.bp-sort-h.open b{color:#FF453A}.bp-sort-h.done b{color:#30D158}'
+    + '.bp-sort-fold{padding:4px 14px;margin:8px 0;border:1px solid var(--border);border-radius:12px;background:var(--card);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
+    + '.bp-sort-fold i{font-style:normal;color:#0A84FF;font-size:14px}'
+    + 'select.bp-sort{flex:0 0 auto;width:auto;max-width:60%;min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:#0A84FF;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}'
+    + '#jobs-list .bp-sort-h{padding:4px 16px}.tbl tr.bp-sort-tr td{padding:4px 12px;background:var(--card2)}.tbl tr.bp-sort-tr .bp-sort-h{margin:0;justify-content:flex-start;gap:16px;font-size:14px;font-weight:800}.tbl tr.bp-sort-tr .bp-sort-h>span{font-weight:800}.tbl tr.bp-sort-tr .bp-sort-fold{border:none;background:transparent;padding:4px 2px}';
+  document.head.appendChild(st);
+})();
+</script>
