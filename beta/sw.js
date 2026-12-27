@@ -30,15 +30,18 @@ self.addEventListener('fetch', function(e){
     var copy = res.clone();
     return { res: res, stored: caches.open(CACHE).then(function(c){ return c.put(keyFor(req), copy); }) };   /* a download that breaks off part way is never saved */
   });
-  if (req.mode !== 'navigate') {
-    e.respondWith(fresh.then(function(f){ f.stored.catch(function(){}); return f.res; }).catch(function(){ return saved(req).then(function(hit){ return hit || Response.error(); }); }));
+  if (req.mode !== 'navigate') {   /* small files: 3 seconds, then the saved copy (the 7.0 beta's rule) */
+    var part = fresh.then(function(f){ f.stored.catch(function(){}); return f.res; });
+    e.respondWith(Promise.race([part, new Promise(function(ok){ setTimeout(function(){ ok(null); }, 3000); })]).catch(function(){ return null; }).then(function(res){
+      return res || saved(req).then(function(hit){ return hit || part; });
+    }).catch(function(){ return Response.error(); }));
     return;
   }
   /* a page: use the new one only when all of it has arrived, so a weak signal can't leave it half loaded */
   e.waitUntil(fresh.then(function(f){ return f.stored; }).catch(function(){}));
   e.respondWith(saved(req).then(function(hit){
     if (!hit) return fresh.then(function(f){ f.stored.catch(function(){}); return f.res; }).catch(function(){
-      return caches.open(CACHE).then(function(c){ return c.match(new URL('./index.html', self.location).toString()); }).then(function(h){ return h || Response.error(); });
+      return caches.open(CACHE).then(function(c){ return c.match(new URL(/desktop/.test(url.pathname) ? './desktop.html' : './index.html', self.location).toString()); }).then(function(h){ return h || Response.error(); });
     });
     var full = fresh.then(function(f){ return f.res.ok ? f.stored.then(function(){ return f.res; }) : hit; });
     var late = new Promise(function(ok){ setTimeout(function(){ ok(hit); }, WAIT); });
