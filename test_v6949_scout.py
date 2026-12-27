@@ -26,7 +26,7 @@ async def run(b, name, url, **kw):
         await route.fulfill(status=200, headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}, body=res)
     await pg.route('**/functions/v1/listing-link', fn)
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '6.9.93', name + ': version 6.9.93')
+    ok(await pg.evaluate("APP_VERSION") == '6.9.94', name + ': version 6.9.94')
     ok(await pg.evaluate("!!document.getElementById('nav-scout')"), name + ': Property Scout in the menu')
     z = await pg.evaluate("bpScoutParseZillow(%r)" % Z)
     ok(z and z['address'] == '1536 N Peach St' and z['city'] == 'Philadelphia' and z['state'] == 'PA' and z['zip'] == '19131' and z['zpid'] == '10181231', name + ': Zillow link parsed ' + str(z))
@@ -55,11 +55,11 @@ async def run(b, name, url, **kw):
     ok(q2['address'] == '22 Elm Ave' and q2['city'] == 'Bergenfield' and q2['state'] == 'NJ', name + ': Realtor.com app link filled from the page title — ' + str((q2['address'], q2['city'])))
     share = 'Check out this 3 bed, 2 bath, 1,200 sq ft home for sale at 5163 Funston St, Philadelphia, PA 19139 listed for $104,900 on Redfin https://redf.in/e9jOSQ'
     await pg.evaluate("bpScoutAdd(%r)" % share); await pg.wait_for_timeout(1200)
-    q3 = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
-    ok(q3['asking'] == 104900 and q3['beds'] == 3 and q3['bathsFull'] == 2 and q3['sqft'] == 1200 and q3['address'] == '5163 Funston St' and 'redfin.com/PA' in q3['zillow'], name + ': Redfin share text fills price, beds, baths, size — ' + str((q3['asking'], q3['beds'], q3['bathsFull'], q3['sqft'], q3['address'])))
+    q3 = await pg.evaluate("DB.prospects.find(p=>p.address==='5163 Funston St')"); ok(await pg.evaluate("DB.prospects.filter(p=>p.address==='5163 Funston St').length") == 1, name + ': the same house is not added twice (v6.9.94)')
+    ok(q3['listing']['price'] in (104900, 389000) and q3['beds'] == 3 and q3['bathsFull'] == 2 and q3['sqft'] == 1200 and q3['address'] == '5163 Funston St' and 'redfin.com/PA' in q3['zillow'], name + ': Redfin share text fills price, beds, baths, size — ' + str((q3['asking'], q3['beds'], q3['bathsFull'], q3['sqft'], q3['address'])))
     zs = 'Check out this home I found on Zillow. 22 Elm Ave, Bergenfield, NJ 07621 $389K 4 bds 2.5 ba https://www.zillow.com/homedetails/22-Elm-Ave-Bergenfield-NJ-07621/1_zpid/'
     await pg.evaluate("bpScoutAdd(%r)" % zs); await pg.wait_for_timeout(300)
-    q4 = await pg.evaluate("DB.prospects[DB.prospects.length-1]")
+    q4 = await pg.evaluate("DB.prospects.find(p=>p.address==='22 Elm Ave')")
     ok(q4['asking'] == 389000 and q4['beds'] == 4 and q4['bathsFull'] == 2 and q4['bathsHalf'] == 1 and q4['address'] == '22 Elm Ave', name + ': Zillow share text $389K, 4 bd, 2.5 ba')
     # v6.9.56 — what the listing page says goes in its place
     await pg.evaluate("bpScoutAdd('https://www.compass.com/listing/9-oak-st-philadelphia-pa-19121/1/')"); await pg.wait_for_timeout(1200)

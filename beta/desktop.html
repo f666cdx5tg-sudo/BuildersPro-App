@@ -1760,8 +1760,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '7.0.28';
-var APP_BUILD = '156';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.29';
+var APP_BUILD = '157';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -31066,7 +31066,7 @@ html,body{background:var(--bg) !important}
   var MKTC = { Pending: '#FF9F0A', Sold: '#FF453A', 'Off market': '#AEAEB2' };
   function mkt(p){ var s = String((p.listing || {}).status || ''); return /pending|contingent|contract/i.test(s) ? 'Pending' : /sold|closed/i.test(s) ? 'Sold' : /off|removed|withdrawn|expired|not for sale/i.test(s) ? 'Off market' : ''; }
   function mktPill(p){ var m = mkt(p); return m ? '<span class="sc-pill sc-mkt" style="background:' + MKTC[m] + '">' + m + '</span>' : ''; }
-  function setAsking(p, v){ v = num(v) || ''; if (num(v) === num(p.asking)) return; p.asking = v; if (v) p.askMine = 1; else delete p.askMine; if (p.listing) delete p.listing.askWas; }   /* he typed it: it stays until the listing price changes */
+  function setAsking(p, v){ v = num(v) || ''; if (p.aiSet) delete p.aiSet.asking; if (num(v) === num(p.asking)) return; p.asking = v; if (v) p.askMine = 1; else delete p.askMine; if (p.listing) delete p.listing.askWas; }   /* he typed it: it stays until the listing price changes */
   var BASE = ['None','Unfinished','Partial','Finished'];
   function chk(p, k){ p.checks = p.checks || {}; return p.checks[k] = p.checks[k] || { r: '', note: '', photos: [], cost: '' }; }
   function tally(p){ var t = { good: 0, fair: 0, bad: 0, open: 0 }; CHECKS.forEach(function(c){ var r = chk(p, c[0]).r; if (t[r] != null) t[r]++; else t.open++; }); return t; }
@@ -31559,6 +31559,7 @@ html,body{background:var(--bg) !important}
     if (m) out += '<div class="sc-mline">' + mktPill(p) + '<span>' + (m === 'Pending' ? 'Another buyer has it under contract' : m === 'Sold' ? 'The listing shows it sold' : 'Not listed for sale') + (L.updated ? ' · read ' + day(L.updated) : '') + '</span></div>';
     if (was && lp && ask === lp && was !== ask) out += '<div class="sc-mline"><span>Asking follows the listing: was ' + money(was) + ', <b style="color:' + (ask < was ? '#30D158' : '#FF453A') + '">' + (ask < was ? 'down ' : 'up ') + money(Math.abs(ask - was)) + '</b>' + (L.askAt ? ' · ' + day(L.askAt) : '') + '</span></div>';
     else if (lp && ask && ask !== lp && m !== 'Sold' && m !== 'Off market') out += '<div class="sc-mline"><span>The listing says ' + money(lp) + '</span><button class="sc-chip" data-a="askuse">Use it</button></div>';
+    if (ask && p.aiSet && p.aiSet.asking && L.statusBy !== 'site') out += '<div class="sc-mline"><span class="sc-ai">AI</span><span style="color:#FFD60A">AI found this price on the web. Read the listing before you trust it.</span></div>';
     return out;
   }
   function detail(p){
@@ -31954,6 +31955,7 @@ html,body{background:var(--bg) !important}
     if (o.price) {
       /* only a price read as this house's own replaces one; his typed price stays until the listing price changes. Other sources fill a blank or show "The listing says". */
       if (o.own && num(p.asking) && num(p.asking) !== num(o.price) && !(p.askMine && num(L.price) === num(o.price))) { L.askWas = num(p.asking); L.askAt = iso(); p.asking = o.price; delete p.askMine; n++; }
+      if (o.own && p.aiSet) delete p.aiSet.asking;
       fill('asking', o.price); if (!(src === 'ai' && L.statusBy === 'site')) keep('price', o.price); }
     fill('sqft', o.sqft); fill('year', o.year); fill('beds', o.beds); if (num(o.halls) > 0) fill('halls', num(o.halls));
     var b = num(o.baths), hb = num(o.halfBaths);
@@ -31963,7 +31965,7 @@ html,body{background:var(--bg) !important}
     ['lotSqft', 'lotAcres', 'lotDims', 'stories', 'type', 'zoning', 'mls', 'dom', 'heat', 'cooling', 'parking', 'hoa', 'units'].forEach(function(k){ keep(k, o[k]); });
     if (o.basement) keep('basement', o.basement);
     if (Array.isArray(o.photos) && o.photos.length) { var offP = L.photosOff || [], nP = o.photos.filter(function(x){ return offP.indexOf(x) < 0; }).slice(0, 40);   /* v6.9.81: listing photos — a fuller set replaces a smaller one */
-      if (nP.length && (!(L.photos || []).length || nP.length >= L.photos.length) && JSON.stringify(nP) !== JSON.stringify(L.photos || [])) { L.photos = nP; n++; setTimeout(function(){ phKeep(p); }, 800); } }
+      if (nP.length && (!(L.photos || []).length || nP.length >= phTidy(L.photos, L.mls).length) && JSON.stringify(nP) !== JSON.stringify(L.photos || [])) { L.photos = nP; n++; setTimeout(function(){ phKeep(p); }, 800); } }
     n += mergeRooms(p, o.rooms, src);   /* v6.9.88 */
     if (o.own && o.units > 1 && (p.units || []).length && p.units.length !== o.units && !p.units.some(function(x){ return !/^Unit \d+$/.test(x.name || '') || Object.keys(x).some(function(k){ return k !== 'id' && k !== 'name' && x[k]; }); })) p.units = [];   /* v6.9.89: empty units made from a wrong count are made again */
     if (o.units > 1 && !(p.units || []).length) { p.units = []; for (var i = 1; i <= o.units; i++) p.units.push({ id: nid(), name: 'Unit ' + i, beds: '', rent: '' }); n++; }
@@ -32010,16 +32012,20 @@ html,body{background:var(--bg) !important}
      size, puts the main photo first, and saves the links on the property (max 40). Zillow: its photo
      list for the home; Redfin: photos with the same MLS #; Realtor.com: same listing id; any site: the
      main share photo + the listing's own schema.org photos. Links only — nothing is copied. */
+  function fam(x){ var m;
+    if ((m = x.match(/zillowstatic\.com\/fp\/([a-f0-9]{16,})/i))) return { k: 'z' + m[1], f: 'z', s: +((x.match(/(?:cc_ft_|within_)(\d+)/) || [])[1] || 0) };
+    if ((m = x.match(/cdn-redfin\.com\/photo\/\d+\/([a-z0-9]+)\/\d+\/(?:[A-Za-z]+\.)?([A-Za-z0-9]+)_([0-9A-Z]+(?:_[0-9A-Z]+)*)\./i))) return { k: 'r' + m[2] + '_' + m[3], f: 'r' + m[2], s: /bigphoto/i.test(m[1]) ? 3 : /mbpaddedwide|islphoto/i.test(m[1]) ? 2 : 1 };
+    if ((m = x.match(/rdcpix\.com\/([a-f0-9]{8,})l-m(\d+)/i))) return { k: 'c' + m[1] + m[2], f: 'c' + m[1], s: /od|w1024|w1280|w2048/i.test(x) ? 2 : 1 };
+    return { k: x.split('?')[0], f: '', s: 0 }; }
+  /* v6.9.94: one entry per picture (the best size), and only this house's own when its MLS number is on some of them */
+  function phTidy(arr, mls){ var keep = {}, order = [], own = 'r' + String(mls || '-'); arr = arr || []; var hasOwn = arr.some(function(x){ return fam(String(x)).f === own; });
+    arr.forEach(function(x){ var F = fam(String(x)); if (hasOwn && F.f.charAt(0) === 'r' && F.f !== own) return; if (!keep[F.k]) { keep[F.k] = { x: x, s: F.s }; order.push(F.k); } else if (F.s > keep[F.k].s) keep[F.k] = { x: x, s: F.s }; });
+    return order.map(function(q){ return keep[q].x; }); }
   function listingPhotos(html, url){
     if (!html) return [];
     var u = String(html).replace(/\\u002F/gi, '/').replace(/\\\//g, '/').replace(/\\\\"/g, '"').replace(/\\"/g, '"').replace(/&amp;/g, '&');
     var BAD = /maps\.googleapis|staticmap|streetview|\/logo|logo[._-]|icon|avatar|headshot|agent[_-]?photo|sprite|\.svg|\.gif|placeholder|no[_-]?photo/i;
     function ok(x){ return /^https:\/\/[^\s"'<>]+$/.test(x) && !BAD.test(x) && (/\.(jpe?g|webp|png)(\?|$)/i.test(x) || /zillowstatic|rdcpix|cdn-redfin/i.test(x)); }
-    function fam(x){ var m;
-      if ((m = x.match(/zillowstatic\.com\/fp\/([a-f0-9]{16,})/i))) return { k: 'z' + m[1], f: 'z', s: +((x.match(/(?:cc_ft_|within_)(\d+)/) || [])[1] || 0) };
-      if ((m = x.match(/cdn-redfin\.com\/photo\/\d+\/([a-z]+)\/\d+\/([A-Za-z0-9]+)_(\d+)/i))) return { k: 'r' + m[2] + '_' + m[3], f: 'r' + m[2], s: /bigphoto/i.test(m[1]) ? 3 : /mbpaddedwide|islphoto/i.test(m[1]) ? 2 : 1 };
-      if ((m = x.match(/rdcpix\.com\/([a-f0-9]{8,})l-m(\d+)/i))) return { k: 'c' + m[1] + m[2], f: 'c' + m[1], s: /od|w1024|w1280|w2048/i.test(x) ? 2 : 1 };
-      return { k: x.split('?')[0], f: '', s: 0 }; }
     var og = '', mm = u.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]*content=["']([^"']+)/i) || u.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)/i);
     if (mm) og = mm[1];
     var cand = [];
@@ -32038,7 +32044,8 @@ html,body{background:var(--bg) !important}
     }
     if (zset) cand = cand.concat(zset);
     if (/redfin|rdcpix|realtor|rdc\./i.test(url + og)) { var ar = /https:\/\/[a-z0-9.-]*(?:cdn-redfin\.com\/photo|rdcpix\.com)\/[^\s"'<>\\]+/gi, ax; while ((ax = ar.exec(u))) cand.push(ax[0]); }
-    var ogF = og ? fam(og).f : '', keep = {}, order = [];
+    var ogF = og ? fam(og).f : ''; if (!ogF && /redfin/i.test(url)) cand.some(function(x){ var g = fam(x).f; if (g.charAt(0) === 'r') ogF = g; return !!ogF; });   /* v6.9.94: nearby homes' photos (genMid.<other MLS>) were getting in */
+    var keep = {}, order = [];
     [og].concat(cand).forEach(function(x){
       x = String(x || '').trim().replace(/^\/\//, 'https://').replace(/^http:/, 'https:'); if (!ok(x)) return;
       var F = fam(x);
@@ -32223,7 +32230,7 @@ html,body{background:var(--bg) !important}
     return o;
   }
   window.bpScoutFromPage = function(id, json){
-    var p = get(id), pg = {}; if (!p) return 0;
+    var p = get(MOVED[id] || id), pg = {}; if (!p) return 0;
     try { pg = typeof json === 'string' ? JSON.parse(json) : (json || {}); } catch(e){ pg = {}; }
     var pd = pageDetails(String(pg.html || ''));
     var o = mergeRead(pd, readListing(String(pg.text || '') + (pd.remarks ? '\n' + pd.remarks : '')));
@@ -32231,6 +32238,7 @@ html,body{background:var(--bg) !important}
     if (o.fullBaths) { o.baths = o.fullBaths; if (!o.halfBaths) o.halfBaths = 0; }   /* Zillow counts a half bath in "bathrooms" */
     if (!o.address && pg.url) { var z = parseZillow(String(pg.url)); if (z && z.address) { o.address = z.address; o.city = o.city || z.city; o.state = o.state || z.state; o.zip = o.zip || z.zip; } }
     if (pg.url && /^https?:\/\//i.test(pg.url) && ANY.test(pg.url) && (!p.zillow || SHORT.test(p.zillow))) p.zillow = String(pg.url).split('?')[0];
+    p = fold(p, { id: p.id, zillow: pg.url || p.zillow, address: p.address && p.address !== 'New property' ? p.address : o.address, city: p.city || o.city, zip: p.zip || o.zip });
     var n = applyListing(p, o, 'page'); delete p.note2; delete p.resolving; touch(p);
     if (!(p.roomList || []).length) setTimeout(function(){ aiRoomsText(p, String(pg.text || '')); }, 300);   /* v6.9.88 */
     view.id = p.id; view.cmp = false; if (on()) draw(); else keepView();
@@ -32459,7 +32467,7 @@ html,body{background:var(--bg) !important}
     + '"taxesYear":0,"hoa":0,"zoning":"","mls":"","dom":0,"basement":"","heat":"","cooling":"","parking":"","halls":0,'
     + '"rooms":[{"name":"Primary bedroom","level":"2","size":"14 x 12","floor":"Hardwood","notes":""}],'
     + '"history":[{"date":"YYYY-MM-DD","event":"Listed|Price changed|Pending|Sold|Delisted","price":0}],"remarks":"2-4 plain sentences in your own words: condition, what the listing says needs work or was updated, as-is / cash only, anything stand-out","sources":["url"]} '
-    + '"price" is the current asking price (or the last sold price if it is not for sale). "baths" counts full baths only. "taxesYear" is the yearly property tax. '
+    + '"price" is the current asking price; use 0 if it is not for sale now, and never put an old sold price there. "baths" counts full baths only. "taxesYear" is the yearly property tax. '
     + '"rooms" lists each room the listing itself names in its room details (Zillow "Interior" / Redfin "Room information" / Realtor.com "Rooms"), one entry per room: level as the listing says it (1, 2, 3, Basement), size as written, flooring, and up to 8 words of notes from the listing. Use "" for any part not stated and [] if the listing has no room details; never invent rooms from the bed or bath count. "halls" only if stated, else 0. If you cannot find this property, reply {"found":false}.';
   function aiFill(p, loud){
     return new Promise(function(done){
@@ -32484,6 +32492,7 @@ html,body{background:var(--bg) !important}
           if (d.year && (d.year < 1700 || d.year > new Date().getFullYear() + 1)) delete d.year;
           if (num(o.halls) > 0 && num(o.halls) < 20) d.halls = num(o.halls); if (Array.isArray(o.rooms)) d.rooms = o.rooms;   /* v6.9.88 */
           if (Array.isArray(o.history)) d.history = o.history.filter(function(x){ return x && x.date && x.event; }).map(function(x){ return { date: String(x.date).slice(0, 10), event: String(x.event), price: num(x.price) }; }).slice(0, 25);
+          if (/sold|closed|off|removed|withdrawn|expired|not for sale/i.test(String(o.status || ''))) delete d.price;   /* v6.9.94: an old sold price is not an asking price */
           if (p.address && p.address !== 'New property') delete d.address;
           var n = applyListing(p, d, 'ai'), L = p.listing = p.listing || {};
           if (o.status && L.statusBy !== 'site') L.status = String(o.status);
@@ -32510,6 +32519,31 @@ html,body{background:var(--bg) !important}
         touch(p); if (on()) draw(); }); };
     if (typeof window.bpAIHasKey === 'function') window.bpAIHasKey(function(has){ if (has) go(); }); else go();
   }
+  /* v6.9.94 — the same house is never saved twice (Stan, Dec 26 2026: four houses came in again). Same home number on the
+     listing site, or the same address with the same zip (or city). A share link that hides its address is checked again once
+     the page is read; the new copy is then folded into the saved one, and only if he has done nothing on it yet. */
+  var FRESH = {}, MOVED = {};
+  function addrKey(a){ var W = { street: 'st', avenue: 'ave', av: 'ave', road: 'rd', drive: 'dr', lane: 'ln', boulevard: 'blvd', court: 'ct', place: 'pl', terrace: 'ter', north: 'n', south: 's', east: 'e', west: 'w', apartment: 'unit', apt: 'unit', ste: 'unit', suite: 'unit' };
+    return String(a || '').split(',')[0].toLowerCase().replace(/#/g, ' unit ').replace(/[^a-z0-9\- ]+/g, ' ').split(/\s+/).filter(Boolean).map(function(w){ return W[w] || w; }).join(' ').replace(/unit unit/g, 'unit'); }
+  function homeId(u){ u = String(u || ''); var m = u.match(/redfin\.com\/.*\/home\/(\d+)/i); if (m) return 'rf' + m[1]; m = u.match(/(\d+)_zpid/); return m ? 'z' + m[1] : ''; }
+  function sameHouse(a, b){
+    var ha = homeId(a.zillow), hb = homeId(b.zillow); var na = houseNo(a.address), nb = houseNo(b.address); if (ha && ha === hb) return !(na && nb && na !== nb);
+    if (ha && hb && ha.slice(0, 1) === hb.slice(0, 1)) return false;   /* two different homes on the same site */
+    var x = addrKey(a.address), y = addrKey(b.address); if (!x || x !== y || !/^\d/.test(x)) return false;
+    var za = String(a.zip || '').slice(0, 5), zb = String(b.zip || '').slice(0, 5); if (za && zb) return za === zb;
+    var ca = String(a.city || '').toLowerCase().trim(), cb = String(b.city || '').toLowerCase().trim(); return !ca || !cb || ca === cb;
+  }
+  function twin(q, not){ return list().find(function(x){ return x && x !== not && x.id !== q.id && sameHouse(x, q); }); }
+  function untouched(p){ return (p.status || 'Looking') === 'Looking' && !num(p.offer) && !p.jobId && !p.notes && !(p.comps || []).length && !Object.keys(p.checks || {}).some(function(k){ var c = p.checks[k] || {}; return c.r || num(c.cost) || (c.photos || []).length; }); }
+  function haveIt(t){ toastInfo((t.address || 'That house') + ' is already in your list. Opened the saved one.'); }
+  /* p was just added and turns out to be a house already saved: keep the saved one */
+  function fold(p, q){
+    if (!FRESH[p.id] || !untouched(p)) return p; var t = twin(q || p, p); if (!t) return p;
+    if (p.askMine && num(p.asking)) setAsking(t, p.asking);
+    MOVED[p.id] = t.id; delete FRESH[p.id]; DB.prospects = list().filter(function(x){ return x.id !== p.id; });
+    try { if (typeof bpTombstone === 'function') bpTombstone('prospects', p.id); } catch(e){}
+    if (view.id === p.id) view.id = t.id; persist(); haveIt(t); return t;
+  }
   function addFrom(text){
     var raw = String(text || ''), url = urlOf(raw), z = parseZillow(url || raw), fx = facts(raw), p = { id: nid(), status: 'Looking', created: iso(), updatedAt: iso(), beds: 0, bathsFull: 0, bathsHalf: 0, halls: 0, basement: 'None', checks: {}, comps: [] };
     if (z) { p.address = z.address || 'New property'; p.city = z.city; p.state = z.state; p.zip = z.zip; p.zillow = z.link; p.zpid = z.zpid; }
@@ -32518,13 +32552,17 @@ html,body{background:var(--bg) !important}
     if (fx.baths) { p.bathsFull = Math.floor(fx.baths); p.bathsHalf = fx.baths % 1 >= 0.5 ? 1 : 0; }
     if (raw.replace(/https?:\/\/\S+/g, '').trim().length > 20) applyListing(p, readListing(raw), 'share');   /* v6.9.56 */
     text = url || raw;
-    list().push(p); persist();
+    var had = twin(p);
+    if (had) { if (raw.replace(/https?:\/\/\S+/g, '').trim().length > 20) applyListing(had, readListing(raw), 'share'); if (!had.zillow && p.zillow) { had.zillow = p.zillow; had.zpid = p.zpid; } touch(had); haveIt(had);
+      if (ANY.test(String(text || '')) && canView()) setTimeout(function(){ viewListing(had, url || raw); }, 350); return had; }
+    FRESH[p.id] = 1; list().push(p); persist();
     if (ANY.test(String(text || '')) && canView()) setTimeout(function(){ viewListing(p, url || raw); }, 350);   /* v6.9.65: X opens the listing to read it */
     if (ANY.test(String(text || ''))) { p.resolving = !p.address || p.address === 'New property';
-      resolve(String(text).trim()).then(function(r){ delete p.resolving;
+      resolve(String(text).trim()).then(function(r){ delete p.resolving; if (MOVED[p.id]) return;
         if (r && r.address && (!p.address || p.address === 'New property' || p.address === raw.trim())) { p.address = r.address; p.city = r.city || p.city; p.state = r.state || p.state; p.zip = r.zip || p.zip; p.zillow = r.link || p.zillow; if (r.zpid) p.zpid = r.zpid; }
         if (r && r.price && !p.asking) p.asking = num(r.price);
         if (r && r.link) p.zillow = r.link;
+        if (fold(p) !== p) { if (on()) draw(); return; }
         if (r && r.details) applyListing(p, r.details, 'link');
         if (!p.address || p.address === 'New property') p.note2 = 'Couldn\u2019t read the address from that link — type it in.';
         touch(p); if (on()) draw();
@@ -32640,7 +32678,7 @@ html,body{background:var(--bg) !important}
       if (a === 'cmp') { view.id = null; view.cmp = true; return draw(); }
       if (a === 'paste') { try { navigator.clipboard.readText().then(function(tx){ var z = document.getElementById('sc-z'); if (z) z.value = tx || ''; }); } catch(e){} return; }
       if (a === 'add') { var z = document.getElementById('sc-z'), za = document.getElementById('sc-za'); var np = addFrom(z ? z.value : '');
-        if (za && num(za.value) > 0) { np.asking = num(za.value); touch(np); }   /* v6.9.53: asking price typed with the link */
+        if (za && num(za.value) > 0) { setAsking(np, za.value); touch(np); }   /* v6.9.53: asking price typed with the link */
         view.id = np.id; return draw(); }
       if (b.hasAttribute('data-f')) { view.f = b.getAttribute('data-f'); return draw(); }
       if (b.hasAttribute('data-open')) { view.id = b.getAttribute('data-open'); view.cmp = false; return draw(); }
