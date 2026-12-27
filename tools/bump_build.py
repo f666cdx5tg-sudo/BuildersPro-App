@@ -28,6 +28,6 @@ wr('native/project.yml', yml)
 for f in glob.glob(os.path.join(ROOT, 'test_*.py')):
     s = open(f, encoding='utf-8').read(); t = s
     for o, n in [(live, L), (beta, B)]:
-        t = t.replace("'%s', **" % o, "'%s', **" % n).replace("== '%s'" % o, "== '%s'" % n).replace("version %s'" % o, "version %s'" % n).replace("version:'%s'" % o, "version:'%s'" % n)
+        t = t.replace("'%s', **" % o, "'%s', **" % n).replace("'%s', True, **" % o, "'%s', True, **" % n).replace("'%s', False, **" % o, "'%s', False, **" % n).replace("== '%s'" % o, "== '%s'" % n).replace("version %s'" % o, "version %s'" % n).replace("version:'%s'" % o, "version:'%s'" % n)
     if t != s: open(f, 'w', encoding='utf-8').write(t)
 print('live %s -> %s · beta %s -> %s · build %d -> %d' % (live, L, beta, B, build, N))

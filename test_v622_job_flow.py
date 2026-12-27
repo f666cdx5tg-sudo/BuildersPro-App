@@ -44,7 +44,7 @@ async def main():
             await pg.evaluate("openSheet('sheet-add-job')"); await pg.wait_for_timeout(300)
             await pg.evaluate("saveJob()"); await pg.wait_for_timeout(200)
             ok(any('Job name required' in d for d in dialogs) and await pg.evaluate("DB.jobs.length") == 0, 'empty job name is refused, nothing saved')
-            fill = {'aj-name': 'n. peach st', 'aj-client': 'Marshall Testerton', 'aj-client-email': 'sw@example.com', 'aj-client-phone': '2015550186',
+            fill = {'aj-name': 'n. peach st', 'aj-client': 'marshall testerton', 'aj-client-email': 'sw@example.com', 'aj-client-phone': '2015550186',
                     'aj-address': '1536 n. peach st', 'aj-city': 'philadelphia', 'aj-state': 'pa', 'aj-zip': '19131', 'aj-contract': '45000'}
             for k, v in fill.items(): await pg.evaluate("([k, v]) => { var e = document.getElementById(k); if (e) e.value = v; }", [k, v])
             await pg.evaluate("saveJob()"); await pg.wait_for_timeout(300)

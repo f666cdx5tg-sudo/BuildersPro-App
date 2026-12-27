@@ -96,10 +96,32 @@ final class ShellModel: NSObject, ObservableObject {
             c.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
             url = c.url ?? url
         }
+        // v6.9.95: the saved copy is filed under the exact address it was opened with (the ?t= above), so offline
+        // has to ask for that same address. Asking for the plain one never found it.
+        let saved = UserDefaults.standard.string(forKey: Self.savedKey(p, beta: beta)).flatMap { URL(string: $0) }
+        if fromCache, let saved { url = saved }
         let req = URLRequest(url: url,
                              cachePolicy: fromCache ? .returnCacheDataDontLoad : .reloadIgnoringLocalCacheData,
-                             timeoutInterval: fromCache ? 10 : 20)
+                             timeoutInterval: fromCache ? 10 : (saved == nil ? 20 : 8))   // weak signal: open the saved copy sooner
         webView.load(req)
+    }
+
+    private static func savedKey(_ p: BPPage, beta: Bool) -> String { "bpSavedURL." + (beta ? "beta." : "live.") + p.rawValue }
+
+    /// v6.9.95 — remember the address of each page that opened all the way, for the next time there is no signal.
+    private func rememberSaved(_ url: URL?) {
+        guard let url, url.host == Self.host, let p = BPPage(rawValue: url.lastPathComponent) else { return }
+        UserDefaults.standard.set(url.absoluteString, forKey: Self.savedKey(p, beta: url.path.contains("/beta/")))
+    }
+
+    /// No signal, or it dropped part way: open the saved copy of the same page that failed. (On an iPad set to the
+    /// Command Center the field page sends you on to desktop.html; going back to the field page would loop.)
+    private func openSaved(after error: Error) {
+        let ns = error as NSError
+        if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
+        if ns.domain == "WebKitErrorDomain" { return }          // a link handed to Safari or a download, not a lost signal
+        let failed = (ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL).flatMap { BPPage(rawValue: $0.lastPathComponent) }
+        if !triedCache { load(failed ?? page, fromCache: true) } else { offline = true }
     }
 
     func closePopup() { popup = nil }
@@ -327,14 +349,17 @@ extension ShellModel: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if webView === self.webView { offline = false; triedCache = false }
+        if webView === self.webView { offline = false; triedCache = false; rememberSaved(webView.url) }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         guard webView === self.webView else { return }
-        let ns = error as NSError
-        if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
-        if !triedCache { load(page, fromCache: true) } else { offline = true }
+        openSaved(after: error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        guard webView === self.webView else { return }
+        openSaved(after: error)
     }
 
     /// iOS sometimes ends a web view's process while the app sits in the background — reload instead of a blank screen.

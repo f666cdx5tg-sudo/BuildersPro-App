@@ -64,8 +64,8 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '6.9.94', False, **phone)
-            await run(b, 'Live Mac', 'desktop.html', '6.9.94', True, **mac)
+            await run(b, 'Live iPhone', 'index.html', '6.9.95', False, **phone)
+            await run(b, 'Live Mac', 'desktop.html', '6.9.95', True, **mac)
             await run(b, 'Beta iPhone', 'beta/index.html', '7.0.29', False, **phone)
             await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.29', True, **mac)
             await b.close()
