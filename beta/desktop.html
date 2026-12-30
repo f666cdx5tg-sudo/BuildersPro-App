@@ -1760,8 +1760,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '7.0.31';
-var APP_BUILD = '159';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.32';
+var APP_BUILD = '160';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -31115,6 +31115,7 @@ html,body{background:var(--bg) !important}
   var I = {
     spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
     scout: '<path d="M3 11l8-6.5 8 6.5"/><path d="M5 9.5V19h6"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="M19 19l2.5 2.5"/>',
+    mappin: '<path d="M12 21.5s-7-6.2-7-11.7a7 7 0 0 1 14 0c0 5.5-7 11.7-7 11.7z"/><circle cx="12" cy="9.8" r="2.5"/>',
     back: '<path d="M15 5l-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
     link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/>',
     open: '<path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
@@ -31164,8 +31165,15 @@ html,body{background:var(--bg) !important}
   + '.sc-link{color:#0A84FF;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-size:14px}'
   + '.sc-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}.sc-tbl table{border-collapse:collapse;min-width:100%}.sc-tbl th,.sc-tbl td{padding:9px 12px;border-top:1px solid var(--border,#2a2a2a);white-space:nowrap;text-align:right;font-size:13.5px;font-weight:700}'
   + '.sc-tbl th{font-weight:900;cursor:pointer;color:#0A84FF;max-width:170px;overflow:hidden;text-overflow:ellipsis}.sc-tbl td:first-child,.sc-tbl th:first-child{text-align:left;position:sticky;left:0;background:var(--card,#1c1c1e);color:var(--muted,#8e8e93);font-weight:800}'
-  + '.sc-arrs{display:flex;gap:8px;margin-bottom:12px}#bp-scout select.sc-arr{flex:1 1 0;min-width:0;width:auto;min-height:44px;padding:6px 10px;margin:0;border-radius:12px;border:1.5px solid var(--border,#3a3a3c);background:var(--card,#1c1c1e);color:#0A84FF;font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-overflow:ellipsis}'
-  + '#bp-scout .sc-like{display:flex;gap:2px;align-items:center;justify-content:flex-end;min-height:40px;padding:8px 0 8px 14px;margin:-3px 0 -8px;border:none;background:none;cursor:pointer;touch-action:manipulation}.sc-likes{display:flex;align-items:center;gap:10px;padding:6px 14px}.sc-likes b{font-size:15px;font-weight:800}.sc-likes div{display:flex;flex:1}#bp-scout .sc-likes button{width:44px;height:44px;padding:0;border:none;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}.sc-likes span{font-size:13px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap}'
+  + '.sc-fbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}.sc-fbar > span{flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bp-scout .sc-fbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--border,#3a3a3c);background:var(--card,#1c1c1e);color:#0A84FF;font:inherit;font-size:15px;font-weight:900;white-space:nowrap;cursor:pointer;touch-action:manipulation}#bp-scout .sc-fbtn.on{background:#0A84FF;border-color:#0A84FF;color:#fff}'
+  + '.sc-fmenu{padding:6px 14px 14px}.sc-fr{display:flex;align-items:center;gap:12px;padding:5px 0}.sc-fr > span{flex:0 0 74px;font-size:15px;font-weight:800;white-space:nowrap}#bp-scout select.sc-arr{flex:1 1 0;min-width:0;width:auto;min-height:44px;padding:6px 12px;margin:0;border-radius:12px;border:1.5px solid var(--border,#3a3a3c);background:var(--card2,#2c2c2e);color:var(--text,#fff);font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-overflow:ellipsis}'
+  + '.sc-visit .v{padding:8px 14px;border-top:1px solid var(--border,#2a2a2a)}.sc-visit .v > b{display:block;font-size:14.5px;font-weight:800;margin-bottom:6px}.sc-visit .w{display:flex;gap:8px;align-items:flex-start}#bp-scout .sc-visit .sc-sb{width:44px;height:44px;flex-shrink:0;color:#0A84FF}#bp-scout .sc-mine{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0 2px}#bp-scout .sc-mine button{width:72px;height:72px;padding:0;border:none;border-radius:10px;overflow:hidden;background:var(--card2,#2c2c2e);color:var(--muted,#8e8e93);font:inherit;font-size:11px;font-weight:800;cursor:pointer}.sc-mine img{width:100%;height:100%;object-fit:cover;display:block}'
+  + '.sc-stars{display:flex;align-items:center}#bp-scout .sc-star{width:38px;height:40px;padding:0;margin:0;border:none;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.sc-stars .sc-starn{font-size:12.5px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap;margin-left:8px}'
+  + '#bp-scout .sc-star0{margin-left:auto;min-height:40px;padding:0 4px 0 12px;border:none;background:none;color:#0A84FF;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;touch-action:manipulation}'
+  + '.sc-item{flex-wrap:wrap}.sc-item > .sc-stars{flex:1 0 100%;margin:-6px 0 -8px -8px}.sc-rate{padding:10px 14px 4px}.sc-rate > b{display:block;font-size:15px;font-weight:800}.sc-rate .sc-stars{margin-left:-6px}#bp-scout .sc-rate .sc-star{width:46px;height:46px}'
+  + '#bp-scout a.sc-map{color:#0A84FF;text-decoration:none;display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 0;overflow:hidden;text-overflow:ellipsis}#bp-scout a.sc-map svg,#bp-scout a.sc-mapcard svg{flex-shrink:0}'
+  + '#bp-scout a.sc-mapcard{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;box-sizing:border-box;color:#0A84FF;text-decoration:none}.sc-mapcard b{flex:1;min-width:0;font-size:14.5px;font-weight:800;line-height:1.25}.sc-mapcard span{font-size:12px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap}'
+  + '#bp-scout select.sc-arr.on{border-color:#0A84FF}.sc-fline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 4px 8px;font-size:13.5px;font-weight:800}#bp-scout .sc-fline button{min-height:40px;border:none;background:none;color:#0A84FF;font:inherit;font-weight:800;cursor:pointer;padding:0 0 0 12px}'
   + '.sc-zip{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 4px 8px;white-space:nowrap}.sc-zip b{font-size:19px;font-weight:900;color:var(--text,#fff)}.sc-zip span{font-size:13px;font-weight:800;color:var(--muted,#8e8e93)}'
   + '.sc-hint{font-size:12px;font-weight:700;color:var(--muted,#8e8e93);padding:2px 14px 10px;line-height:1.45}'
   /* v6.9.55: slide a row left for Edit / Delete — same pills as documents and punch items */
@@ -31333,7 +31341,7 @@ html,body{background:var(--bg) !important}
   window.bpScoutAct = swAct;
 
   /* ── shell ── */
-  var view = { id: null, f: 'All', cmp: false, g: 'zip', s: 'upd' };   /* v6.9.96: g = group, s = sort */
+  var view = { id: null, f: 'All', p: '', z: '', r: '', cmp: false, g: 'zip', s: 'upd' };   /* v6.9.96: g = group, s = sort */
   var VK = 'bp_scout_view_v1';
   try { var sv = JSON.parse(localStorage.getItem(VK) || 'null'); if (sv) { view.id = sv.id || null; view.cmp = !!sv.cmp; if (sv.g === 'none') view.g = 'none'; if (/^(upd|new|low|high|like|street)$/.test(sv.s)) view.s = sv.s; } } catch(e){}
   function keepView(){ try { localStorage.setItem(VK, JSON.stringify({ id: view.id || null, cmp: !!view.cmp, g: view.g, s: view.s })); } catch(e){} }
@@ -31519,33 +31527,74 @@ html,body{background:var(--bg) !important}
 
   /* v6.9.96 — Stan (Dec 30): "Add a sort and arrange to property scout. I want to be grouped according to zip codes."
      Zip groups are on until he turns them off; the sort works inside each zip. Both are remembered on this device. */
-  var SORTS = [['upd', 'Last updated'], ['new', 'Newest added'], ['low', 'Price, low first'], ['high', 'Price, high first'], ['like', 'Most liked'], ['street', 'Street, A to Z']];
+  var SORTS = [['upd', 'Last updated'], ['new', 'Newest added'], ['low', 'Price, low first'], ['high', 'Price, high first'], ['like', 'Most stars'], ['street', 'Street, A to Z']];
   function zipOf(p){ var m = String(p.zip || '').match(/\d{5}/) || String(p.address || '').match(/\b(\d{5})(?:-\d{4})?\s*$/); return m ? (m[1] || m[0]) : ''; }
   function streetOf(p){ return String(p.address || '').toLowerCase().replace(/^\s*\d+\S*\s+/, '').replace(/^(n|s|e|w|north|south|east|west)\.?\s+/, ''); }
-  /* how much he likes a house: 0 to 3 hearts, saved with the house so every device has it */
-  function likeOf(p){ return Math.max(0, Math.min(3, Math.round(num(p.like)))); }
-  var LIKES = ['Not marked', 'Maybe', 'Like it', 'Love it'];
-  function heart(on, s){ return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:' + s + 'px;height:' + s + 'px;display:block;stroke-width:2;stroke-linejoin:round;fill:' + (on ? '#FF375F' : 'none') + ';stroke:' + (on ? '#FF375F' : 'var(--muted,#8e8e93)') + '"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3z"/></svg>'; }
-  function hearts(n, s){ return heart(n > 0, s) + heart(n > 1, s) + heart(n > 2, s); }
-  function likeBtn(p){ var n = likeOf(p); return '<button type="button" class="sc-like" data-like="' + E(p.id) + '" aria-label="How much I like it: ' + LIKES[n] + '">' + hearts(n, 17) + '</button>'; }
-  function likeCard(p){ var n = likeOf(p); return '<div class="sc-card sc-likes"><b>Interest</b><div>' + [1, 2, 3].map(function(k){ return '<button type="button" data-likeset="' + k + '" aria-pressed="' + (n >= k) + '" aria-label="' + LIKES[k] + '">' + heart(n >= k, 28) + '</button>'; }).join('') + '</div><span>' + LIKES[n] + '</span></div>'; }
+  /* v6.9.97 — Stan (Dec 30): "I don't like the three hearts … make it into half stars. If it's a full star, I double tap it, it's up to 5 stars."
+     p.stars = 0 to 5 in halves, saved with the house. Hearts marked in v6.9.96 (p.like 1–3) carry over until he sets stars. */
+  var HEARTS = [0, 2, 3.5, 5];
+  function starsOf(p){ return p.stars == null || p.stars === '' ? HEARTS[Math.max(0, Math.min(3, Math.round(num(p.like))))] : Math.max(0, Math.min(5, Math.round(num(p.stars) * 2) / 2)); }
+  function starSay(n){ return n ? n + (n === 1 ? ' star' : ' stars') : 'Not rated'; }
+  function starSvg(fill, s){   /* fill: 0, .5 or 1 */
+    var full = 'M12 2.8L14.4 9.3L21.3 9.6L15.9 13.9L17.8 20.5L12 16.7L6.2 20.5L8.1 13.9L2.7 9.6L9.6 9.3Z', half = 'M12 2.8L12 16.7L6.2 20.5L8.1 13.9L2.7 9.6L9.6 9.3Z';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:' + s + 'px;height:' + s + 'px;display:block;stroke-width:1.6;stroke-linejoin:round">' + (fill ? '<path d="' + (fill === 1 ? full : half) + '" style="fill:#FFB800;stroke:none"/>' : '') + '<path d="' + full + '" style="fill:none;stroke:' + (fill ? '#FFB800' : 'var(--muted,#8e8e93)') + '"/></svg>'; }
+  function starInner(p, s){ var n = starsOf(p), h = ''; for (var k = 1; k <= 5; k++) h += '<button type="button" class="sc-star" data-star="' + E(p.id) + '|' + k + '" aria-label="Star ' + k + ': tap for ' + (k - 0.5) + ', double tap for ' + k + '">' + starSvg(n >= k ? 1 : n >= k - 0.5 ? 0.5 : 0, s) + '</button>'; return h + '<span class="sc-starn">' + starSay(n) + '</span>' + (n ? '<button type="button" class="sc-star0" data-star="' + E(p.id) + '|0">Clear</button>' : ''); }
+  function starBar(p, s){ return '<div class="sc-stars" data-size="' + s + '">' + starInner(p, s) + '</div>'; }
+  /* one tap = the half star, double tap = the full star. A slow second tap on the same half also fills it. */
+  var starTap = { k: '', t: 0 };
+  function rate(b){ var q = b.getAttribute('data-star').split('|'), k = +q.pop(), p = get(q.join('|')), bar = b.closest('.sc-stars'); if (!p) return;
+    var key = b.getAttribute('data-star'), now = Date.now(), twice = starTap.k === key && now - starTap.t < 450, was = starsOf(p);
+    starTap = { k: key, t: now };
+    var n = !k ? 0 : twice || was === k - 0.5 ? k : k - 0.5;
+    if (n === was) return;
+    p.stars = n; touch(p); if (bar) bar.innerHTML = starInner(p, +bar.getAttribute('data-size')); }   /* the list is not redrawn, so the row stays under his finger */
+
+  /* address → Google Maps (Stan, Dec 30: "the address opens in Google Maps, so I don't have to copy and paste") */
+  function fullAddr(p){ var a = String(p.address || '').trim(); if (!a || a === 'New property') return ''; return /,/.test(a) ? a : [a, p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
+  function mapLink(p, inner, cls){ var a = fullAddr(p); return a ? '<a class="' + cls + '" data-map="1" href="https://www.google.com/maps/search/?api=1&amp;query=' + E(encodeURIComponent(a)) + '" target="_blank" rel="noopener" aria-label="Open ' + E(a) + ' in Google Maps">' + inner + '</a>' : inner; }
   function bySort(a, b){
     var s = view.s, d = 0, x, y;
     if (s === 'low' || s === 'high') { x = num(a.asking); y = num(b.asking); if (!x !== !y) return x ? -1 : 1; d = s === 'low' ? x - y : y - x; }   /* no price = last */
     else if (s === 'street') { x = streetOf(a); y = streetOf(b); if (!x !== !y) return x ? -1 : 1; d = x.localeCompare(y) || parseInt(a.address, 10) - parseInt(b.address, 10) || 0; }
-    else if (s === 'like') d = likeOf(b) - likeOf(a);
+    else if (s === 'like') d = starsOf(b) - starsOf(a);
     else if (s === 'new') { x = String(a.created || ''); y = String(b.created || ''); d = x === y ? 0 : y < x ? -1 : 1; }
     if (d) return d;
     x = String(a.updatedAt || a.created || ''); y = String(b.updatedAt || b.created || ''); return x === y ? 0 : y < x ? -1 : 1;
   }
   function byZip(a, b){ var x = zipOf(a), y = zipOf(b); return x === y ? 0 : !x ? 1 : !y ? -1 : x < y ? -1 : 1; }
-  function arrangeBar(){
-    function sel(key, label, opts){ return '<select class="sc-arr" data-arr="' + key + '" aria-label="' + label + '">' + opts.map(function(o){ return '<option value="' + o[0] + '"' + (view[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
-    return '<div class="sc-arrs">' + sel('g', 'Group', [['zip', 'Group by zip'], ['none', 'No groups']]) + sel('s', 'Sort', SORTS) + '</div>';
+  /* v6.9.97 — Stan: "add the ability to look at price, area, and my preference." Not remembered after the app closes, so a house never looks lost. */
+  function priceRange(){ if (!view.p) return null; var q = view.p.split('-'); return [num(q[0]), num(q[1]) || Infinity]; }
+  function kd(n){ return n >= 1e6 ? '$' + Math.round(n / 1e4) / 100 + 'M' : n >= 1000 ? '$' + Math.round(n / 100) / 10 + 'K' : '$' + n; }
+  function rangeSay(v){ var q = v.split('-'), lo = num(q[0]), hi = num(q[1]); return lo && hi ? kd(lo) + '–' + kd(hi) : hi ? 'Up to ' + kd(hi) : kd(lo) + ' and up'; }
+  var PRICES = ['0-100000', '0-150000', '0-200000', '0-250000', '0-300000', '300000-0'];
+  function passes(p){
+    var R = priceRange(), a = num(p.asking);
+    if (R && (!a || a < R[0] || a > R[1])) return false;
+    if (view.z && (zipOf(p) || 'none') !== view.z) return false;
+    if (view.r) { var n = starsOf(p); if (view.r === 'none' ? n > 0 : n < num(view.r)) return false; }
+    return true;
   }
+  function filtersOn(){ return !!(view.p || view.z || view.r); }
+  /* Stan: "Make the filter one hamburger look like a filter, so I could tap it. Then I can select which filter I want to use." */
+  function filterBar(all, n){
+    var ps = [['', 'Any price']].concat((view.p && PRICES.indexOf(view.p) < 0 ? [view.p] : []).concat(PRICES).map(function(v){ return [v, rangeSay(v)]; }), [['own', 'My own range…']]);
+    var zs = {}; all.forEach(function(p){ var z = zipOf(p) || 'none'; zs[z] = (zs[z] || 0) + 1; });
+    var as = [['', 'Any area']].concat(Object.keys(zs).sort().map(function(z){ return [z, (z === 'none' ? 'No zip' : z) + ' (' + zs[z] + ')']; }));
+    var rs = [['', 'Any stars'], ['5', '5 stars']].concat(['4', '3', '2', '1'].map(function(k){ return [k, k + '+ stars']; }), [['none', 'Not rated']]);
+    var say = function(opts, v){ var o = opts.find(function(x){ return x[0] === v; }); return o ? o[1] : ''; };
+    var on = [view.p && rangeSay(view.p), view.z && (view.z === 'none' ? 'No zip' : view.z), view.r && say(rs, view.r)].filter(Boolean);
+    function line(key, label, opts, mark){ return '<label class="sc-fr"><span>' + label + '</span><select class="sc-arr' + (mark && view[key] ? ' on' : '') + '" data-arr="' + key + '">' + opts.map(function(o){ return '<option value="' + o[0] + '"' + (view[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
+    return '<div class="sc-fbar"><button type="button" class="sc-fbtn' + (on.length ? ' on' : '') + '" data-a="fmenu" aria-expanded="' + !!view.menu + '">' + svg('<path d="M4 7h16M7 12h10M10 17h4"/>', 20) + 'Filter' + (on.length ? ' (' + on.length + ')' : '') + '</button><span>' + E(on.length ? on.join(' · ') : (view.g === 'zip' ? 'By zip · ' : '') + say(SORTS, view.s)) + '</span></div>'
+      + (view.menu ? '<div class="sc-card sc-fmenu">' + line('p', 'Price', ps, 1) + line('z', 'Area', as, 1) + line('r', 'My stars', rs, 1) + line('s', 'Sort by', SORTS) + line('g', 'Group', [['zip', 'By zip code'], ['none', 'No groups']]) + '<button type="button" class="sc-btn" data-a="fmenu">Done</button></div>' : '')
+      + (filtersOn() ? '<div class="sc-fline"><span>Showing ' + n + ' of ' + all.length + '</span><button type="button" data-a="fclear">Show all</button></div>' : '');
+  }
+  function ownRange(){ var q = (view.p || '-').split('-');
+    sheet('Price range', field('From', 'lo', num(q[0]) || '', 'decimal', '$0') + field('Up to', 'hi', num(q[1]) || '', 'decimal', 'No limit'), function(v){
+      var lo = Math.max(0, num(v.lo)), hi = Math.max(0, num(v.hi)); if (hi && lo > hi) { var x = lo; lo = hi; hi = x; } view.p = lo || hi ? lo + '-' + hi : ''; draw(); }); }
   function filtered(){
     var all = list().slice().sort(function(a, b){ return (view.g === 'zip' && byZip(a, b)) || bySort(a, b); });
-    return { all: all, shown: view.f === 'All' ? all : all.filter(function(p){ return (p.status || 'Looking') === view.f; }) };
+    if (view.z && !all.some(function(p){ return (zipOf(p) || 'none') === view.z; })) view.z = '';   /* the last house in that zip is gone */
+    return { all: all, shown: all.filter(function(p){ return (view.f === 'All' || (p.status || 'Looking') === view.f) && passes(p); }) };
   }
   function listHTML(){
     var F = filtered(), all = F.all, shown = F.shown;
@@ -31559,21 +31608,21 @@ html,body{background:var(--bg) !important}
       var n = s === 'All' ? all.length : all.filter(function(p){ return (p.status || 'Looking') === s; }).length;
       var on = view.f === s, c = STATUS[s];
       return '<button class="sc-chip' + (on ? ' on' + (c ? '' : ' sc-pk') : '') + '" data-f="' + s + '" style="' + (on && c ? 'background:' + c + ';border-color:' + c : '') + '">' + s + ' ' + n + '</button>'; }).join('') + '</div>';
-    if (!shown.length) return h + '<div style="text-align:center;color:var(--muted,#8e8e93);font-weight:700;padding:30px 10px">No properties yet.</div>';
-    if (all.length > 1) h += arrangeBar();
+    if (all.length > 1) h += filterBar(all, shown.length);
+    if (!shown.length) return h + '<div style="text-align:center;color:var(--muted,#8e8e93);font-weight:700;padding:30px 10px">' + (all.length ? 'No houses match.' : 'No properties yet.') + '</div>';
     var rows = function(ps){ return '<div class="sc-card">' + ps.map(function(p){
       var t = tally(p), N = numbers(p), st = p.status || 'Looking', under = N.maxOffer != null && N.buy ? N.buy <= N.maxOffer : null;
       var sub = [p.asking ? money(num(p.asking)) : '', (p.beds || 0) + ' bd · ' + ((+p.bathsFull || 0) + (+p.bathsHalf || 0) / 2) + ' ba', (p.units || []).length > 1 ? p.units.length + ' units' : '', [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
       var th = phList(p)[0];   /* v6.9.81 */
-      return swr('prop', p.id, ['edit', 'del'], '<div class="sc-item sc-front" data-open="' + p.id + '">' + (th ? '<img src="' + E(th) + '" referrerpolicy="no-referrer" loading="lazy" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#222" onerror="this.style.visibility=\'hidden\'">' : '') + '<div class="t"><b>' + E(p.address || 'New property') + '</b><span>' + E(sub) + '</span>'
+      return swr('prop', p.id, ['edit', 'del'], '<div class="sc-item sc-front" data-open="' + p.id + '">' + (th ? '<img src="' + E(th) + '" referrerpolicy="no-referrer" loading="lazy" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#222" onerror="this.style.visibility=\'hidden\'">' : '') + '<div class="t"><b>' + mapLink(p, svg(I.mappin, 15) + E(p.address || 'New property'), 'sc-map') + '</b><span>' + E(sub) + '</span>'
         + '<span style="margin-top:3px"><i class="sc-dot" style="background:#30D158"></i> ' + t.good + ' &nbsp;<i class="sc-dot" style="background:#FFD60A"></i> ' + t.fair + ' &nbsp;<i class="sc-dot" style="background:#FF453A"></i> ' + t.bad
         + (N.maxOffer != null ? ' &nbsp;·&nbsp; Max <b style="display:inline;font-size:12.5px;color:' + (under ? '#30D158' : '#FF453A') + '">' + money(Math.max(0, N.maxOffer)) + '</b>' : '')
         + (N.rent ? ' &nbsp;·&nbsp; <b style="display:inline;font-size:12.5px;color:' + (N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + signed(N.rent.cf) + '/mo</b>' : '') + '</span></div>'
-        + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span>' + mktPill(p) + likeBtn(p) + '</div></div>'); }).join('') + '</div>'; };
+        + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span>' + mktPill(p) + '</div>' + starBar(p, 22) + '</div>'); }).join('') + '</div>'; };
     if (view.g === 'zip') { var gs = []; shown.forEach(function(p){ var z = zipOf(p), g = gs[gs.length - 1]; if (!g || g.z !== z) gs.push(g = { z: z, ps: [] }); g.ps.push(p); });
       h += gs.map(function(g){ return '<div class="sc-zip" role="heading" aria-level="2"><b>' + (g.z || 'No zip code') + '</b><span>' + g.ps.length + (g.ps.length === 1 ? ' house' : ' houses') + '</span></div>' + rows(g.ps); }).join(''); }
     else h += rows(shown);
-    h += '<div class="sc-hint" style="padding:0 4px 10px">' + (MAC ? 'Right-click or slide a row left' : 'Slide a row left') + ' to edit or delete. Tap the hearts to mark how much you like a house.</div>';
+    h += '<div class="sc-hint" style="padding:0 4px 10px">' + (MAC ? 'Right-click or slide a row left' : 'Slide a row left') + ' to edit or delete. Tap an address for Google Maps. Tap a star for a half, double tap for a full star.</div>';
     if (shown.length > 1) h += '<button class="sc-btn ghost" data-a="cmp">' + svg(I.cols, 18) + 'Compare these ' + shown.length + ' side by side</button>';
     return h;
   }
@@ -31595,9 +31644,21 @@ html,body{background:var(--bg) !important}
     if (ask && p.aiSet && p.aiSet.asking && L.statusBy !== 'site') out += '<div class="sc-mline"><span class="sc-ai">AI</span><span style="color:#FFD60A">AI found this price on the web. Read the listing before you trust it.</span></div>';
     return out;
   }
+  /* v6.9.97 — Stan: "add a section for notes and comments. When I go to a property, and to add my own personal photos if I like it or don't like it. What stands out?"
+     Kept in p.checks (myLike, myDislike, myStandout), apart from the listing, so reading a listing again never touches them. They sync like checklist notes and photos. */
+  var VISIT = [['myLike', 'What I like', 'Good block, big kitchen…'], ['myDislike', "What I don't like", 'Low ceilings, no parking…'], ['myStandout', 'What stands out', 'Anything you want to remember']];
+  function myAll(p){ var a = []; VISIT.forEach(function(v){ chk(p, v[0]).photos.forEach(function(src, n){ a.push({ k: v[0], n: n, src: src, t: v[1] }); }); }); return a; }
+  function visited(p){ return VISIT.some(function(v){ var c = (p.checks || {})[v[0]]; return c && (String(c.note || '').trim() || (c.photos || []).length); }); }
+  function visitCard(p){
+    return '<div class="sc-card sc-visit"><div class="sc-h">My visit</div>' + VISIT.map(function(v){ var x = chk(p, v[0]);
+      return '<div class="v"><b>' + v[1] + '</b><div class="w"><textarea class="sc-ta" data-note="' + v[0] + '" rows="2" aria-label="' + v[1] + '" placeholder="' + v[2] + '">' + E(x.note) + '</textarea>'
+        + '<button class="sc-sb" data-cam="' + v[0] + '" aria-label="Take photo: ' + v[1] + '">' + svg(I.cam, 20) + '</button><button class="sc-sb" data-lib="' + v[0] + '" aria-label="Add photos from library: ' + v[1] + '">' + svg(I.pics, 20) + '</button></div>'
+        + (x.photos.length ? '<div class="sc-mine">' + x.photos.map(function(src, n){ return '<button type="button" data-mine="' + v[0] + '|' + n + '" aria-label="My photo ' + (n + 1) + '">' + (/^bpb:/.test(src) ? 'Still syncing' : '<img src="' + E(src) + '" alt="">') + '</button>'; }).join('') + '</div>' : '') + '</div>'; }).join('')
+      + '<div class="v"><b>Notes and comments</b><textarea class="sc-ta" data-k="notes" rows="4" placeholder="Anything else">' + E(p.notes || '') + '</textarea></div></div>';
+  }
   function detail(p){
     var st = p.status || 'Looking', N = numbers(p), R = N.R, t = tally(p);
-    var h = '<div class="sc-chips" style="margin-bottom:12px">' + Object.keys(STATUS).map(function(s){ var on = st === s; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-st="' + s + '" style="' + (on ? 'background:' + STATUS[s] + ';border-color:' + STATUS[s] : '') + '">' + s + '</button>'; }).join('') + '</div>' + likeCard(p);
+    var h = '<div class="sc-chips" style="margin-bottom:12px">' + Object.keys(STATUS).map(function(s){ var on = st === s; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-st="' + s + '" style="' + (on ? 'background:' + STATUS[s] + ';border-color:' + STATUS[s] : '') + '">' + s + '</button>'; }).join('') + '</div>' + (fullAddr(p) ? mapLink(p, svg(I.mappin, 20) + '<b>' + E(fullAddr(p)) + '</b><span>Google Maps</span>', 'sc-card sc-mapcard') : '') + '<div class="sc-card sc-rate"><b>My rating</b>' + starBar(p, 30) + '</div>';
     var under = N.maxOffer != null && N.buy ? N.buy <= N.maxOffer : null;
     h += '<div class="sc-sum"><div><span>Asking</span><b style="color:#FF9F0A">' + (p.asking ? money(num(p.asking)) : '—') + '</b></div>'
       + '<div><span>Max offer</span><b style="color:' + (under == null ? 'inherit' : under ? '#30D158' : '#FF453A') + '">' + (N.maxOffer == null ? '—' : money(Math.max(0, N.maxOffer))) + '</b></div>'
@@ -31607,6 +31668,7 @@ html,body{background:var(--bg) !important}
       + '<div><span>Cash flow / mo</span><b style="color:' + (!N.rent ? 'inherit' : N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + (N.rent ? signed(N.rent.cf) : '—') + '</b></div></div><div style="height:4px"></div>';
     h += askLine(p) + atlasAlert(p);
     if (p.note2) h += '<div style="color:#FFD60A;font-weight:800;font-size:13px;margin:-4px 2px 10px">' + E(p.note2) + '</div>';
+    h += visitCard(p);
     h += phHero(p);   /* v6.9.81 listing photos */
     h += '<div class="sc-card"><div class="sc-h">Property</div>' + row('Address', 'address', p, '123 Main St') + row('City', 'city', p) + row('State', 'state', p, 'PA') + row('Zip', 'zip', p, '', 'numeric')
       + '<div class="sc-row"><label>Listing</label><a class="sc-link" href="' + E(zillowFor(p)) + '" target="_blank" rel="noopener">' + svg(I.open, 16) + (p.zillow ? (/redf/i.test(p.zillow) ? 'Open on Redfin' : /zillow/i.test(p.zillow) ? 'Open on Zillow' : /realtor|rdc/i.test(p.zillow) ? 'Open on Realtor.com' : 'Open listing') : 'Search Zillow') + '</a></div>'
@@ -31672,7 +31734,6 @@ html,body{background:var(--bg) !important}
       } else h += '<div class="sc-hint">Enter each unit’s rent to see cash flow.</div>';
     }
     h += '</div>';
-    h += '<div class="sc-card" style="padding:12px 14px"><div class="sc-h" style="padding:0 0 6px">Notes</div><textarea class="sc-ta" data-k="notes" rows="4" placeholder="Anything else">' + E(p.notes || '') + '</textarea></div>';
     h += '<button class="sc-btn ghost" data-a="pdf">' + svg(I.doc, 18) + 'One-page report (PDF)</button>';
     if (p.jobId && (DB.jobs || []).some(function(j){ return j.id === p.jobId; })) h += '<button class="sc-btn green" data-a="job">' + svg(I.job, 18) + 'Open the job</button>';
     else h += '<button class="sc-btn green" data-a="buy">' + svg(I.job, 18) + 'Bought it — make a Job</button>';
@@ -31684,7 +31745,7 @@ html,body{background:var(--bg) !important}
   function compareRows(){
     return [
       ['Status', function(p){ return p.status || 'Looking'; }],
-      ['Interest', function(p){ return likeOf(p) ? LIKES[likeOf(p)] : '—'; }],
+      ['My rating', function(p){ return starsOf(p) ? starSay(starsOf(p)) : '—'; }],
       ['Listing', function(p){ return mkt(p) || ((p.listing || {}).status ? 'For sale' : '—'); }, function(p){ return MKTC[mkt(p)] || ''; }],
       ['Asking', function(p){ return p.asking ? money(num(p.asking)) : '—'; }],
       ['My offer', function(p){ return p.offer ? money(num(p.offer)) : '—'; }],
@@ -31711,7 +31772,7 @@ html,body{background:var(--bg) !important}
     var Ns = ps.map(numbers);
     return '<div class="sc-card sc-tbl"><table><tr><th></th>' + ps.map(function(p){ return '<th data-open="' + p.id + '">' + E(p.address || 'New property') + '</th>'; }).join('') + '</tr>'
       + compareRows().map(function(r){ return '<tr><td>' + r[0] + '</td>' + ps.map(function(p, i){ var c = r[2] ? r[2](p, Ns[i]) : ''; return '<td style="' + (c ? 'color:' + c : '') + '">' + E(r[1](p, Ns[i])) + '</td>'; }).join('') + '</tr>'; }).join('')
-      + '</table></div><div class="sc-hint" style="padding:0 4px">Tap a property name to open it. Showing ' + (view.f === 'All' ? 'all properties' : 'the ' + view.f + ' filter') + '.</div>';
+      + '</table></div><div class="sc-hint" style="padding:0 4px">Tap a property name to open it. Showing ' + (ps.length === filtered().all.length ? 'all properties' : 'the ' + ps.length + ' houses that match your filters') + '.</div>';
   }
 
   /* ── one-page report → PDF (drawn on a canvas, saved as a real PDF file) ── */
@@ -31793,6 +31854,7 @@ html,body{background:var(--bg) !important}
       if (lf) { wrap(lf, '500 21px ' + FONT, W - 2 * M).forEach(function(l){ need(30); txt(l, '500 21px ' + FONT, '#555'); y += 30; }); y += 4; }
       (LL.history || []).slice(0, 8).forEach(function(x){ line2(dLabel(x.date) + '  ·  ' + x.event, x.price ? money(x.price) : '—', /sold/i.test(x.event) ? '#1f9d48' : '#111'); });
       (LL.highlights || []).slice(0, 6).forEach(function(s){ wrap('– ' + s, '400 21px ' + FONT, W - 2 * M).forEach(function(l){ need(30); txt(l, '400 21px ' + FONT, '#333'); y += 30; }); }); }
+    if (visited(p)) { head('My visit'); VISIT.forEach(function(v){ var x = chk(p, v[0]), s = String(x.note || '').trim(), k = x.photos.length; if (!s && !k) return; wrap(v[1] + ': ' + [s, k ? k + ' photo' + (k === 1 ? '' : 's') : ''].filter(Boolean).join(' · '), '400 22px ' + FONT, W - 2 * M).forEach(function(l){ need(32); txt(l, '400 22px ' + FONT, '#333'); y += 31; }); }); }
     if (p.notes) { head('Notes'); wrap(p.notes, '400 22px ' + FONT, W - 2 * M).forEach(function(l){ need(32); txt(l, '400 22px ' + FONT, '#333'); y += 31; }); }
     if (p.zillow) { need(40); y += 10; txt('Listing: ' + p.zillow, '500 20px ' + FONT, '#0A84FF'); y += 30; }
     pages.push(c);
@@ -32093,29 +32155,32 @@ html,body{background:var(--bg) !important}
   }
   window.bpScoutPhotosFrom = listingPhotos;
   function phList(p){ var L = p.listing || {}, off = L.photosOff || []; return (L.photos || []).filter(function(x){ return off.indexOf(x) < 0; }); }
-  function phView(p, n){
-    var ph = phList(p); if (!ph.length) return; n = Math.max(0, Math.min(ph.length - 1, n || 0));
+  function phView(p, n, mine){   /* mine = his own visit photos instead of the listing's */
+    var ls = mine ? function(){ return myAll(p).map(function(x){ return x.src; }); } : function(){ return phList(p); };
+    var ph = ls(); if (!ph.length) return; n = Math.max(0, Math.min(ph.length - 1, n || 0));
     var o = document.getElementById('sc-phv'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'sc-phv';
     o.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:#000;display:flex;flex-direction:column;color:#fff;font-family:inherit';
     function nav(d){ if (n + d < 0 || n + d > ph.length - 1) return; n += d; paint(); }
     function paint(){
-      ph = phList(p); if (!ph.length) { o.remove(); draw(); return; } if (n > ph.length - 1) n = ph.length - 1;
+      ph = ls(); if (!ph.length) { o.remove(); draw(); return; } if (n > ph.length - 1) n = ph.length - 1;
       var B = 'width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer';
       o.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#000">'
         + '<button type="button" data-v="x" aria-label="Close" style="' + B + '">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 20) + '</button>'
-        + '<div style="flex:1;min-width:0;text-align:center;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (n + 1) + ' of ' + ph.length + ' · ' + E(p.address || 'Listing') + '</div>'
+        + '<div style="flex:1;min-width:0;text-align:center;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (n + 1) + ' of ' + ph.length + ' · ' + E(mine ? myAll(p)[n].t : p.address || 'Listing') + '</div>'
         + '<button type="button" data-v="rm" aria-label="Remove this photo" style="' + B + ';color:#FF453A">' + svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 20) + '</button></div>'
         + '<div data-v="stage" style="flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;touch-action:pan-y">'
-        + '<img data-ph="' + E(ph[n]) + '" src="' + E(PHO[ph[n]] || ph[n]) + '" referrerpolicy="no-referrer" alt="" style="max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{textContent:\'This photo is no longer on the listing site\',style:\'color:#8e8e93;font-weight:700;padding:20px;text-align:center\'}))">'
+        + '<img' + (mine ? '' : ' data-ph="' + E(ph[n]) + '"') + ' src="' + E(PHO[ph[n]] || ph[n]) + '" referrerpolicy="no-referrer" alt="" style="max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{textContent:\'' + (mine ? 'This photo has not reached this device yet' : 'This photo is no longer on the listing site') + '\',style:\'color:#8e8e93;font-weight:700;padding:20px;text-align:center\'}))">'
         + (n > 0 ? '<button type="button" data-v="prev" aria-label="Previous" style="' + B + ';position:absolute;left:10px;top:50%;transform:translateY(-50%)">' + svg('<path d="M15 5l-7 7 7 7"/>', 22) + '</button>' : '')
         + (n < ph.length - 1 ? '<button type="button" data-v="next" aria-label="Next" style="' + B + ';position:absolute;right:10px;top:50%;transform:translateY(-50%)">' + svg('<path d="M9 5l7 7-7 7"/>', 22) + '</button>' : '')
         + '</div><div style="height:calc(env(safe-area-inset-bottom,0px) + 14px)"></div>';
-      phLocal(o); var nx = ph[n + 1]; if (nx && !PHC[nx]) { var pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.src = nx; }
+      if (mine) return; phLocal(o); var nx = ph[n + 1]; if (nx && !PHC[nx]) { var pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.src = nx; }
     }
     o.addEventListener('click', function(ev){ var b = ev.target.closest('[data-v]'); if (!b) return; var v = b.getAttribute('data-v');
       if (v === 'x') { o.remove(); document.removeEventListener('keydown', key); return; }
       if (v === 'prev') return nav(-1); if (v === 'next') return nav(1);
+      if (v === 'rm' && mine) { var m = myAll(p)[n], arr = chk(p, m.k).photos; arr.splice(m.n, 1); touch(p); paint(); draw();
+        toastUndo('Photo removed', function(){ chk(p, m.k).photos.splice(m.n, 0, m.src); touch(p); draw(); if (document.body.contains(o)) paint(); }); var t2 = document.getElementById('sc-toast'); if (t2) t2.style.zIndex = 2147482001; return; }
       if (v === 'rm') { var url = ph[n], L = p.listing = p.listing || {}; L.photosOff = (L.photosOff || []).concat([url]); touch(p); paint(); draw();
         toastUndo('Photo removed', function(){ L.photosOff = (L.photosOff || []).filter(function(x){ return x !== url; }); touch(p); draw(); if (document.body.contains(o)) paint(); }); var tt = document.getElementById('sc-toast'); if (tt) tt.style.zIndex = 2147482001; } });
     var sx = null, sy = 0;
@@ -32568,7 +32633,7 @@ html,body{background:var(--bg) !important}
     var ca = String(a.city || '').toLowerCase().trim(), cb = String(b.city || '').toLowerCase().trim(); return !ca || !cb || ca === cb;
   }
   function twin(q, not){ return list().find(function(x){ return x && x !== not && x.id !== q.id && sameHouse(x, q); }); }
-  function untouched(p){ return (p.status || 'Looking') === 'Looking' && !num(p.offer) && !p.jobId && !likeOf(p) && !p.notes && !(p.comps || []).length && !Object.keys(p.checks || {}).some(function(k){ var c = p.checks[k] || {}; return c.r || num(c.cost) || (c.photos || []).length; }); }
+  function untouched(p){ return (p.status || 'Looking') === 'Looking' && !num(p.offer) && !p.jobId && !starsOf(p) && !visited(p) && !p.notes && !(p.comps || []).length && !Object.keys(p.checks || {}).some(function(k){ var c = p.checks[k] || {}; return c.r || num(c.cost) || (c.photos || []).length; }); }
   function haveIt(t){ toastInfo((t.address || 'That house') + ' is already in your list. Opened the saved one.'); }
   /* p was just added and turns out to be a house already saved: keep the saved one */
   function fold(p, q){
@@ -32699,12 +32764,16 @@ html,body{background:var(--bg) !important}
   }
   window.bpScoutMakeJob = function(i){ var p = get(i); return p ? makeJob(p) : null; };
 
+  var noteT = 0;
   function wire(r, p){
-    [].forEach.call(r.querySelectorAll('[data-arr]'), function(e){ e.addEventListener('change', function(){ view[e.getAttribute('data-arr')] = e.value; draw(); }); });
+    [].forEach.call(r.querySelectorAll('[data-arr]'), function(e){ e.addEventListener('change', function(){ var k = e.getAttribute('data-arr'); if (k === 'p' && e.value === 'own') { draw(); return ownRange(); } view[k] = e.value; draw(); }); });
     r.onclick = function(ev){
-      var b = ev.target.closest('[data-like],[data-likeset],[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-lib],[data-pic],[data-ckind],[data-sact],[data-ecomp],[data-eroom]');
-      if (!b) return;
+      var b = ev.target.closest('[data-map],[data-star],[data-mine],[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-lib],[data-pic],[data-ckind],[data-sact],[data-ecomp],[data-eroom]');
+      if (!b || b.hasAttribute('data-map')) return;   /* the link itself opens Google Maps */
+      if (b.hasAttribute('data-star')) return rate(b);
       var a = b.getAttribute('data-a');
+      if (a === 'fmenu') { view.menu = !view.menu; return draw(); }
+      if (a === 'fclear') { view.p = view.z = view.r = ''; return draw(); }
       if (a === 'close') return window.bpScoutClose();
       if (a === 'geo') { try { window.bpGeoRefresh && bpGeoRefresh(); } catch(e){} setTimeout(draw, 2500); return; }
       if (a === 'size') { try { (window.bpGlassOpen || window.cycleFontSize)(); } catch(e){} return; }
@@ -32716,8 +32785,6 @@ html,body{background:var(--bg) !important}
         if (za && num(za.value) > 0) { setAsking(np, za.value); touch(np); }   /* v6.9.53: asking price typed with the link */
         view.id = np.id; return draw(); }
       if (b.hasAttribute('data-f')) { view.f = b.getAttribute('data-f'); return draw(); }
-      if (b.hasAttribute('data-like')) { var lk = get(b.getAttribute('data-like')); if (!lk) return;   /* each tap adds a heart, then back to none. The row stays put, so the next tap lands on the same house */
-        lk.like = (likeOf(lk) + 1) % 4; touch(lk); b.innerHTML = hearts(lk.like, 17); b.setAttribute('aria-label', 'How much I like it: ' + LIKES[lk.like]); return; }
       if (b.hasAttribute('data-open')) { view.id = b.getAttribute('data-open'); view.cmp = false; return draw(); }
       if (!p) return;
       if (a === 'pdf') { try { reportSheet(p); } catch(e){ alert('Could not make the report: ' + e.message); } return; }
@@ -32737,7 +32804,6 @@ html,body{background:var(--bg) !important}
       if (a === 'lfetch') { b.disabled = true; b.textContent = 'Reading the listing…';
         resolve(p.zillow).then(function(r){ var n3 = r && r.details ? applyListing(p, r.details, 'link') : 0; if (r && r.price && !p.asking) { p.asking = num(r.price); n3++; } touch(p); if (on()) draw();
           if (n3) toastInfo('Filled in ' + n3 + ' item' + (n3 > 1 ? 's' : '') + ' from the listing'); if (aiMissing(p)) aiFill(p, !n3); else if (!n3) toastInfo('Nothing new on the listing'); }); return; }
-      if (b.hasAttribute('data-likeset')) { var ln = +b.getAttribute('data-likeset'); p.like = likeOf(p) === ln ? ln - 1 : ln; touch(p); return draw(); }
       if (b.hasAttribute('data-st')) { p.status = b.getAttribute('data-st'); touch(p); return draw(); }
       if (b.hasAttribute('data-inc')) { var k = b.getAttribute('data-inc'); p[k] = (+p[k] || 0) + 1; if (p.aiSet) delete p.aiSet[k]; touch(p); return draw(); }
       if (b.hasAttribute('data-dec')) { var k2 = b.getAttribute('data-dec'); p[k2] = Math.max(0, (+p[k2] || 0) - 1); if (p.aiSet) delete p.aiSet[k2]; touch(p); return draw(); }
@@ -32748,6 +32814,7 @@ html,body{background:var(--bg) !important}
          Photos are shrunk one at a time so a big pick can't run the iPhone out of memory. */
       if (b.hasAttribute('data-cam') || b.hasAttribute('data-lib')) { var cam = b.hasAttribute('data-cam'), ck = b.getAttribute(cam ? 'data-cam' : 'data-lib'), fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; if (cam) fi.setAttribute('capture', 'environment'); else fi.multiple = true;
         fi.onchange = function(){ addPics(p, ck, fi.files); }; fi.click(); return; }
+      if (b.hasAttribute('data-mine')) { var mq = b.getAttribute('data-mine').split('|'); return phView(p, myAll(p).findIndex(function(x){ return x.k === mq[0] && x.n === +mq[1]; }), true); }
       if (b.hasAttribute('data-pic')) { var pq = b.getAttribute('data-pic').split('|'); if (confirm('Remove this photo?')) { chk(p, pq[0]).photos.splice(+pq[1], 1); touch(p); draw(); } return; }
       if (b.hasAttribute('data-ecomp')) { var ec = (p.comps || []).find(function(c){ return c.id === b.getAttribute('data-ecomp'); }); if (ec) editComp(p, ec); return; }
       if (a === 'comp') {
@@ -32768,6 +32835,10 @@ html,body{background:var(--bg) !important}
     };
     r.onfocusin = function(ev){ var el = ev.target; if (el && el.classList && (el.classList.contains('sc-in') || el.classList.contains('sc-cost')) && /\$/.test(el.value)) { el.value = String(num(el.value)); try { el.select(); } catch(e){} } };
     r.onfocusout = function(ev){ var el = ev.target; if (el && el.getAttribute && MONEYK.test(el.getAttribute('data-k') || '') && num(el.value) && !/\$/.test(el.value)) el.value = money(num(el.value)); };
+    /* notes are kept while he types, so a locked phone or a closed app does not lose them */
+    r.oninput = function(ev){ var el = ev.target; if (!p || !el || el.tagName !== 'TEXTAREA') return;
+      if (el.hasAttribute('data-note')) chk(p, el.getAttribute('data-note')).note = el.value; else if (el.getAttribute('data-k') === 'notes') p.notes = el.value; else return;
+      clearTimeout(noteT); noteT = setTimeout(function(){ touch(p); }, 700); };
     r.onchange = function(ev){
       if (!p) return; var el = ev.target;
       if (el.hasAttribute('data-k')) { var k = el.getAttribute('data-k'), v = el.value;

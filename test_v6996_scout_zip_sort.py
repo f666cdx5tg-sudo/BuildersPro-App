@@ -1,5 +1,4 @@
-"""v6.9.96 — Property Scout: houses grouped by zip code, with a sort inside each group,
-and hearts for how much he likes a house.
+"""v6.9.96 — Property Scout: houses grouped by zip code, with a sort inside each group. Stars and filters: test_v6997.
 Live + beta, iPhone + Mac. Run from repo root."""
 import subprocess, time, asyncio, os, json
 from playwright.async_api import async_playwright
@@ -27,7 +26,9 @@ async def run(b, name, url, ver, **kw):
         await pg.evaluate("s=>{document.getElementById('bp-lock')?.remove(); window.__bpDbIn=1; DB.prospects=s; bpScoutOpen(); 1}", SEED); await pg.wait_for_timeout(300)
     zips = lambda: pg.evaluate("[...document.querySelectorAll('#bp-scout .sc-zip')].map(e=>e.innerText.replace(/\\s+/g,' ').trim())")
     ids = lambda: pg.evaluate("[...document.querySelectorAll('#bp-scout .sc-item[data-open]')].map(e=>e.dataset.open).join('')")
-    async def pick(k, v): await pg.select_option('#bp-scout [data-arr=%s]' % k, v); await pg.wait_for_timeout(150)
+    async def pick(k, v):
+        if not await pg.locator('#bp-scout .sc-fmenu').count(): await pg.click('#bp-scout .sc-fbar [data-a=fmenu]')
+        await pg.select_option('#bp-scout [data-arr=%s]' % k, v); await pg.wait_for_timeout(150)
     await boot()
     ok(await pg.evaluate("APP_VERSION") == ver, name + ': version ' + ver)
     z = await zips(); ok(z == ['19121 3 houses', '19131 2 houses', '19134 1 house', '19140 2 houses', 'No zip code 1 house'], name + ': grouped by zip from the start ' + str(z))
@@ -36,22 +37,8 @@ async def run(b, name, url, ver, **kw):
     await pick('s', 'high'); ok(await ids() == 'cabdiefgh', name + ': price high to low, no price last ' + await ids())
     await pick('s', 'street'); ok(await ids() == 'bcadiefgh', name + ': street A to Z ' + await ids())
     await pick('s', 'new'); ok(await ids() == 'abcidefgh', name + ': newest added ' + await ids())
-    # hearts: each tap adds one, the row does not move or open; Most liked sorts by them
-    await pick('s', 'upd'); before = await ids()
-    for i, n in [('a', 3), ('b', 1), ('h', 2)]:
-        for _ in range(n): await pg.click('#bp-scout [data-like=%s]' % i)
-    like = lambda i: pg.evaluate("i=>DB.prospects.find(p=>p.id===i).like||0", i)
-    ok([await like(i) for i in 'abhc'] == [3, 1, 2, 0], name + ': taps set the hearts')
-    ok(await ids() == before and await pg.evaluate("!document.querySelector('#bp-scout .sc-title')"), name + ': rows stay put while tapping')
-    await pick('s', 'like'); ok(await ids() == 'abcdiegfh', name + ': most liked first ' + await ids())
-    await pick('g', 'none'); ok((await ids())[:3] == 'ahb', name + ': most liked across all zips'); await pick('g', 'zip')
-    await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_liked.png'))
-    await pg.click('#bp-scout [data-like=a]'); ok(await like('a') == 0, name + ': fourth tap clears')
-    await pg.evaluate("bpScoutOpen('c')"); await pg.click('#bp-scout [data-likeset="2"]'); ok(await like('c') == 2, name + ': set on the house page')
-    await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_house.png'))
-    await pg.click('#bp-scout [data-likeset="2"]'); ok(await like('c') == 1, name + ': same heart again takes one off'); await pg.evaluate("bpScoutOpen()")
     fit = await pg.evaluate("(()=>{const b=document.querySelector('#bp-scout .sc-body');return b.scrollWidth<=b.clientWidth+1&&[...document.querySelectorAll('#bp-scout .sc-arr')].every(e=>e.getBoundingClientRect().height>=44)})()"); ok(fit, name + ': nothing runs off the side')
-    await pick('s', 'like'); await pg.evaluate("document.querySelector('#bp-scout .sc-arrs').scrollIntoView()"); await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '.png'))
+    await pick('s', 'like'); await pg.evaluate("document.querySelector('#bp-scout .sc-fbar').scrollIntoView()"); await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '.png'))
     await pg.click('#bp-scout [data-f=Looking]'); ok('19134 1 house' not in await zips() and 'e' not in await ids(), name + ': status filter drops an empty zip')
     await pg.click('#bp-scout [data-f=All]')
     await pick('s', 'low'); await pg.evaluate("bpScoutCompare()"); cmp = await pg.evaluate("[...document.querySelectorAll('#bp-scout th[data-open]')].map(e=>e.dataset.open).join('')"); ok(cmp == 'bacidefgh', name + ': Compare follows the same order')
@@ -67,10 +54,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '6.9.96', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '6.9.96', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '7.0.31', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.31', **mac)
+            await run(b, 'Live iPhone', 'index.html', '6.9.97', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '6.9.97', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '7.0.32', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '7.0.32', **mac)
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))
