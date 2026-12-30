@@ -236,6 +236,9 @@
   + '.sc-link{color:#0A84FF;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-size:14px}'
   + '.sc-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}.sc-tbl table{border-collapse:collapse;min-width:100%}.sc-tbl th,.sc-tbl td{padding:9px 12px;border-top:1px solid var(--border,#2a2a2a);white-space:nowrap;text-align:right;font-size:13.5px;font-weight:700}'
   + '.sc-tbl th{font-weight:900;cursor:pointer;color:#0A84FF;max-width:170px;overflow:hidden;text-overflow:ellipsis}.sc-tbl td:first-child,.sc-tbl th:first-child{text-align:left;position:sticky;left:0;background:var(--card,#1c1c1e);color:var(--muted,#8e8e93);font-weight:800}'
+  + '.sc-arrs{display:flex;gap:8px;margin-bottom:12px}#bp-scout select.sc-arr{flex:1 1 0;min-width:0;width:auto;min-height:44px;padding:6px 10px;margin:0;border-radius:12px;border:1.5px solid var(--border,#3a3a3c);background:var(--card,#1c1c1e);color:#0A84FF;font:inherit;font-size:14px;font-weight:800;cursor:pointer;text-overflow:ellipsis}'
+  + '#bp-scout .sc-like{display:flex;gap:2px;align-items:center;justify-content:flex-end;min-height:40px;padding:8px 0 8px 14px;margin:-3px 0 -8px;border:none;background:none;cursor:pointer;touch-action:manipulation}.sc-likes{display:flex;align-items:center;gap:10px;padding:6px 14px}.sc-likes b{font-size:15px;font-weight:800}.sc-likes div{display:flex;flex:1}#bp-scout .sc-likes button{width:44px;height:44px;padding:0;border:none;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}.sc-likes span{font-size:13px;font-weight:800;color:var(--muted,#8e8e93);white-space:nowrap}'
+  + '.sc-zip{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 4px 8px;white-space:nowrap}.sc-zip b{font-size:19px;font-weight:900;color:var(--text,#fff)}.sc-zip span{font-size:13px;font-weight:800;color:var(--muted,#8e8e93)}'
   + '.sc-hint{font-size:12px;font-weight:700;color:var(--muted,#8e8e93);padding:2px 14px 10px;line-height:1.45}'
   /* v6.9.55: slide a row left for Edit / Delete — same pills as documents and punch items */
   + '.sc-swr{position:relative;overflow:hidden;border-top:1px solid var(--border,#2a2a2a)}.sc-card > .sc-swr:first-child,.sc-hint + .sc-swr{border-top:none}'
@@ -402,10 +405,10 @@
   window.bpScoutAct = swAct;
 
   /* ── shell ── */
-  var view = { id: null, f: 'All', cmp: false };
+  var view = { id: null, f: 'All', cmp: false, g: 'zip', s: 'upd' };   /* v6.9.96: g = group, s = sort */
   var VK = 'bp_scout_view_v1';
-  try { var sv = JSON.parse(localStorage.getItem(VK) || 'null'); if (sv) { view.id = sv.id || null; view.cmp = !!sv.cmp; } } catch(e){}
-  function keepView(){ try { localStorage.setItem(VK, JSON.stringify({ id: view.id || null, cmp: !!view.cmp })); } catch(e){} }
+  try { var sv = JSON.parse(localStorage.getItem(VK) || 'null'); if (sv) { view.id = sv.id || null; view.cmp = !!sv.cmp; if (sv.g === 'none') view.g = 'none'; if (/^(upd|new|low|high|like|street)$/.test(sv.s)) view.s = sv.s; } } catch(e){}
+  function keepView(){ try { localStorage.setItem(VK, JSON.stringify({ id: view.id || null, cmp: !!view.cmp, g: view.g, s: view.s })); } catch(e){} }
   /* v6.9.67: Scout's page — a screen on the iPhone (next to Jobs), a sidebar view in the Command Center (next to Estimates) */
   function host(){
     var hid = MAC ? 'view-scout' : 's-scout', h = document.getElementById(hid); if (h) return h;
@@ -586,8 +589,34 @@
     [].forEach.call(r.querySelectorAll('.sc-hd-time'), function(e){ if (e.textContent !== n.time) e.textContent = n.time; });
     [].forEach.call(r.querySelectorAll('.sc-hd-dt'), function(e){ if (e.textContent !== n.date) e.textContent = n.date; }); }, 15000);
 
+  /* v6.9.96 — Stan (Dec 30): "Add a sort and arrange to property scout. I want to be grouped according to zip codes."
+     Zip groups are on until he turns them off; the sort works inside each zip. Both are remembered on this device. */
+  var SORTS = [['upd', 'Last updated'], ['new', 'Newest added'], ['low', 'Price, low first'], ['high', 'Price, high first'], ['like', 'Most liked'], ['street', 'Street, A to Z']];
+  function zipOf(p){ var m = String(p.zip || '').match(/\d{5}/) || String(p.address || '').match(/\b(\d{5})(?:-\d{4})?\s*$/); return m ? (m[1] || m[0]) : ''; }
+  function streetOf(p){ return String(p.address || '').toLowerCase().replace(/^\s*\d+\S*\s+/, '').replace(/^(n|s|e|w|north|south|east|west)\.?\s+/, ''); }
+  /* how much he likes a house: 0 to 3 hearts, saved with the house so every device has it */
+  function likeOf(p){ return Math.max(0, Math.min(3, Math.round(num(p.like)))); }
+  var LIKES = ['Not marked', 'Maybe', 'Like it', 'Love it'];
+  function heart(on, s){ return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:' + s + 'px;height:' + s + 'px;display:block;stroke-width:2;stroke-linejoin:round;fill:' + (on ? '#FF375F' : 'none') + ';stroke:' + (on ? '#FF375F' : 'var(--muted,#8e8e93)') + '"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 6.2-8.5 11.3-8.5 11.3z"/></svg>'; }
+  function hearts(n, s){ return heart(n > 0, s) + heart(n > 1, s) + heart(n > 2, s); }
+  function likeBtn(p){ var n = likeOf(p); return '<button type="button" class="sc-like" data-like="' + E(p.id) + '" aria-label="How much I like it: ' + LIKES[n] + '">' + hearts(n, 17) + '</button>'; }
+  function likeCard(p){ var n = likeOf(p); return '<div class="sc-card sc-likes"><b>Interest</b><div>' + [1, 2, 3].map(function(k){ return '<button type="button" data-likeset="' + k + '" aria-pressed="' + (n >= k) + '" aria-label="' + LIKES[k] + '">' + heart(n >= k, 28) + '</button>'; }).join('') + '</div><span>' + LIKES[n] + '</span></div>'; }
+  function bySort(a, b){
+    var s = view.s, d = 0, x, y;
+    if (s === 'low' || s === 'high') { x = num(a.asking); y = num(b.asking); if (!x !== !y) return x ? -1 : 1; d = s === 'low' ? x - y : y - x; }   /* no price = last */
+    else if (s === 'street') { x = streetOf(a); y = streetOf(b); if (!x !== !y) return x ? -1 : 1; d = x.localeCompare(y) || parseInt(a.address, 10) - parseInt(b.address, 10) || 0; }
+    else if (s === 'like') d = likeOf(b) - likeOf(a);
+    else if (s === 'new') { x = String(a.created || ''); y = String(b.created || ''); d = x === y ? 0 : y < x ? -1 : 1; }
+    if (d) return d;
+    x = String(a.updatedAt || a.created || ''); y = String(b.updatedAt || b.created || ''); return x === y ? 0 : y < x ? -1 : 1;
+  }
+  function byZip(a, b){ var x = zipOf(a), y = zipOf(b); return x === y ? 0 : !x ? 1 : !y ? -1 : x < y ? -1 : 1; }
+  function arrangeBar(){
+    function sel(key, label, opts){ return '<select class="sc-arr" data-arr="' + key + '" aria-label="' + label + '">' + opts.map(function(o){ return '<option value="' + o[0] + '"' + (view[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+    return '<div class="sc-arrs">' + sel('g', 'Group', [['zip', 'Group by zip'], ['none', 'No groups']]) + sel('s', 'Sort', SORTS) + '</div>';
+  }
   function filtered(){
-    var all = list().slice().sort(function(a, b){ return String(b.updatedAt || b.created) < String(a.updatedAt || a.created) ? -1 : 1; });
+    var all = list().slice().sort(function(a, b){ return (view.g === 'zip' && byZip(a, b)) || bySort(a, b); });
     return { all: all, shown: view.f === 'All' ? all : all.filter(function(p){ return (p.status || 'Looking') === view.f; }) };
   }
   function listHTML(){
@@ -603,7 +632,8 @@
       var on = view.f === s, c = STATUS[s];
       return '<button class="sc-chip' + (on ? ' on' + (c ? '' : ' sc-pk') : '') + '" data-f="' + s + '" style="' + (on && c ? 'background:' + c + ';border-color:' + c : '') + '">' + s + ' ' + n + '</button>'; }).join('') + '</div>';
     if (!shown.length) return h + '<div style="text-align:center;color:var(--muted,#8e8e93);font-weight:700;padding:30px 10px">No properties yet.</div>';
-    h += '<div class="sc-card">' + shown.map(function(p){
+    if (all.length > 1) h += arrangeBar();
+    var rows = function(ps){ return '<div class="sc-card">' + ps.map(function(p){
       var t = tally(p), N = numbers(p), st = p.status || 'Looking', under = N.maxOffer != null && N.buy ? N.buy <= N.maxOffer : null;
       var sub = [p.asking ? money(num(p.asking)) : '', (p.beds || 0) + ' bd · ' + ((+p.bathsFull || 0) + (+p.bathsHalf || 0) / 2) + ' ba', (p.units || []).length > 1 ? p.units.length + ' units' : '', [p.city, p.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
       var th = phList(p)[0];   /* v6.9.81 */
@@ -611,8 +641,11 @@
         + '<span style="margin-top:3px"><i class="sc-dot" style="background:#30D158"></i> ' + t.good + ' &nbsp;<i class="sc-dot" style="background:#FFD60A"></i> ' + t.fair + ' &nbsp;<i class="sc-dot" style="background:#FF453A"></i> ' + t.bad
         + (N.maxOffer != null ? ' &nbsp;·&nbsp; Max <b style="display:inline;font-size:12.5px;color:' + (under ? '#30D158' : '#FF453A') + '">' + money(Math.max(0, N.maxOffer)) + '</b>' : '')
         + (N.rent ? ' &nbsp;·&nbsp; <b style="display:inline;font-size:12.5px;color:' + (N.rent.cf >= 0 ? '#30D158' : '#FF453A') + '">' + signed(N.rent.cf) + '/mo</b>' : '') + '</span></div>'
-        + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span>' + mktPill(p) + '</div></div>'); }).join('') + '</div>'
-      + '<div class="sc-hint" style="padding:0 4px 10px">' + (MAC ? 'Right-click or slide a row left' : 'Slide a row left') + ' to edit or delete.</div>';
+        + '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="sc-pill" style="background:' + STATUS[st] + '">' + st + '</span>' + mktPill(p) + likeBtn(p) + '</div></div>'); }).join('') + '</div>'; };
+    if (view.g === 'zip') { var gs = []; shown.forEach(function(p){ var z = zipOf(p), g = gs[gs.length - 1]; if (!g || g.z !== z) gs.push(g = { z: z, ps: [] }); g.ps.push(p); });
+      h += gs.map(function(g){ return '<div class="sc-zip" role="heading" aria-level="2"><b>' + (g.z || 'No zip code') + '</b><span>' + g.ps.length + (g.ps.length === 1 ? ' house' : ' houses') + '</span></div>' + rows(g.ps); }).join(''); }
+    else h += rows(shown);
+    h += '<div class="sc-hint" style="padding:0 4px 10px">' + (MAC ? 'Right-click or slide a row left' : 'Slide a row left') + ' to edit or delete. Tap the hearts to mark how much you like a house.</div>';
     if (shown.length > 1) h += '<button class="sc-btn ghost" data-a="cmp">' + svg(I.cols, 18) + 'Compare these ' + shown.length + ' side by side</button>';
     return h;
   }
@@ -636,7 +669,7 @@
   }
   function detail(p){
     var st = p.status || 'Looking', N = numbers(p), R = N.R, t = tally(p);
-    var h = '<div class="sc-chips" style="margin-bottom:12px">' + Object.keys(STATUS).map(function(s){ var on = st === s; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-st="' + s + '" style="' + (on ? 'background:' + STATUS[s] + ';border-color:' + STATUS[s] : '') + '">' + s + '</button>'; }).join('') + '</div>';
+    var h = '<div class="sc-chips" style="margin-bottom:12px">' + Object.keys(STATUS).map(function(s){ var on = st === s; return '<button class="sc-chip' + (on ? ' on' : '') + '" data-st="' + s + '" style="' + (on ? 'background:' + STATUS[s] + ';border-color:' + STATUS[s] : '') + '">' + s + '</button>'; }).join('') + '</div>' + likeCard(p);
     var under = N.maxOffer != null && N.buy ? N.buy <= N.maxOffer : null;
     h += '<div class="sc-sum"><div><span>Asking</span><b style="color:#FF9F0A">' + (p.asking ? money(num(p.asking)) : '—') + '</b></div>'
       + '<div><span>Max offer</span><b style="color:' + (under == null ? 'inherit' : under ? '#30D158' : '#FF453A') + '">' + (N.maxOffer == null ? '—' : money(Math.max(0, N.maxOffer))) + '</b></div>'
@@ -723,6 +756,7 @@
   function compareRows(){
     return [
       ['Status', function(p){ return p.status || 'Looking'; }],
+      ['Interest', function(p){ return likeOf(p) ? LIKES[likeOf(p)] : '—'; }],
       ['Listing', function(p){ return mkt(p) || ((p.listing || {}).status ? 'For sale' : '—'); }, function(p){ return MKTC[mkt(p)] || ''; }],
       ['Asking', function(p){ return p.asking ? money(num(p.asking)) : '—'; }],
       ['My offer', function(p){ return p.offer ? money(num(p.offer)) : '—'; }],
@@ -1606,7 +1640,7 @@
     var ca = String(a.city || '').toLowerCase().trim(), cb = String(b.city || '').toLowerCase().trim(); return !ca || !cb || ca === cb;
   }
   function twin(q, not){ return list().find(function(x){ return x && x !== not && x.id !== q.id && sameHouse(x, q); }); }
-  function untouched(p){ return (p.status || 'Looking') === 'Looking' && !num(p.offer) && !p.jobId && !p.notes && !(p.comps || []).length && !Object.keys(p.checks || {}).some(function(k){ var c = p.checks[k] || {}; return c.r || num(c.cost) || (c.photos || []).length; }); }
+  function untouched(p){ return (p.status || 'Looking') === 'Looking' && !num(p.offer) && !p.jobId && !likeOf(p) && !p.notes && !(p.comps || []).length && !Object.keys(p.checks || {}).some(function(k){ var c = p.checks[k] || {}; return c.r || num(c.cost) || (c.photos || []).length; }); }
   function haveIt(t){ toastInfo((t.address || 'That house') + ' is already in your list. Opened the saved one.'); }
   /* p was just added and turns out to be a house already saved: keep the saved one */
   function fold(p, q){
@@ -1738,8 +1772,9 @@
   window.bpScoutMakeJob = function(i){ var p = get(i); return p ? makeJob(p) : null; };
 
   function wire(r, p){
+    [].forEach.call(r.querySelectorAll('[data-arr]'), function(e){ e.addEventListener('change', function(){ view[e.getAttribute('data-arr')] = e.value; draw(); }); });
     r.onclick = function(ev){
-      var b = ev.target.closest('[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-lib],[data-pic],[data-ckind],[data-sact],[data-ecomp],[data-eroom]');
+      var b = ev.target.closest('[data-like],[data-likeset],[data-a],[data-f],[data-open],[data-st],[data-inc],[data-dec],[data-base],[data-rate],[data-cam],[data-lib],[data-pic],[data-ckind],[data-sact],[data-ecomp],[data-eroom]');
       if (!b) return;
       var a = b.getAttribute('data-a');
       if (a === 'close') return window.bpScoutClose();
@@ -1753,6 +1788,8 @@
         if (za && num(za.value) > 0) { setAsking(np, za.value); touch(np); }   /* v6.9.53: asking price typed with the link */
         view.id = np.id; return draw(); }
       if (b.hasAttribute('data-f')) { view.f = b.getAttribute('data-f'); return draw(); }
+      if (b.hasAttribute('data-like')) { var lk = get(b.getAttribute('data-like')); if (!lk) return;   /* each tap adds a heart, then back to none. The row stays put, so the next tap lands on the same house */
+        lk.like = (likeOf(lk) + 1) % 4; touch(lk); b.innerHTML = hearts(lk.like, 17); b.setAttribute('aria-label', 'How much I like it: ' + LIKES[lk.like]); return; }
       if (b.hasAttribute('data-open')) { view.id = b.getAttribute('data-open'); view.cmp = false; return draw(); }
       if (!p) return;
       if (a === 'pdf') { try { reportSheet(p); } catch(e){ alert('Could not make the report: ' + e.message); } return; }
@@ -1772,6 +1809,7 @@
       if (a === 'lfetch') { b.disabled = true; b.textContent = 'Reading the listing…';
         resolve(p.zillow).then(function(r){ var n3 = r && r.details ? applyListing(p, r.details, 'link') : 0; if (r && r.price && !p.asking) { p.asking = num(r.price); n3++; } touch(p); if (on()) draw();
           if (n3) toastInfo('Filled in ' + n3 + ' item' + (n3 > 1 ? 's' : '') + ' from the listing'); if (aiMissing(p)) aiFill(p, !n3); else if (!n3) toastInfo('Nothing new on the listing'); }); return; }
+      if (b.hasAttribute('data-likeset')) { var ln = +b.getAttribute('data-likeset'); p.like = likeOf(p) === ln ? ln - 1 : ln; touch(p); return draw(); }
       if (b.hasAttribute('data-st')) { p.status = b.getAttribute('data-st'); touch(p); return draw(); }
       if (b.hasAttribute('data-inc')) { var k = b.getAttribute('data-inc'); p[k] = (+p[k] || 0) + 1; if (p.aiSet) delete p.aiSet[k]; touch(p); return draw(); }
       if (b.hasAttribute('data-dec')) { var k2 = b.getAttribute('data-dec'); p[k2] = Math.max(0, (+p[k2] || 0) - 1); if (p.aiSet) delete p.aiSet[k2]; touch(p); return draw(); }
