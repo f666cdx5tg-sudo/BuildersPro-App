@@ -1744,8 +1744,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '7.0.32';
-var APP_BUILD = '160';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.33';
+var APP_BUILD = '161';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -35679,6 +35679,22 @@ html,body{background:var(--bg) !important}
   /* ── rent math ── a month is owed once its due day has come; the first month is the move-in month */
   function dueDate(k, u){ var p = k.split('-'); var last = new Date(+p[0], +p[1], 0).getDate(); return p[0] + '-' + p[1] + '-' + pad(Math.min(+u.dueDay || 1, last)); }
   function paidIn(u, k){ return (u.rentPays || []).filter(function(x){ return x.month === k; }).reduce(function(s, x){ return s + (+x.amount || 0); }, 0); }
+  /* v6.9.98 — an agency (housing program) can pay part of the rent: u.agency = {name, contact, email, amount, from:'YYYY-MM'}.
+     Months before `from` are the tenant's, as before. A payment carries by:'agency'|'tenant'; one without it is
+     matched by amount (the agency's amount = agency, the full rent = both, anything else = tenant). */
+  var SPLIT = window.bpRentSplit = {
+    on: function(u, k){ var a = u && u.agency; return !!(a && a.name && +a.amount > 0 && (!a.from || k >= a.from)); },
+    agencyDue: function(u, k){ return SPLIT.on(u, k) ? Math.min(+u.agency.amount, +u.rent || 0) : 0; },
+    tenantDue: function(u, k){ return Math.round(((+u.rent || 0) - SPLIT.agencyDue(u, k)) * 100) / 100; },
+    part: function(u, x, who){   /* how much of payment x counts for who */
+      var k = x.month || String(x.date || '').slice(0, 7), amt = +x.amount || 0, ag = SPLIT.agencyDue(u, k);
+      if (!ag) return who === 'tenant' ? amt : 0;
+      if (x.by) return x.by === who ? amt : 0;
+      if (Math.abs(amt - (+u.rent || 0)) < 0.005) return who === 'agency' ? ag : Math.round((amt - ag) * 100) / 100;
+      return (Math.abs(amt - ag) < 0.005 ? 'agency' : 'tenant') === who ? amt : 0; },
+    paid: function(u, k, who){ return (u.rentPays || []).filter(function(x){ return x.month === k; }).reduce(function(s, x){ return s + SPLIT.part(u, x, who); }, 0); },
+    payer: function(u, x){ var k = x.month || String(x.date || '').slice(0, 7); if (!SPLIT.on(u, k)) return ''; var a = SPLIT.part(u, x, 'agency'), t = SPLIT.part(u, x, 'tenant'); return a && t ? '' : a ? u.agency.name : (u.tenant || {}).name || 'Tenant'; }
+  };
   function monthsFor(u, ahead){
     var out = [], now = new Date(), start = u.tenant && u.tenant.moveIn ? new Date(u.tenant.moveIn + 'T12:00:00') : new Date(now.getFullYear(), now.getMonth(), 1);
     var d = new Date(start.getFullYear(), start.getMonth(), 1), end = new Date(now.getFullYear(), now.getMonth() + (ahead || 0), 1);
@@ -35820,6 +35836,7 @@ html,body{background:var(--bg) !important}
     if (t.name) {
       h += '<div class="nm">' + E(t.name) + '</div><div class="ln">' + E(p.name || '') + (t.moveIn ? ' · Moved in ' + dayTxt(t.moveIn) : '') + '</div>'
         + '<div class="ln">' + (u.rent ? money(u.rent) + '/mo · due the ' + ord(+u.dueDay || 1) : 'No rent set') + (u.deposit ? ' · Deposit ' + money(u.deposit) : '') + '</div>'
+        + (u.agency && +u.agency.amount ? '<div class="ln">' + E(u.agency.name) + ' pays ' + money(u.agency.amount) + ' · tenant pays ' + money((+u.rent || 0) - u.agency.amount) + (u.agency.from ? ' · from ' + monTxt(u.agency.from) : '') + '</div>' : '')
         + (+u.residents || t.ecName ? '<div class="ln">' + [+u.residents ? u.residents + (+u.residents === 1 ? ' resident' : ' residents') : '', t.ecName ? 'Emergency: ' + E(t.ecName) + (t.ecRel ? ' (' + E(t.ecRel) + ')' : '') + (t.ecPhone ? ' · <a href="tel:' + digits(t.ecPhone) + '" style="color:#0A84FF;font-weight:800;text-decoration:none">' + E(t.ecPhone) + '</a>' : '') : ''].filter(Boolean).join(' · ') + '</div>' : '')
         + '<span class="rt-st" style="color:' + s.color + ';border-color:' + s.color + '">' + E(s.txt) + '</span>' + (leaseState(u) ? ' <span class="rt-st" style="color:' + leaseState(u).color + ';border-color:' + leaseState(u).color + '">' + E(leaseState(u).txt) + '</span>' : '');
     } else h += '<div class="nm" style="color:var(--muted,#8e8e93)">Vacant</div><div class="ln">' + E(p.name || '') + '</div>';
@@ -35839,7 +35856,7 @@ html,body{background:var(--bg) !important}
         if (paid >= rent - 0.004) { c = '#30D158'; txt = 'Paid ' + money(paid); }
         else if (dd <= tt) { c = '#FF453A'; txt = (paid ? 'Short ' + money(rent - paid) : 'Unpaid ' + money(rent)); }
         else { c = '#FF9F0A'; txt = 'Due ' + dayTxt(dd); }
-        var sub = pays.map(function(x){ return dayTxt(x.date) + (x.method ? ' ' + x.method : '') + (pays.length > 1 ? ' ' + money(x.amount) : ''); }).join(' · ');
+        var sub = pays.map(function(x){ return dayTxt(x.date) + (x.method ? ' ' + x.method : '') + (SPLIT.payer(u, x) ? ' ' + SPLIT.payer(u, x) : '') + (pays.length > 1 ? ' ' + money(x.amount) : ''); }).join(' · ');
         h += '<div class="rt-row" data-a="paymonth" data-m="' + k + '"><div class="n">' + monTxt(k) + (sub ? '<small>' + E(sub) + '</small>' : '') + '</div><div class="v" style="color:' + c + '">' + txt + '</div></div>';
       });
       h += '</div>';
@@ -35951,6 +35968,9 @@ html,body{background:var(--bg) !important}
       + '<div class="rt-two"><div>' + field('Rent / month', 'rent', u.rent !== '' && u.rent != null ? (+u.rent).toFixed(2) : '', '$0.00', 'text', 'decimal') + '</div><div style="flex:0 0 96px">' + field('Due day', 'dueDay', u.dueDay || 1, '1', 'text', 'numeric') + '</div></div>'
       + field('Security deposit', 'deposit', u.deposit ? (+u.deposit).toFixed(2) : '', '$0.00', 'text', 'decimal')
       + field('Residents in unit', 'residents', u.residents || '', 'Number of people', 'text', 'numeric')
+      + '<div class="bp20-l" style="margin-top:18px">Agency that pays part of the rent (optional)</div><input class="bp20-in" data-f="agName" placeholder="e.g. Dignity Housing" value="' + E((u.agency || {}).name || '') + '"/>'
+      + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agAmount" inputmode="decimal" placeholder="Agency pays $" value="' + E(+(u.agency || {}).amount ? (+u.agency.amount).toFixed(2) : '') + '"/></div><div><input class="bp20-in" data-f="agFrom" type="month" aria-label="Starting month" value="' + E((u.agency || {}).from || '') + '"/></div></div>'
+      + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agContact" placeholder="Contact name" value="' + E((u.agency || {}).contact || '') + '"/></div><div><input class="bp20-in" data-f="agEmail" type="email" inputmode="email" placeholder="Invoice email" value="' + E((u.agency || {}).email || '') + '"/></div></div>'
       + '<div class="bp20-l" style="margin-top:18px">Emergency contact</div>' + '<input class="bp20-in" data-f="ecName" placeholder="Name" value="' + E(t.ecName || '') + '"/>'
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="ecRel" placeholder="Relation" value="' + E(t.ecRel || '') + '"/></div><div><input class="bp20-in" data-f="ecPhone" type="tel" inputmode="tel" placeholder="Cell" value="' + E(t.ecPhone || '') + '"/></div></div>'
       + btns('Save', t.name ? 'Tenant moved out' : ''));
@@ -35958,12 +35978,15 @@ html,body{background:var(--bg) !important}
       if (e.target.closest('.bp20-no')) return o.remove();
       if (e.target.closest('.bp20-rm')) {
         if (!confirm(t.name + ' moved out? The unit becomes vacant; the rent history is kept.' + (+u.deposit ? ' The ' + money(u.deposit) + ' deposit must go back within 30 days.' : ''))) return;
-        u.pastTenants = (u.pastTenants || []).concat([{ tenant: t, rent: u.rent, rentPays: u.rentPays || [], lease: u.lease || null, residents: u.residents || '', deposit: u.deposit || '', dep: u.dep || null, movedOut: today() }]);
+        u.pastTenants = (u.pastTenants || []).concat([{ tenant: t, rent: u.rent, rentPays: u.rentPays || [], lease: u.lease || null, agency: u.agency || null, residents: u.residents || '', deposit: u.deposit || '', dep: u.dep || null, movedOut: today() }]);
         if (+u.deposit) u.depReturns = (u.depReturns || []).concat([{ id: id(), tenant: t.name || '', phone: t.phone || '', email: t.email || '', amount: +u.deposit, interest: 0, moveOut: today(), forward: '', deductions: [], returned: null }]);
-        u.tenant = {}; u.rentPays = []; u.lease = {}; u.residents = ''; u.deposit = ''; u.dep = {}; u.updatedAt = iso(); o.remove(); persist(); draw(); return;
+        u.tenant = {}; u.agency = null; u.rentPays = []; u.lease = {}; u.residents = ''; u.deposit = ''; u.dep = {}; u.updatedAt = iso(); o.remove(); persist(); draw(); return;
       }
       if (!e.target.closest('.bp20-go')) return;
+      var agN = val(o, 'agName'), agA = num(val(o, 'agAmount'));   /* checked before anything is saved */
+      if (agN && !(agA > 0 && agA <= (num(val(o, 'rent')) || 0))) { try { toast('Agency amount must be more than $0 and no more than the rent'); } catch(er){} return; }
       var dd = Math.max(1, Math.min(31, parseInt(val(o, 'dueDay'), 10) || 1));
+      u.agency = agN ? { name: agN, contact: val(o, 'agContact'), email: val(o, 'agEmail'), amount: agA, from: val(o, 'agFrom') || ((u.agency || {}).from) || monKey(new Date()) } : null;
       u.name = tc(val(o, 'unit')) || u.name;
       u.tenant = { name: tc(val(o, 'name')), phone: val(o, 'phone'), email: val(o, 'email'), moveIn: val(o, 'moveIn'), ecName: tc(val(o, 'ecName')), ecRel: val(o, 'ecRel'), ecPhone: val(o, 'ecPhone') };
       u.residents = parseInt(val(o, 'residents'), 10) || '';
@@ -35977,23 +36000,29 @@ html,body{background:var(--bg) !important}
     var cur = month || (function(){ var ms = monthsFor(u, 1), tt = today(); for (var i = 0; i < ms.length; i++) { if (paidIn(u, ms[i]) < (+u.rent) - 0.004 && (dueDate(ms[i], u) <= tt || i === ms.length - 2)) return ms[i]; } return monKey(new Date()); })();
     var pays = (u.rentPays || []).filter(function(x){ return x.month === cur; });
     var left = Math.max(0, (+u.rent || 0) - paidIn(u, cur));
+    var split = SPLIT.on(u, cur), leftOf = function(w){ return Math.max(0, (w === 'agency' ? SPLIT.agencyDue(u, cur) : SPLIT.tenantDue(u, cur)) - SPLIT.paid(u, cur, w)); };
+    var by = split ? (leftOf('agency') > 0.004 ? 'agency' : 'tenant') : ''; if (split) left = leftOf(by);
     var opts = monthsFor(u, 2).reverse().map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + monTxt(k) + '</option>'; }).join('');
     var method = 'Zelle';
     var o = sheet('<h3>Log rent payment</h3><div class="bp20-sub">' + E(u.tenant.name || '') + ' · ' + E(u.name) + '</div>'
       + '<div class="bp20-l">For month</div><select class="bp20-in" data-f="month">' + opts + '</select>'
-      + field('Amount', 'amount', (left || +u.rent || 0).toFixed(2), '$0.00', 'text', 'decimal') + field('Paid on', 'date', today(), '', 'date')
+      + (split ? '<div class="bp20-l">Paid by</div><div class="bp20-seg" data-f="by"><button type="button" data-v="agency">' + E(u.agency.name) + '</button><button type="button" data-v="tenant">Tenant</button></div>' : '')
+      + field('Amount', 'amount', (left || (split ? 0 : +u.rent) || 0).toFixed(2), '$0.00', 'text', 'decimal') + field('Paid on', 'date', today(), '', 'date')
       + '<div class="bp20-l">How</div><div class="bp20-seg" data-f="method"><button type="button" data-v="Zelle">Zelle</button><button type="button" data-v="Check">Check</button><button type="button" data-v="Cash">Cash</button><button type="button" data-v="Other">Other</button></div>'
       + (pays.length ? '<div class="bp20-l">Already logged for this month</div>' + pays.map(function(x){ return '<div class="rt-row" style="padding:8px 2px"><div class="n">' + dayTxt(x.date) + ' · ' + E(x.method || '') + '</div><div class="v" style="color:#30D158">' + money(x.amount) + '</div><button type="button" class="rt-ib" data-del="' + E(x.id) + '" aria-label="Remove" style="width:34px;height:34px;color:#FF453A">' + svg(I.x, 16) + '</button></div>'; }).join('') : '')
       + btns('Save payment'));
-    seg(o, 'method', method);
+    seg(o, 'method', method); if (split) seg(o, 'by', by);
     o.addEventListener('click', function(e){
+      var bb = e.target.closest('[data-f="by"] button'); if (bb) { by = bb.getAttribute('data-v'); seg(o, 'by', by); o.querySelector('[data-f="amount"]').value = leftOf(by).toFixed(2); return; }
       var mb = e.target.closest('[data-f="method"] button'); if (mb) { method = mb.getAttribute('data-v'); seg(o, 'method', method); return; }
       var del = e.target.closest('[data-del]');
       if (del) { u.rentPays = (u.rentPays || []).filter(function(x){ return x.id !== del.getAttribute('data-del'); }); u.updatedAt = iso(); persist(); o.remove(); draw(); return; }
       if (e.target.closest('.bp20-no')) return o.remove();
       if (!e.target.closest('.bp20-go')) return;
       var amt = num(val(o, 'amount')); if (!amt) { try { toast('Amount required'); } catch(er){} return; }
-      u.rentPays = (u.rentPays || []).concat([{ id: id(), month: val(o, 'month') || cur, amount: amt, date: val(o, 'date') || today(), method: method }]);
+      var pm = val(o, 'month') || cur, rec = { id: id(), month: pm, amount: amt, date: val(o, 'date') || today(), method: method };
+      if (by && SPLIT.on(u, pm)) rec.by = by;
+      u.rentPays = (u.rentPays || []).concat([rec]);
       u.updatedAt = iso(); o.remove(); persist(); draw(); try { toast('Rent logged · ' + money(amt)); } catch(er){}
     });
   }
@@ -36123,12 +36152,13 @@ html,body{background:var(--bg) !important}
   function stmtMonth(){ var d = new Date(); return monKey(new Date(d.getFullYear(), d.getMonth() + 1, 1)); }
   function stmtWindow(){ return new Date().getDate() >= 25; }
   function stmtText(u, k){
-    var p = job(u.jobId) || {}, t = u.tenant || {}, L = u.lease || {}, rent = +u.rent || 0;
-    var due = dueDate(k, u), past = 0, s = rentState(u); if (s.k === 'late') past = s.owed || 0;
-    var pre = paidIn(u, k), total = Math.max(0, rent - pre) + past;
+    var p = job(u.jobId) || {}, t = u.tenant || {}, L = u.lease || {}, rent = SPLIT.tenantDue(u, k);   /* v6.9.98: the tenant's share only */
+    var due = dueDate(k, u), past = 0, td = today();
+    monthsFor(u, 0).forEach(function(m){ if (m < k && dueDate(m, u) <= td) past += Math.max(0, SPLIT.tenantDue(u, m) - SPLIT.paid(u, m, 'tenant')); });
+    var pre = SPLIT.paid(u, k, 'tenant'), total = Math.max(0, rent - pre) + past;
     var lines = ['RENT STATEMENT — ' + monTxt(k), (p.landlord || 'STM Pro Build'), '',
       'Tenant: ' + (t.name || ''), 'Unit: ' + [p.address || p.name, u.name].filter(Boolean).join(', '), '',
-      'Rent for ' + monTxt(k) + ': ' + money(rent)];
+      (SPLIT.on(u, k) ? 'Your share of the rent for ' : 'Rent for ') + monTxt(k) + ': ' + money(rent)];
     if (pre) lines.push('Already paid for ' + monTxt(k) + ': -' + money(pre));
     if (past) lines.push('Past due balance: ' + money(past));
     lines.push('Total due by ' + dayTxt(due) + ': ' + money(total));
@@ -36155,7 +36185,7 @@ html,body{background:var(--bg) !important}
     if (one) h += '<pre data-f="preview" style="white-space:pre-wrap;font:600 14px/1.45 inherit;font-family:inherit;background:var(--card2,#2a2a2a);border-radius:12px;padding:12px;margin:0 0 4px">' + E(stmtText(first, k)) + '</pre>';
     list.forEach(function(u){
       var t = u.tenant || {}, sent = u.stmtSent && u.stmtSent[k];
-      h += '<div class="rt-row" style="padding:10px 2px"><div class="n">' + E(u.name + ' · ' + (t.name || '')) + '<small style="color:' + (sent ? '#30D158' : 'var(--muted,#8e8e93)') + '">' + (sent ? 'Sent ' + dayTxt(sent.date) + ' by ' + sent.how : money(u.rent) + ' due ' + dayTxt(dueDate(k, u))) + '</small></div>'
+      h += '<div class="rt-row" style="padding:10px 2px"><div class="n">' + E(u.name + ' · ' + (t.name || '')) + '<small style="color:' + (sent ? '#30D158' : 'var(--muted,#8e8e93)') + '">' + (sent ? 'Sent ' + dayTxt(sent.date) + ' by ' + sent.how : money(SPLIT.tenantDue(u, k)) + ' due ' + dayTxt(dueDate(k, u))) + '</small></div>'
         + (t.phone ? '<button type="button" class="rt-add blue" data-st="text" data-u="' + E(u.id) + '" style="min-height:38px;padding:0 11px">' + svg(I.text, 16) + 'Text</button>' : '')
         + (t.email ? '<button type="button" class="rt-add blue" data-st="email" data-u="' + E(u.id) + '" style="min-height:38px;padding:0 11px">Email</button>' : '')
         + (!t.phone && !t.email ? '<span style="color:#FF9F0A;font-size:12.5px;font-weight:800">Add cell or email</span>' : '') + '</div>';
@@ -40587,20 +40617,26 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
     var mi = String(((u.tenant || {}).moveIn) || '').slice(0, 10); return mi && mi.slice(0, 7) === k && mi > d ? mi : d; }   /* first month is due on move-in day */
 
   /* ── the account: charges and payments for one unit's current tenant, oldest first ── */
-  function account(u, upTo, asOf){
+  /* v6.9.98 — who: undefined = the whole unit (owner ledger) · 'tenant' = the tenant's share · 'agency' = the agency's
+     share (window.bpRentSplit, in the Rentals block). Late fees only ever follow the tenant's share. */
+  function account(u, upTo, asOf, who){
     asOf = asOf || today();
-    var rent = +u.rent || 0, t = u.tenant || {}, L = u.lease || {}, fee = +L.lateFee || 0, grace = +L.grace || 0, waive = u.lateWaive || {};
-    var start = (t.moveIn || L.start || today()).slice(0, 7), rows = [];
+    var X = window.bpRentSplit, t = u.tenant || {}, L = u.lease || {}, fee = +L.lateFee || 0, grace = +L.grace || 0, waive = u.lateWaive || {};
+    var start = (t.moveIn || L.start || today()).slice(0, 7), rents = [], mine = [];
     for (var k = start, n = 0; k <= upTo && n < 600; k = addMon(k, 1), n++) {
-      var due = dueDate(k, u); rows.push({ d: due, k: k, t: 'Rent — ' + monTxt(k), amt: rent, kind: 'rent' });
+      var due = dueDate(k, u), ag = X.agencyDue(u, k), full = +u.rent || 0, amt = who === 'agency' ? ag : who === 'tenant' ? X.tenantDue(u, k) : full;
+      mine.push({ d: due, k: k, amt: X.tenantDue(u, k) });
+      if (who !== 'agency' || ag) rents.push({ d: due, k: k, t: (who === 'tenant' && ag ? 'Your share of rent — ' : 'Rent — ') + monTxt(k), amt: amt, kind: 'rent' });
     }
-    var pays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : today())).slice(0, 10), k: x.month || '', t: 'Payment' + (x.method ? ' — ' + x.method : '') + (x.month ? ' (for ' + monTxt(x.month) + ')' : ''), amt: -(+x.amount || 0), kind: 'pay', id: x.id }; });
-    if (fee && rent) {   /* a late fee when the rent owed through that month isn't covered by the end of grace */
+    var pays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : today())).slice(0, 10), k: x.month || '', t: 'Payment' + (x.method ? ' — ' + x.method : '') + (x.month ? ' (for ' + monTxt(x.month) + ')' : ''), amt: -(who ? X.part(u, x, who) : (+x.amount || 0)), ten: X.part(u, x, 'tenant'), kind: 'pay', id: x.id }; })
+      .filter(function(x){ return !who || x.amt; });
+    var rows = rents.slice();
+    if (fee && +u.rent && who !== 'agency') {   /* a late fee when the tenant's rent owed through that month isn't covered by the end of grace */
       var rentsSoFar = 0;
-      rows.forEach(function(r){
+      mine.forEach(function(r){
         rentsSoFar += r.amt; var cut = addDays(r.d, grace);
         if (cut >= asOf || waive[r.k]) return;   /* grace not over yet, or waived */
-        var paidBy = pays.filter(function(p){ return p.d <= cut; }).reduce(function(s, p){ return s - p.amt; }, 0);
+        var paidBy = pays.filter(function(p){ return p.d <= cut; }).reduce(function(s, p){ return s + p.ten; }, 0);
         if (paidBy + 0.004 < rentsSoFar) rows.push({ d: addDays(cut, 1), k: r.k, t: 'Late fee — ' + monTxt(r.k) + ' rent', amt: fee, kind: 'late' });
       });
     }
@@ -40636,14 +40672,18 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
   function onLedger(p, k1, k2){ return costItems(p).filter(function(x){ var m = x.o.ownerLedger; return m && m >= k1 && m <= (k2 || k1); }); }
 
   /* ── statement + ledger numbers ── */
-  function stmtData(u, k){
-    var p = job(u.jobId) || {}, acc = account(u, k), from = addMon(k, -2) + '-01';
-    var prev = acc.rows.filter(function(r){ return r.d < from; }), shown = acc.rows.filter(function(r){ return r.d >= from; });
-    var opening = prev.length ? prev[prev.length - 1].bal : 0;
+  function stmtData(u, k, who){
+    var X = window.bpRentSplit, split = X.on(u, k); who = who || 'tenant';
+    var p = job(u.jobId) || {}, acc = account(u, k, null, who), from = addMon(k, -2) + '-01';
+    /* v6.9.98: once an agency pays part, the page starts at the first shared month; older months are in Balance forward */
+    var sf = split && u.agency.from && u.agency.from + '-01' > from ? u.agency.from : '', old = function(r){ return sf ? (r.k || r.d.slice(0, 7)) < sf : r.d < from; };
+    var prev = acc.rows.filter(old), shown = acc.rows.filter(function(r){ return !old(r); });
+    var opening = Math.round(prev.reduce(function(s, r){ return s + r.amt; }, 0) * 100) / 100, run = opening;
+    shown.forEach(function(r){ run = Math.round((run + r.amt) * 100) / 100; r.bal = run; });
     var thisRent = acc.rows.filter(function(r){ return r.kind === 'rent' && r.k === k; }).reduce(function(s, r){ return s + r.amt; }, 0);
     var due = dueDate(k, u), L = u.lease || {};
-    return { p: p, u: u, k: k, opening: opening, rows: shown, total: acc.bal, rent: thisRent, due: due,
-      late: +L.lateFee ? { fee: +L.lateFee, by: addDays(due, +L.grace || 0) } : null,
+    return { p: p, u: u, k: k, split: split, opening: opening, rows: shown, total: acc.bal, rent: thisRent, due: due,
+      late: +L.lateFee && who !== 'agency' ? { fee: +L.lateFee, by: addDays(due, +L.grace || 0) } : null,
       fees: acc.rows.filter(function(r){ return r.kind === 'late'; }).reduce(function(s, r){ return s + r.amt; }, 0) };
   }
   function ledgerData(p, k){
@@ -40656,7 +40696,7 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
       var endBal = acc.rows.filter(function(r){ return r.d <= to; }).reduce(function(s, r){ return r.bal; }, 0);
       /* v6.9.76 — Stan: "the ledger is suppose to compile all payments received for each unit": every payment
          on the unit through the end of this month (not only this month's), vacant units included */
-      var allPays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : '')).slice(0, 10), month: x.month || '', method: x.method || '', amount: +x.amount || 0 }; })
+      var allPays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : '')).slice(0, 10), month: x.month || '', method: [x.method, window.bpRentSplit.payer(u, x)].filter(Boolean).join(' · '), amount: +x.amount || 0 }; })
         .filter(function(x){ return x.amount && x.d && x.d <= to; }).sort(function(a, b){ return a.d.localeCompare(b.d); });
       var ytdAll = allPays.filter(function(x){ return x.d >= yfrom; }).reduce(function(s, x){ return s + x.amount; }, 0);
       return { u: u, tenant: has ? t.name : 'Vacant', rent: sum('rent'), late: sum('late'), paid: has ? -sum('pay') : allPays.filter(function(x){ return x.d >= from; }).reduce(function(s, x){ return s + x.amount; }, 0),
@@ -40711,11 +40751,14 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
     var total = 3 + n * 3, xr = pos, tbl = 'xref\n0 ' + total + '\n0000000000 65535 f \n'; for (var k = 1; k < total; k++) tbl += ('0000000000' + offs[k]).slice(-10) + ' 00000 n \n';
     put(tbl + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF\n'); return new Blob(chunks, { type: 'application/pdf' });
   }
+  /* v6.9.98: u.docRevised = {'YYYY-MM': date} marks that month's statement + invoice as a corrected copy */
+  function rev(u, k){ return (u.docRevised || {})[k] ? 'Revised ' : ''; }
   function statementPdf(u, k){
     var S = stmtData(u, k), p = S.p, t = u.tenant || {}, D = Doc('Rent statement — ' + monTxt(k));
-    D.band('Rent Statement', monTxt(k) + '  ·  ' + landlord(p), 'Due ' + dayTxt(S.due));
+    D.band(rev(u, k) + 'Rent Statement', monTxt(k) + '  ·  ' + landlord(p), 'Due ' + dayTxt(S.due));
     D.kv('Tenant', t.name || ''); D.kv('Unit', [p.address || p.name, u.name].filter(Boolean).join(', '));
     D.kv('Statement date', dayTxt(today()));
+    if (rev(u, k)) D.kv('Replaces', 'Earlier statement');
     D.box('Total due by ' + dayTxt(S.due), S.total > 0 ? money(S.total) : S.total < 0 ? 'Credit ' + money(-S.total) : '$0.00', S.total > S.rent + 0.004 ? '#d70015' : S.total > 0 ? '#111' : '#1f9d48');
     D.head('Activity');
     var xs = [M, M + 170, W - M - 420, W - M - 210];
@@ -40724,13 +40767,39 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
     S.rows.forEach(function(r){ D.cols([dayTxt(r.d), r.t, (r.amt < 0 ? '' : '') + money(r.amt), money(r.bal)], xs, (r.kind === 'late' ? '700 ' : '500 ') + '23px ' + FONT, function(i){ return i === 2 ? (r.kind === 'pay' ? '#1f9d48' : r.kind === 'late' ? '#d70015' : '#111') : r.kind === 'late' ? '#d70015' : '#222'; }, 2); });
     D.gap(6); D.head('Summary');
     var pastDue = S.total - S.rent; if (Math.abs(pastDue) > 0.004 && S.total > 0) D.kv(pastDue > 0 ? 'Past due before ' + monTxt(k) : 'Credit before ' + monTxt(k), money(pastDue), pastDue > 0 ? '#d70015' : '#1f9d48');
-    D.kv('Rent for ' + monTxt(k), money(S.rent)); if (S.fees) D.kv('Late fees charged (all time)', money(S.fees), '#d70015');
+    D.kv((S.split ? 'Your share of the rent for ' : 'Rent for ') + monTxt(k), money(S.rent)); if (S.fees) D.kv('Late fees charged (all time)', money(S.fees), '#d70015');
     D.kv('Total due by ' + dayTxt(S.due), money(Math.max(0, S.total)), null, true);
     if (S.late) { D.gap(8); D.wrap('A late fee of ' + money(S.late.fee) + ' is added if rent is not paid in full by ' + dayTxt(S.late.by) + '.', '600 23px ' + FONT, '#d70015'); }
     if (p.payInfo) { D.head('How to pay'); D.wrap(p.payInfo, '500 24px ' + FONT, '#222'); }
     D.gap(16); D.wrap('Questions? ' + [landlord(p), p.landlordPhone, p.landlordEmail].filter(Boolean).join(' · '), '500 21px ' + FONT, '#8e8e93');
     var r = D.done(); r.name = ('Rent Statement ' + monTxt(k) + ' ' + (p.address || p.name || '') + ' ' + (u.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
+  /* v6.9.98 — monthly invoice to the agency that pays part of the rent, with its account ledger (charges and payments
+     received) on the same page. Dignity Housing (Dec 30, 2026): "bill only Dignity Housing's share. Do not list the
+     client's share" — so nothing here may show the full rent or what the tenant pays. */
+  function invNo(u, k){ var p = job(u.jobId) || {}; return ['INV', k, (String(p.address || '').match(/\d+/) || [''])[0], String(u.name || '').replace(/\W/g, '')].filter(Boolean).join('-'); }
+  function invoicePdf(u, k){
+    var S = stmtData(u, k, 'agency'), p = S.p, a = u.agency || {}, D = Doc('Rent invoice ' + invNo(u, k));
+    D.band(rev(u, k) + 'Rent Invoice', monTxt(k) + '  ·  ' + landlord(p), 'Due ' + dayTxt(S.due));
+    D.kv('Bill to', a.name || ''); if (a.contact) D.kv('Attention', a.contact);
+    D.kv('From', landlord(p)); D.kv('Invoice number', invNo(u, k)); D.kv('Invoice date', dayTxt(today()));
+    D.kv('Client', (u.tenant || {}).name || ''); D.kv('Unit', [p.address || p.name, u.name].filter(Boolean).join(', '));
+    if (rev(u, k)) D.kv('Replaces', 'Earlier bill');
+    D.box('Amount due by ' + dayTxt(S.due), S.total < 0 ? 'Credit ' + money(-S.total) : money(S.total));
+    D.head('This invoice'); D.kv(a.name + ' rent — ' + monTxt(k), money(S.rent));
+    var before = Math.round((S.total - S.rent) * 100) / 100; if (before) D.kv(before > 0 ? 'Balance from earlier months' : 'Payments and credits', money(before));
+    D.kv('Amount due', money(Math.max(0, S.total)), null, true);
+    D.gap(6); D.head('Account ledger — ' + a.name);
+    var xs = [M, M + 170, W - M - 420, W - M - 210];
+    D.cols(['Date', 'Description', 'Amount', 'Balance'], xs, '800 20px ' + FONT, '#8e8e93', 2);
+    D.cols(['', 'Balance forward', '', money(S.opening)], xs, '600 23px ' + FONT, '#333', 2); D.rule();
+    S.rows.forEach(function(r){ D.cols([dayTxt(r.d), r.t, money(r.amt), money(r.bal)], xs, '500 23px ' + FONT, function(i){ return i === 2 && r.kind === 'pay' ? '#1f9d48' : '#222'; }, 2); });
+    D.gap(16); D.wrap('Questions? ' + [landlord(p), p.landlordPhone, p.landlordEmail].filter(Boolean).join(' · '), '500 21px ' + FONT, '#8e8e93');
+    var r = D.done(); r.name = ('Rent Invoice ' + monTxt(k) + ' ' + (p.address || p.name || '') + ' ' + (u.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
+  }
+  function invoiceEmail(u, k){ var p = job(u.jobId) || {}, S = stmtData(u, k, 'agency'), a = u.agency || {};
+    return { to: a.email || '', subject: (rev(u, k) ? 'Revised rent invoice — ' : 'Rent invoice — ') + monTxt(k) + ' — ' + [p.address || p.name, u.name].filter(Boolean).join(' '),
+      body: 'Hi ' + (String(a.contact || '').split(' ')[0] || a.name) + ',\n\nAttached is the ' + monTxt(k) + ' rent invoice for ' + ((u.tenant || {}).name || 'your client') + ' at ' + [p.address || p.name, u.name].filter(Boolean).join(', ') + '. Amount due by ' + dayTxt(S.due) + ': ' + money(Math.max(0, S.total)) + '. Your account ledger is on the same page.' + (rev(u, k) ? ' This replaces any ' + monTxt(k) + ' statement or invoice you got earlier.' : '') + '\n\nThank you,\n' + landlord(p) }; }
   function ledgerPdf(p, k){
     var L = ledgerData(p, k), D = Doc('Owner ledger — ' + monTxt(k));
     D.band('Owner Ledger', monTxt(k) + '  ·  ' + (p.address || p.name), 'Net ' + money(L.net));
@@ -40761,21 +40830,23 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
     var r = D.done(); r.name = ('Owner Ledger ' + monTxt(k) + ' ' + (p.address || p.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
   function stmtEmail(u, k){ var p = job(u.jobId) || {}, S = stmtData(u, k), t = u.tenant || {};
-    return { to: t.email || '', subject: 'Rent statement — ' + monTxt(k) + ' — ' + [p.address || p.name, u.name].filter(Boolean).join(' '),
-      body: 'Hi ' + String(t.name || '').split(' ')[0] + ',\n\nYour rent statement for ' + monTxt(k) + ' is attached. Total due by ' + dayTxt(S.due) + ': ' + money(Math.max(0, S.total)) + '.' + (p.payInfo ? '\n\nHow to pay: ' + p.payInfo : '') + '\n\nThank you,\n' + landlord(p) }; }
+    return { to: t.email || '', subject: (rev(u, k) ? 'Revised rent statement — ' : 'Rent statement — ') + monTxt(k) + ' — ' + [p.address || p.name, u.name].filter(Boolean).join(' '),
+      body: 'Hi ' + String(t.name || '').split(' ')[0] + ',\n\nYour ' + rev(u, k).toLowerCase() + 'rent statement for ' + monTxt(k) + ' is attached.' + (rev(u, k) ? ' It replaces the ' + monTxt(k) + ' statement you got earlier, so please use this one.' : '') + ' ' + (S.split ? 'Your share' : 'Total') + ' due by ' + dayTxt(S.due) + ': ' + money(Math.max(0, S.total)) + '.' + (p.payInfo ? '\n\nHow to pay: ' + p.payInfo : '') + '\n\nThank you,\n' + landlord(p) }; }
   function ledgerEmail(p, k){ var L = ledgerData(p, k);
     return { to: p.ownerEmail || '', subject: 'Owner ledger — ' + monTxt(k) + ' — ' + (p.address || p.name),
       body: 'Hi ' + String(p.ownerName || '').split(' ')[0] + ',\n\nAttached is the ledger for ' + (p.address || p.name) + ' for ' + monTxt(k) + '.\nRent collected: ' + money(L.collected) + '\nRepairs & expenses: ' + money(L.spent) + '\nNet: ' + money(L.net) + (L.owed > 0.004 ? '\nRent still owed by tenants: ' + money(L.owed) : '') + '\n\nThank you,\n' + landlord(p) }; }
 
   /* ── used by the monthly auto-send: same numbers + PDFs as the app ── */
   function b64(blob){ return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); }); }
+  function S_on(u, k){ return window.bpRentSplit.on(u, k); }
   window.bpRentDocsBuild = function(type, k){
     var out = [];
-    if (type === 'stmt') props().forEach(function(p){ tenanted(p.id).forEach(function(u){ var m = stmtEmail(u, k), d = statementPdf(u, k); out.push({ type: 'stmt', key: u.id, month: k, to: m.to, subject: m.subject, body: m.body, filename: d.name, blob: d.blob, sent: !!sentLog('stmt', u.id, k), who: (u.tenant || {}).name }); }); });
+    if (type === 'stmt') props().forEach(function(p){ tenanted(p.id).forEach(function(u){ var m = stmtEmail(u, k), d = statementPdf(u, k); out.push({ type: 'stmt', key: u.id, month: k, to: m.to, subject: m.subject, body: m.body, filename: d.name, blob: d.blob, sent: !!sentLog('stmt', u.id, k), who: (u.tenant || {}).name });
+      if (S_on(u, k)) { var im = invoiceEmail(u, k), id = invoicePdf(u, k); out.push({ type: 'inv', key: u.id, month: k, to: im.to, subject: im.subject, body: im.body, filename: id.name, blob: id.blob, sent: !!sentLog('inv', u.id, k), who: u.agency.name }); } }); });
     else props().forEach(function(p){ if (!tenanted(p.id).length && !units(p.id).length) return; var m = ledgerEmail(p, k), d = ledgerPdf(p, k); out.push({ type: 'ledger', key: p.id, month: k, to: m.to, subject: m.subject, body: m.body, filename: d.name, blob: d.blob, sent: !!sentLog('ledger', p.id, k), who: p.ownerName || '' }); });
     return Promise.all(out.map(function(x){ return b64(x.blob).then(function(s){ x.pdf = s; delete x.blob; return x; }); })).then(function(){ return { settings: JSON.parse(JSON.stringify(settings())), items: out }; });
   };
-  window.bpRentDocsData = { account: account, stmtData: stmtData, ledgerData: ledgerData, statementPdf: statementPdf, ledgerPdf: ledgerPdf };
+  window.bpRentDocsData = { account: account, stmtData: stmtData, ledgerData: ledgerData, statementPdf: statementPdf, invoicePdf: invoicePdf, invoiceEmail: invoiceEmail, ledgerPdf: ledgerPdf };
 
   /* ── the screen ── */
   var CSS = document.createElement('style'); CSS.id = 'bp-v6973-css';
@@ -40815,7 +40886,7 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
     var h = '<div class="rd-top"><button class="rd-ib" data-a="close" aria-label="Back">' + svg(IC.back, 22) + '</button><b>Statements &amp; ledgers</b></div><div class="rd-body">';
     if (!P.length) h += '<div class="rd-card"><div class="rd-row">No rental properties yet. Add one in Rentals first.</div></div>';
     /* tenant statements */
-    h += '<div class="rd-h">Tenant rent statements</div><div class="rd-mon"><button class="rd-ib" data-a="m-" data-w="k">' + svg(IC.back) + '</button><b>' + monTxt(V.k) + '</b><button class="rd-ib" data-a="m+" data-w="k">' + svg(IC.next) + '</button></div><div class="rd-card">';
+    h += '<div class="rd-h">Rent statements &amp; invoices</div><div class="rd-mon"><button class="rd-ib" data-a="m-" data-w="k">' + svg(IC.back) + '</button><b>' + monTxt(V.k) + '</b><button class="rd-ib" data-a="m+" data-w="k">' + svg(IC.next) + '</button></div><div class="rd-card">';
     var anyT = false;
     P.forEach(function(p){ tenanted(p.id).forEach(function(u){ anyT = true; var S2 = stmtData(u, V.k), t = u.tenant || {}, log = sentLog('stmt', u.id, V.k);
       h += '<div class="rd-row"><div class="rd-n"><b>' + E(t.name) + '</b><span style="color:' + (S2.total > S2.rent + 0.004 ? '#FF453A' : S2.total > 0 ? '#FF9F0A' : '#30D158') + '">' + (S2.total >= 0 ? money(S2.total) : 'Credit ' + money(-S2.total)) + '</span></div>'
@@ -40824,7 +40895,12 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
         + '<div class="rd-acts"><button class="rd-b" data-a="spdf" data-u="' + E(u.id) + '">' + svg(IC.doc, 16) + 'Preview</button>'
         + '<button class="rd-b' + (t.email ? ' go' : ' warn') + '" data-a="smail" data-u="' + E(u.id) + '">' + svg(IC.mail, 16) + (t.email ? 'Email' : 'No email') + '</button>'
         + (t.phone ? '<button class="rd-b" data-a="stext" data-u="' + E(u.id) + '">' + svg(IC.text, 16) + 'Text</button>' : '')
-        + (S2.fees ? '<button class="rd-b" data-a="waive" data-u="' + E(u.id) + '">Waive a late fee</button>' : '') + '</div></div>'; }); });
+        + (S2.fees ? '<button class="rd-b" data-a="waive" data-u="' + E(u.id) + '">Waive a late fee</button>' : '') + '</div></div>';
+      if (S2.split) { var a = u.agency, I2 = stmtData(u, V.k, 'agency'), il = sentLog('inv', u.id, V.k);   /* v6.9.98 */
+        h += '<div class="rd-row"><div class="rd-n"><b>' + E(a.name) + '</b><span style="color:' + (I2.total > I2.rent + 0.004 ? '#FF453A' : I2.total > 0 ? '#FF9F0A' : '#30D158') + '">' + (I2.total >= 0 ? money(I2.total) : 'Credit ' + money(-I2.total)) + '</span></div>'
+          + '<small>Invoice · ' + E([p.name, u.name].filter(Boolean).join(' · ')) + ' · due ' + dayTxt(I2.due) + '</small>'
+          + (il ? '<small style="color:#30D158">' + E(sentTxt(il)) + '</small>' : '')
+          + '<div class="rd-acts"><button class="rd-b" data-a="ipdf" data-u="' + E(u.id) + '">' + svg(IC.doc, 16) + 'Preview</button><button class="rd-b' + (a.email ? ' go' : ' warn') + '" data-a="imail" data-u="' + E(u.id) + '">' + svg(IC.mail, 16) + (a.email ? 'Email' : 'No email') + '</button></div></div>'; } }); });
     if (!anyT) h += '<div class="rd-row"><small style="white-space:normal">No units with a tenant and rent yet.</small></div>';
     h += '</div>';
     /* owner ledgers */
@@ -40839,7 +40915,7 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
         + '<button class="rd-b' + (p.ownerEmail ? ' go' : ' warn') + '" data-a="lmail" data-p="' + E(p.id) + '">' + svg(IC.mail, 16) + (p.ownerEmail ? 'Email' : 'No email') + '</button></div></div></div>'; });
     /* automatic */
     h += '<div class="rd-h">Email automatically</div><div class="rd-card"><div class="rd-sw">' + svg(IC.clock, 20) + '<span class="t">Send from my Gmail each month</span><button class="rd-tg' + (S.auto ? ' on' : '') + '" data-a="auto" aria-label="Email automatically"></button></div>'
-      + '<div class="rd-row" style="font-weight:700;font-size:14px;line-height:1.5">Tenant statements: the 25th, for next month<br>Owner ledgers: the 1st, for the month that just ended</div>'
+      + '<div class="rd-row" style="font-weight:700;font-size:14px;line-height:1.5">Tenant statements and agency invoices: the 25th, for next month<br>Owner ledgers: the 1st, for the month that just ended</div>'
       + '<div class="rd-row"><small style="white-space:normal;line-height:1.4">' + ((S.auto ? 'On. Each one goes from your Gmail with the PDF attached and a copy to you. Anything already sent that month is skipped. Tenants and owners with no email are skipped — you’ll see them here.' : 'Off. Turn it on once the PDFs look right.') + ' Tap Preview on any statement to see exactly what goes out — next month’s are ready to check any time before the 25th.') + '</small></div></div>';
     h += '<div class="rd-h">Statement settings</div><div class="rd-card"><div class="rd-row" style="font-size:14px;font-weight:700">Late fee and grace days come from each unit’s lease. "Statement is from" and "How to pay" are set per property in Rentals › Statement.</div></div>';
     R.innerHTML = h + '</div>'; R.querySelector('.rd-body').scrollTop = st;
@@ -40975,6 +41051,7 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
     var u = unitById(b.getAttribute('data-u')), p = job(b.getAttribute('data-p'));
     try {
       if ((a === 'spdf' || a === 'smail') && u) { var tt = u.tenant || {}; return preview(statementPdf(u, V.k), stmtEmail(u, V.k), 'stmt', u.id, V.k, 'Rent statement · ' + (tt.name || '') + ' · ' + monTxt(V.k), tt.phone, function(){ textStmt(u); }); }
+      if ((a === 'ipdf' || a === 'imail') && u) return preview(invoicePdf(u, V.k), invoiceEmail(u, V.k), 'inv', u.id, V.k, 'Rent invoice · ' + u.agency.name + ' · ' + monTxt(V.k));
       if (a === 'stext' && u) return textStmt(u);
       if (a === 'waive' && u) return waiveSheet(u);
       if (a === 'owner' && p) return ownerSheet(p);
@@ -40984,7 +41061,7 @@ setTimeout(offer, 2500); setTimeout(offer, 6000); })();
   }
   function textStmt(u){ var t = u.tenant || {}, txt = (A() && A().stmtText ? A().stmtText(u, V.k) : '') || ('Rent statement ' + monTxt(V.k) + ': ' + money(stmtData(u, V.k).total) + ' due ' + dayTxt(stmtData(u, V.k).due)); logSent('stmt', u.id, V.k, 'text', t.phone); location.href = 'sms:' + String(t.phone || '').replace(/\D/g, '').slice(-10) + '&body=' + encodeURIComponent(txt); draw(); }
   function onChange(e){ var el = e.target, k = el.getAttribute && el.getAttribute('data-s'); if (!k) return; var n = Math.max(1, Math.min(28, parseInt(el.value, 10) || 1)); var S = settings(); S[k] = n; S.updatedAt = iso(); persist(); draw(); }
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.78 — rent statements + owner ledgers (all payments per unit, repairs tied to units or the building)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.98 — rent statements, agency invoices + owner ledgers (all payments per unit, repairs tied to units or the building)');
 })();
 </script>
 <script id="v6976ch">

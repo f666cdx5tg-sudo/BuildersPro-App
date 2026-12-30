@@ -52,20 +52,26 @@
     var mi = String(((u.tenant || {}).moveIn) || '').slice(0, 10); return mi && mi.slice(0, 7) === k && mi > d ? mi : d; }   /* first month is due on move-in day */
 
   /* ── the account: charges and payments for one unit's current tenant, oldest first ── */
-  function account(u, upTo, asOf){
+  /* v6.9.98 — who: undefined = the whole unit (owner ledger) · 'tenant' = the tenant's share · 'agency' = the agency's
+     share (window.bpRentSplit, in the Rentals block). Late fees only ever follow the tenant's share. */
+  function account(u, upTo, asOf, who){
     asOf = asOf || today();
-    var rent = +u.rent || 0, t = u.tenant || {}, L = u.lease || {}, fee = +L.lateFee || 0, grace = +L.grace || 0, waive = u.lateWaive || {};
-    var start = (t.moveIn || L.start || today()).slice(0, 7), rows = [];
+    var X = window.bpRentSplit, t = u.tenant || {}, L = u.lease || {}, fee = +L.lateFee || 0, grace = +L.grace || 0, waive = u.lateWaive || {};
+    var start = (t.moveIn || L.start || today()).slice(0, 7), rents = [], mine = [];
     for (var k = start, n = 0; k <= upTo && n < 600; k = addMon(k, 1), n++) {
-      var due = dueDate(k, u); rows.push({ d: due, k: k, t: 'Rent — ' + monTxt(k), amt: rent, kind: 'rent' });
+      var due = dueDate(k, u), ag = X.agencyDue(u, k), full = +u.rent || 0, amt = who === 'agency' ? ag : who === 'tenant' ? X.tenantDue(u, k) : full;
+      mine.push({ d: due, k: k, amt: X.tenantDue(u, k) });
+      if (who !== 'agency' || ag) rents.push({ d: due, k: k, t: (who === 'tenant' && ag ? 'Your share of rent — ' : 'Rent — ') + monTxt(k), amt: amt, kind: 'rent' });
     }
-    var pays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : today())).slice(0, 10), k: x.month || '', t: 'Payment' + (x.method ? ' — ' + x.method : '') + (x.month ? ' (for ' + monTxt(x.month) + ')' : ''), amt: -(+x.amount || 0), kind: 'pay', id: x.id }; });
-    if (fee && rent) {   /* a late fee when the rent owed through that month isn't covered by the end of grace */
+    var pays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : today())).slice(0, 10), k: x.month || '', t: 'Payment' + (x.method ? ' — ' + x.method : '') + (x.month ? ' (for ' + monTxt(x.month) + ')' : ''), amt: -(who ? X.part(u, x, who) : (+x.amount || 0)), ten: X.part(u, x, 'tenant'), kind: 'pay', id: x.id }; })
+      .filter(function(x){ return !who || x.amt; });
+    var rows = rents.slice();
+    if (fee && +u.rent && who !== 'agency') {   /* a late fee when the tenant's rent owed through that month isn't covered by the end of grace */
       var rentsSoFar = 0;
-      rows.forEach(function(r){
+      mine.forEach(function(r){
         rentsSoFar += r.amt; var cut = addDays(r.d, grace);
         if (cut >= asOf || waive[r.k]) return;   /* grace not over yet, or waived */
-        var paidBy = pays.filter(function(p){ return p.d <= cut; }).reduce(function(s, p){ return s - p.amt; }, 0);
+        var paidBy = pays.filter(function(p){ return p.d <= cut; }).reduce(function(s, p){ return s + p.ten; }, 0);
         if (paidBy + 0.004 < rentsSoFar) rows.push({ d: addDays(cut, 1), k: r.k, t: 'Late fee — ' + monTxt(r.k) + ' rent', amt: fee, kind: 'late' });
       });
     }
@@ -101,14 +107,18 @@
   function onLedger(p, k1, k2){ return costItems(p).filter(function(x){ var m = x.o.ownerLedger; return m && m >= k1 && m <= (k2 || k1); }); }
 
   /* ── statement + ledger numbers ── */
-  function stmtData(u, k){
-    var p = job(u.jobId) || {}, acc = account(u, k), from = addMon(k, -2) + '-01';
-    var prev = acc.rows.filter(function(r){ return r.d < from; }), shown = acc.rows.filter(function(r){ return r.d >= from; });
-    var opening = prev.length ? prev[prev.length - 1].bal : 0;
+  function stmtData(u, k, who){
+    var X = window.bpRentSplit, split = X.on(u, k); who = who || 'tenant';
+    var p = job(u.jobId) || {}, acc = account(u, k, null, who), from = addMon(k, -2) + '-01';
+    /* v6.9.98: once an agency pays part, the page starts at the first shared month; older months are in Balance forward */
+    var sf = split && u.agency.from && u.agency.from + '-01' > from ? u.agency.from : '', old = function(r){ return sf ? (r.k || r.d.slice(0, 7)) < sf : r.d < from; };
+    var prev = acc.rows.filter(old), shown = acc.rows.filter(function(r){ return !old(r); });
+    var opening = Math.round(prev.reduce(function(s, r){ return s + r.amt; }, 0) * 100) / 100, run = opening;
+    shown.forEach(function(r){ run = Math.round((run + r.amt) * 100) / 100; r.bal = run; });
     var thisRent = acc.rows.filter(function(r){ return r.kind === 'rent' && r.k === k; }).reduce(function(s, r){ return s + r.amt; }, 0);
     var due = dueDate(k, u), L = u.lease || {};
-    return { p: p, u: u, k: k, opening: opening, rows: shown, total: acc.bal, rent: thisRent, due: due,
-      late: +L.lateFee ? { fee: +L.lateFee, by: addDays(due, +L.grace || 0) } : null,
+    return { p: p, u: u, k: k, split: split, opening: opening, rows: shown, total: acc.bal, rent: thisRent, due: due,
+      late: +L.lateFee && who !== 'agency' ? { fee: +L.lateFee, by: addDays(due, +L.grace || 0) } : null,
       fees: acc.rows.filter(function(r){ return r.kind === 'late'; }).reduce(function(s, r){ return s + r.amt; }, 0) };
   }
   function ledgerData(p, k){
@@ -121,7 +131,7 @@
       var endBal = acc.rows.filter(function(r){ return r.d <= to; }).reduce(function(s, r){ return r.bal; }, 0);
       /* v6.9.76 — Stan: "the ledger is suppose to compile all payments received for each unit": every payment
          on the unit through the end of this month (not only this month's), vacant units included */
-      var allPays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : '')).slice(0, 10), month: x.month || '', method: x.method || '', amount: +x.amount || 0 }; })
+      var allPays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : '')).slice(0, 10), month: x.month || '', method: [x.method, window.bpRentSplit.payer(u, x)].filter(Boolean).join(' · '), amount: +x.amount || 0 }; })
         .filter(function(x){ return x.amount && x.d && x.d <= to; }).sort(function(a, b){ return a.d.localeCompare(b.d); });
       var ytdAll = allPays.filter(function(x){ return x.d >= yfrom; }).reduce(function(s, x){ return s + x.amount; }, 0);
       return { u: u, tenant: has ? t.name : 'Vacant', rent: sum('rent'), late: sum('late'), paid: has ? -sum('pay') : allPays.filter(function(x){ return x.d >= from; }).reduce(function(s, x){ return s + x.amount; }, 0),
@@ -176,11 +186,14 @@
     var total = 3 + n * 3, xr = pos, tbl = 'xref\n0 ' + total + '\n0000000000 65535 f \n'; for (var k = 1; k < total; k++) tbl += ('0000000000' + offs[k]).slice(-10) + ' 00000 n \n';
     put(tbl + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF\n'); return new Blob(chunks, { type: 'application/pdf' });
   }
+  /* v6.9.98: u.docRevised = {'YYYY-MM': date} marks that month's statement + invoice as a corrected copy */
+  function rev(u, k){ return (u.docRevised || {})[k] ? 'Revised ' : ''; }
   function statementPdf(u, k){
     var S = stmtData(u, k), p = S.p, t = u.tenant || {}, D = Doc('Rent statement — ' + monTxt(k));
-    D.band('Rent Statement', monTxt(k) + '  ·  ' + landlord(p), 'Due ' + dayTxt(S.due));
+    D.band(rev(u, k) + 'Rent Statement', monTxt(k) + '  ·  ' + landlord(p), 'Due ' + dayTxt(S.due));
     D.kv('Tenant', t.name || ''); D.kv('Unit', [p.address || p.name, u.name].filter(Boolean).join(', '));
     D.kv('Statement date', dayTxt(today()));
+    if (rev(u, k)) D.kv('Replaces', 'Earlier statement');
     D.box('Total due by ' + dayTxt(S.due), S.total > 0 ? money(S.total) : S.total < 0 ? 'Credit ' + money(-S.total) : '$0.00', S.total > S.rent + 0.004 ? '#d70015' : S.total > 0 ? '#111' : '#1f9d48');
     D.head('Activity');
     var xs = [M, M + 170, W - M - 420, W - M - 210];
@@ -189,13 +202,39 @@
     S.rows.forEach(function(r){ D.cols([dayTxt(r.d), r.t, (r.amt < 0 ? '' : '') + money(r.amt), money(r.bal)], xs, (r.kind === 'late' ? '700 ' : '500 ') + '23px ' + FONT, function(i){ return i === 2 ? (r.kind === 'pay' ? '#1f9d48' : r.kind === 'late' ? '#d70015' : '#111') : r.kind === 'late' ? '#d70015' : '#222'; }, 2); });
     D.gap(6); D.head('Summary');
     var pastDue = S.total - S.rent; if (Math.abs(pastDue) > 0.004 && S.total > 0) D.kv(pastDue > 0 ? 'Past due before ' + monTxt(k) : 'Credit before ' + monTxt(k), money(pastDue), pastDue > 0 ? '#d70015' : '#1f9d48');
-    D.kv('Rent for ' + monTxt(k), money(S.rent)); if (S.fees) D.kv('Late fees charged (all time)', money(S.fees), '#d70015');
+    D.kv((S.split ? 'Your share of the rent for ' : 'Rent for ') + monTxt(k), money(S.rent)); if (S.fees) D.kv('Late fees charged (all time)', money(S.fees), '#d70015');
     D.kv('Total due by ' + dayTxt(S.due), money(Math.max(0, S.total)), null, true);
     if (S.late) { D.gap(8); D.wrap('A late fee of ' + money(S.late.fee) + ' is added if rent is not paid in full by ' + dayTxt(S.late.by) + '.', '600 23px ' + FONT, '#d70015'); }
     if (p.payInfo) { D.head('How to pay'); D.wrap(p.payInfo, '500 24px ' + FONT, '#222'); }
     D.gap(16); D.wrap('Questions? ' + [landlord(p), p.landlordPhone, p.landlordEmail].filter(Boolean).join(' · '), '500 21px ' + FONT, '#8e8e93');
     var r = D.done(); r.name = ('Rent Statement ' + monTxt(k) + ' ' + (p.address || p.name || '') + ' ' + (u.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
+  /* v6.9.98 — monthly invoice to the agency that pays part of the rent, with its account ledger (charges and payments
+     received) on the same page. Dignity Housing (Dec 30, 2026): "bill only Dignity Housing's share. Do not list the
+     client's share" — so nothing here may show the full rent or what the tenant pays. */
+  function invNo(u, k){ var p = job(u.jobId) || {}; return ['INV', k, (String(p.address || '').match(/\d+/) || [''])[0], String(u.name || '').replace(/\W/g, '')].filter(Boolean).join('-'); }
+  function invoicePdf(u, k){
+    var S = stmtData(u, k, 'agency'), p = S.p, a = u.agency || {}, D = Doc('Rent invoice ' + invNo(u, k));
+    D.band(rev(u, k) + 'Rent Invoice', monTxt(k) + '  ·  ' + landlord(p), 'Due ' + dayTxt(S.due));
+    D.kv('Bill to', a.name || ''); if (a.contact) D.kv('Attention', a.contact);
+    D.kv('From', landlord(p)); D.kv('Invoice number', invNo(u, k)); D.kv('Invoice date', dayTxt(today()));
+    D.kv('Client', (u.tenant || {}).name || ''); D.kv('Unit', [p.address || p.name, u.name].filter(Boolean).join(', '));
+    if (rev(u, k)) D.kv('Replaces', 'Earlier bill');
+    D.box('Amount due by ' + dayTxt(S.due), S.total < 0 ? 'Credit ' + money(-S.total) : money(S.total));
+    D.head('This invoice'); D.kv(a.name + ' rent — ' + monTxt(k), money(S.rent));
+    var before = Math.round((S.total - S.rent) * 100) / 100; if (before) D.kv(before > 0 ? 'Balance from earlier months' : 'Payments and credits', money(before));
+    D.kv('Amount due', money(Math.max(0, S.total)), null, true);
+    D.gap(6); D.head('Account ledger — ' + a.name);
+    var xs = [M, M + 170, W - M - 420, W - M - 210];
+    D.cols(['Date', 'Description', 'Amount', 'Balance'], xs, '800 20px ' + FONT, '#8e8e93', 2);
+    D.cols(['', 'Balance forward', '', money(S.opening)], xs, '600 23px ' + FONT, '#333', 2); D.rule();
+    S.rows.forEach(function(r){ D.cols([dayTxt(r.d), r.t, money(r.amt), money(r.bal)], xs, '500 23px ' + FONT, function(i){ return i === 2 && r.kind === 'pay' ? '#1f9d48' : '#222'; }, 2); });
+    D.gap(16); D.wrap('Questions? ' + [landlord(p), p.landlordPhone, p.landlordEmail].filter(Boolean).join(' · '), '500 21px ' + FONT, '#8e8e93');
+    var r = D.done(); r.name = ('Rent Invoice ' + monTxt(k) + ' ' + (p.address || p.name || '') + ' ' + (u.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
+  }
+  function invoiceEmail(u, k){ var p = job(u.jobId) || {}, S = stmtData(u, k, 'agency'), a = u.agency || {};
+    return { to: a.email || '', subject: (rev(u, k) ? 'Revised rent invoice — ' : 'Rent invoice — ') + monTxt(k) + ' — ' + [p.address || p.name, u.name].filter(Boolean).join(' '),
+      body: 'Hi ' + (String(a.contact || '').split(' ')[0] || a.name) + ',\n\nAttached is the ' + monTxt(k) + ' rent invoice for ' + ((u.tenant || {}).name || 'your client') + ' at ' + [p.address || p.name, u.name].filter(Boolean).join(', ') + '. Amount due by ' + dayTxt(S.due) + ': ' + money(Math.max(0, S.total)) + '. Your account ledger is on the same page.' + (rev(u, k) ? ' This replaces any ' + monTxt(k) + ' statement or invoice you got earlier.' : '') + '\n\nThank you,\n' + landlord(p) }; }
   function ledgerPdf(p, k){
     var L = ledgerData(p, k), D = Doc('Owner ledger — ' + monTxt(k));
     D.band('Owner Ledger', monTxt(k) + '  ·  ' + (p.address || p.name), 'Net ' + money(L.net));
@@ -226,21 +265,23 @@
     var r = D.done(); r.name = ('Owner Ledger ' + monTxt(k) + ' ' + (p.address || p.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
   function stmtEmail(u, k){ var p = job(u.jobId) || {}, S = stmtData(u, k), t = u.tenant || {};
-    return { to: t.email || '', subject: 'Rent statement — ' + monTxt(k) + ' — ' + [p.address || p.name, u.name].filter(Boolean).join(' '),
-      body: 'Hi ' + String(t.name || '').split(' ')[0] + ',\n\nYour rent statement for ' + monTxt(k) + ' is attached. Total due by ' + dayTxt(S.due) + ': ' + money(Math.max(0, S.total)) + '.' + (p.payInfo ? '\n\nHow to pay: ' + p.payInfo : '') + '\n\nThank you,\n' + landlord(p) }; }
+    return { to: t.email || '', subject: (rev(u, k) ? 'Revised rent statement — ' : 'Rent statement — ') + monTxt(k) + ' — ' + [p.address || p.name, u.name].filter(Boolean).join(' '),
+      body: 'Hi ' + String(t.name || '').split(' ')[0] + ',\n\nYour ' + rev(u, k).toLowerCase() + 'rent statement for ' + monTxt(k) + ' is attached.' + (rev(u, k) ? ' It replaces the ' + monTxt(k) + ' statement you got earlier, so please use this one.' : '') + ' ' + (S.split ? 'Your share' : 'Total') + ' due by ' + dayTxt(S.due) + ': ' + money(Math.max(0, S.total)) + '.' + (p.payInfo ? '\n\nHow to pay: ' + p.payInfo : '') + '\n\nThank you,\n' + landlord(p) }; }
   function ledgerEmail(p, k){ var L = ledgerData(p, k);
     return { to: p.ownerEmail || '', subject: 'Owner ledger — ' + monTxt(k) + ' — ' + (p.address || p.name),
       body: 'Hi ' + String(p.ownerName || '').split(' ')[0] + ',\n\nAttached is the ledger for ' + (p.address || p.name) + ' for ' + monTxt(k) + '.\nRent collected: ' + money(L.collected) + '\nRepairs & expenses: ' + money(L.spent) + '\nNet: ' + money(L.net) + (L.owed > 0.004 ? '\nRent still owed by tenants: ' + money(L.owed) : '') + '\n\nThank you,\n' + landlord(p) }; }
 
   /* ── used by the monthly auto-send: same numbers + PDFs as the app ── */
   function b64(blob){ return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); }); }
+  function S_on(u, k){ return window.bpRentSplit.on(u, k); }
   window.bpRentDocsBuild = function(type, k){
     var out = [];
-    if (type === 'stmt') props().forEach(function(p){ tenanted(p.id).forEach(function(u){ var m = stmtEmail(u, k), d = statementPdf(u, k); out.push({ type: 'stmt', key: u.id, month: k, to: m.to, subject: m.subject, body: m.body, filename: d.name, blob: d.blob, sent: !!sentLog('stmt', u.id, k), who: (u.tenant || {}).name }); }); });
+    if (type === 'stmt') props().forEach(function(p){ tenanted(p.id).forEach(function(u){ var m = stmtEmail(u, k), d = statementPdf(u, k); out.push({ type: 'stmt', key: u.id, month: k, to: m.to, subject: m.subject, body: m.body, filename: d.name, blob: d.blob, sent: !!sentLog('stmt', u.id, k), who: (u.tenant || {}).name });
+      if (S_on(u, k)) { var im = invoiceEmail(u, k), id = invoicePdf(u, k); out.push({ type: 'inv', key: u.id, month: k, to: im.to, subject: im.subject, body: im.body, filename: id.name, blob: id.blob, sent: !!sentLog('inv', u.id, k), who: u.agency.name }); } }); });
     else props().forEach(function(p){ if (!tenanted(p.id).length && !units(p.id).length) return; var m = ledgerEmail(p, k), d = ledgerPdf(p, k); out.push({ type: 'ledger', key: p.id, month: k, to: m.to, subject: m.subject, body: m.body, filename: d.name, blob: d.blob, sent: !!sentLog('ledger', p.id, k), who: p.ownerName || '' }); });
     return Promise.all(out.map(function(x){ return b64(x.blob).then(function(s){ x.pdf = s; delete x.blob; return x; }); })).then(function(){ return { settings: JSON.parse(JSON.stringify(settings())), items: out }; });
   };
-  window.bpRentDocsData = { account: account, stmtData: stmtData, ledgerData: ledgerData, statementPdf: statementPdf, ledgerPdf: ledgerPdf };
+  window.bpRentDocsData = { account: account, stmtData: stmtData, ledgerData: ledgerData, statementPdf: statementPdf, invoicePdf: invoicePdf, invoiceEmail: invoiceEmail, ledgerPdf: ledgerPdf };
 
   /* ── the screen ── */
   var CSS = document.createElement('style'); CSS.id = 'bp-v6973-css';
@@ -280,7 +321,7 @@
     var h = '<div class="rd-top"><button class="rd-ib" data-a="close" aria-label="Back">' + svg(IC.back, 22) + '</button><b>Statements &amp; ledgers</b></div><div class="rd-body">';
     if (!P.length) h += '<div class="rd-card"><div class="rd-row">No rental properties yet. Add one in Rentals first.</div></div>';
     /* tenant statements */
-    h += '<div class="rd-h">Tenant rent statements</div><div class="rd-mon"><button class="rd-ib" data-a="m-" data-w="k">' + svg(IC.back) + '</button><b>' + monTxt(V.k) + '</b><button class="rd-ib" data-a="m+" data-w="k">' + svg(IC.next) + '</button></div><div class="rd-card">';
+    h += '<div class="rd-h">Rent statements &amp; invoices</div><div class="rd-mon"><button class="rd-ib" data-a="m-" data-w="k">' + svg(IC.back) + '</button><b>' + monTxt(V.k) + '</b><button class="rd-ib" data-a="m+" data-w="k">' + svg(IC.next) + '</button></div><div class="rd-card">';
     var anyT = false;
     P.forEach(function(p){ tenanted(p.id).forEach(function(u){ anyT = true; var S2 = stmtData(u, V.k), t = u.tenant || {}, log = sentLog('stmt', u.id, V.k);
       h += '<div class="rd-row"><div class="rd-n"><b>' + E(t.name) + '</b><span style="color:' + (S2.total > S2.rent + 0.004 ? '#FF453A' : S2.total > 0 ? '#FF9F0A' : '#30D158') + '">' + (S2.total >= 0 ? money(S2.total) : 'Credit ' + money(-S2.total)) + '</span></div>'
@@ -289,7 +330,12 @@
         + '<div class="rd-acts"><button class="rd-b" data-a="spdf" data-u="' + E(u.id) + '">' + svg(IC.doc, 16) + 'Preview</button>'
         + '<button class="rd-b' + (t.email ? ' go' : ' warn') + '" data-a="smail" data-u="' + E(u.id) + '">' + svg(IC.mail, 16) + (t.email ? 'Email' : 'No email') + '</button>'
         + (t.phone ? '<button class="rd-b" data-a="stext" data-u="' + E(u.id) + '">' + svg(IC.text, 16) + 'Text</button>' : '')
-        + (S2.fees ? '<button class="rd-b" data-a="waive" data-u="' + E(u.id) + '">Waive a late fee</button>' : '') + '</div></div>'; }); });
+        + (S2.fees ? '<button class="rd-b" data-a="waive" data-u="' + E(u.id) + '">Waive a late fee</button>' : '') + '</div></div>';
+      if (S2.split) { var a = u.agency, I2 = stmtData(u, V.k, 'agency'), il = sentLog('inv', u.id, V.k);   /* v6.9.98 */
+        h += '<div class="rd-row"><div class="rd-n"><b>' + E(a.name) + '</b><span style="color:' + (I2.total > I2.rent + 0.004 ? '#FF453A' : I2.total > 0 ? '#FF9F0A' : '#30D158') + '">' + (I2.total >= 0 ? money(I2.total) : 'Credit ' + money(-I2.total)) + '</span></div>'
+          + '<small>Invoice · ' + E([p.name, u.name].filter(Boolean).join(' · ')) + ' · due ' + dayTxt(I2.due) + '</small>'
+          + (il ? '<small style="color:#30D158">' + E(sentTxt(il)) + '</small>' : '')
+          + '<div class="rd-acts"><button class="rd-b" data-a="ipdf" data-u="' + E(u.id) + '">' + svg(IC.doc, 16) + 'Preview</button><button class="rd-b' + (a.email ? ' go' : ' warn') + '" data-a="imail" data-u="' + E(u.id) + '">' + svg(IC.mail, 16) + (a.email ? 'Email' : 'No email') + '</button></div></div>'; } }); });
     if (!anyT) h += '<div class="rd-row"><small style="white-space:normal">No units with a tenant and rent yet.</small></div>';
     h += '</div>';
     /* owner ledgers */
@@ -304,7 +350,7 @@
         + '<button class="rd-b' + (p.ownerEmail ? ' go' : ' warn') + '" data-a="lmail" data-p="' + E(p.id) + '">' + svg(IC.mail, 16) + (p.ownerEmail ? 'Email' : 'No email') + '</button></div></div></div>'; });
     /* automatic */
     h += '<div class="rd-h">Email automatically</div><div class="rd-card"><div class="rd-sw">' + svg(IC.clock, 20) + '<span class="t">Send from my Gmail each month</span><button class="rd-tg' + (S.auto ? ' on' : '') + '" data-a="auto" aria-label="Email automatically"></button></div>'
-      + '<div class="rd-row" style="font-weight:700;font-size:14px;line-height:1.5">Tenant statements: the 25th, for next month<br>Owner ledgers: the 1st, for the month that just ended</div>'
+      + '<div class="rd-row" style="font-weight:700;font-size:14px;line-height:1.5">Tenant statements and agency invoices: the 25th, for next month<br>Owner ledgers: the 1st, for the month that just ended</div>'
       + '<div class="rd-row"><small style="white-space:normal;line-height:1.4">' + ((S.auto ? 'On. Each one goes from your Gmail with the PDF attached and a copy to you. Anything already sent that month is skipped. Tenants and owners with no email are skipped — you’ll see them here.' : 'Off. Turn it on once the PDFs look right.') + ' Tap Preview on any statement to see exactly what goes out — next month’s are ready to check any time before the 25th.') + '</small></div></div>';
     h += '<div class="rd-h">Statement settings</div><div class="rd-card"><div class="rd-row" style="font-size:14px;font-weight:700">Late fee and grace days come from each unit’s lease. "Statement is from" and "How to pay" are set per property in Rentals › Statement.</div></div>';
     R.innerHTML = h + '</div>'; R.querySelector('.rd-body').scrollTop = st;
@@ -440,6 +486,7 @@
     var u = unitById(b.getAttribute('data-u')), p = job(b.getAttribute('data-p'));
     try {
       if ((a === 'spdf' || a === 'smail') && u) { var tt = u.tenant || {}; return preview(statementPdf(u, V.k), stmtEmail(u, V.k), 'stmt', u.id, V.k, 'Rent statement · ' + (tt.name || '') + ' · ' + monTxt(V.k), tt.phone, function(){ textStmt(u); }); }
+      if ((a === 'ipdf' || a === 'imail') && u) return preview(invoicePdf(u, V.k), invoiceEmail(u, V.k), 'inv', u.id, V.k, 'Rent invoice · ' + u.agency.name + ' · ' + monTxt(V.k));
       if (a === 'stext' && u) return textStmt(u);
       if (a === 'waive' && u) return waiveSheet(u);
       if (a === 'owner' && p) return ownerSheet(p);
@@ -449,6 +496,6 @@
   }
   function textStmt(u){ var t = u.tenant || {}, txt = (A() && A().stmtText ? A().stmtText(u, V.k) : '') || ('Rent statement ' + monTxt(V.k) + ': ' + money(stmtData(u, V.k).total) + ' due ' + dayTxt(stmtData(u, V.k).due)); logSent('stmt', u.id, V.k, 'text', t.phone); location.href = 'sms:' + String(t.phone || '').replace(/\D/g, '').slice(-10) + '&body=' + encodeURIComponent(txt); draw(); }
   function onChange(e){ var el = e.target, k = el.getAttribute && el.getAttribute('data-s'); if (!k) return; var n = Math.max(1, Math.min(28, parseInt(el.value, 10) || 1)); var S = settings(); S[k] = n; S.updatedAt = iso(); persist(); draw(); }
-  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.78 — rent statements + owner ledgers (all payments per unit, repairs tied to units or the building)');
+  console.log('[BP' + (MAC ? ' Mac' : '') + '] v6.9.98 — rent statements, agency invoices + owner ledgers (all payments per unit, repairs tied to units or the building)');
 })();
 </script>
