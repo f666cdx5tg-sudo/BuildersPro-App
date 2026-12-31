@@ -57,13 +57,13 @@
   function account(u, upTo, asOf, who){
     asOf = asOf || today();
     var X = window.bpRentSplit, t = u.tenant || {}, L = u.lease || {}, fee = +L.lateFee || 0, grace = +L.grace || 0, waive = u.lateWaive || {};
-    var start = (t.moveIn || L.start || today()).slice(0, 7), rents = [], mine = [];
+    var start = [(t.moveIn || L.start || today()).slice(0, 7), u.rentFrom || ''].sort()[1], rents = [], mine = [];
     for (var k = start, n = 0; k <= upTo && n < 600; k = addMon(k, 1), n++) {
-      var due = dueDate(k, u), ag = X.agencyDue(u, k), full = +u.rent || 0, amt = who === 'agency' ? ag : who === 'tenant' ? X.tenantDue(u, k) : full;
+      var due = dueDate(k, u), ag = X.agencyDue(u, k), full = X.rentAt(u, k), amt = who === 'agency' ? ag : who === 'tenant' ? X.tenantDue(u, k) : full;
       mine.push({ d: due, k: k, amt: X.tenantDue(u, k) });
       if (who !== 'agency' || ag) rents.push({ d: due, k: k, t: (who === 'tenant' && ag ? 'Your share of rent — ' : 'Rent — ') + monTxt(k), amt: amt, kind: 'rent' });
     }
-    var pays = (u.rentPays || []).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : today())).slice(0, 10), k: x.month || '', t: 'Payment' + (x.method ? ' — ' + x.method : '') + (x.month ? ' (for ' + monTxt(x.month) + ')' : ''), amt: -(who ? X.part(u, x, who) : (+x.amount || 0)), ten: X.part(u, x, 'tenant'), kind: 'pay', id: x.id }; })
+    var pays = (u.rentPays || []).filter(function(x){ return !(u.rentFrom && x.month && x.month < u.rentFrom); }).map(function(x){ return { d: String(x.date || (x.month ? x.month + '-01' : today())).slice(0, 10), k: x.month || '', t: 'Payment' + (x.method ? ' — ' + x.method : '') + (x.month ? ' (for ' + monTxt(x.month) + ')' : ''), amt: -(who ? X.part(u, x, who) : (+x.amount || 0)), ten: X.part(u, x, 'tenant'), kind: 'pay', id: x.id }; })
       .filter(function(x){ return !who || x.amt; });
     var rows = rents.slice();
     if (fee && +u.rent && who !== 'agency') {   /* a late fee when the tenant's rent owed through that month isn't covered by the end of grace */
