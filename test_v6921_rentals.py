@@ -35,7 +35,7 @@ async def run(b, name, url, **kw):
     ok(await pg.input_value('.bp20-ov [data-f="name"]') == 'Unit 1', name + ': unit sheet opens, named Unit 1')
     await pg.fill('.bp20-ov [data-f="name"]', 'Unit 2'); await pg.click('.bp20-ov .bp20-go'); await pg.wait_for_timeout(300)
     # tenant sheet opens
-    await pg.fill('.bp20-ov [data-f="name"]', 'anna lee'); await pg.fill('.bp20-ov [data-f="phone"]', '(201) 555-0100')
+    await pg.fill('.bp20-ov [data-f="first"]', 'anna'); await pg.fill('.bp20-ov [data-f="last"]', 'lee'); await pg.fill('.bp20-ov [data-f="phone"]', '(201) 555-0100')
     await pg.fill('.bp20-ov [data-f="moveIn"]', '2026-03-01'); await pg.fill('.bp20-ov [data-f="rent"]', '2100')
     await pg.fill('.bp20-ov [data-f="dueDay"]', '1'); await pg.fill('.bp20-ov [data-f="deposit"]', '3150')
     await pg.click('.bp20-ov .bp20-go'); await pg.wait_for_timeout(300)

@@ -1744,8 +1744,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '7.0.33';
-var APP_BUILD = '161';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '7.0.34';
+var APP_BUILD = '162';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -27948,6 +27948,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     if (!job || !String(job.client || '').trim()) return null;
     if (!DB.contacts) DB.contacts = [];
     var c = bspClientContact(job);
+    if (!c && job.clientCardOff && job.clientCardOff === job.client) return null;   /* v6.9.99: he deleted this client's card */
     if (!c) { c = { id: uid(), type: 'Client', role: 'Client', company: '', notes: '', jobId: job.id, created: now() }; DB.contacts.push(c); }
     c.name = job.client;
     c.email = job.clientEmail || '';
@@ -28067,6 +28068,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     return rows;
   };
   window.bspAddContactNow = function(jobId){
+    (DB.jobs || []).forEach(function(j){ if (j && j.id === jobId) delete j.clientCardOff; });
     var job = (DB.jobs || []).find(function(j){ return j.id === jobId; });
     if (bspSyncClientContact(job)) { save(); toast('Client added to contacts'); renderJobDetail(jobId); }
   };
@@ -35791,15 +35793,15 @@ html,body{background:var(--bg) !important}
     }
     return r;
   }
-  window.bpRentOpen = function(uid){ view.u = uid || null; root(); draw(); };
+  window.bpRentOpen = function(uid){ view.u = uid || null; view.people = false; root(); draw(); };
   window.bpRentClose = function(){ var r = document.getElementById('bp-rent'); if (r) r.remove(); view.u = null; refreshApp(); };
   function draw(){
     var r = document.getElementById('bp-rent'); if (!r) return;
     var body = r.querySelector('.rt-body'), st = body.scrollTop;
     if (view.u && !unit(view.u)) view.u = null;
-    r.querySelector('[data-a="back"]').style.visibility = view.u ? 'visible' : 'hidden';
-    r.querySelector('.rt-top b').textContent = view.u ? (unit(view.u).name || 'Unit') : 'Rentals';
-    body.innerHTML = view.u ? unitHtml(unit(view.u)) : listHtml();
+    r.querySelector('[data-a="back"]').style.visibility = view.u || view.people ? 'visible' : 'hidden';
+    r.querySelector('.rt-top b').textContent = view.u ? (unit(view.u).name || 'Unit') : view.people ? 'Tenants & clients' : 'Rentals';
+    body.innerHTML = view.u ? unitHtml(unit(view.u)) : view.people ? peopleHtml() : listHtml();
     body.scrollTop = st;
   }
 
@@ -35808,7 +35810,8 @@ html,body{background:var(--bg) !important}
     U.forEach(function(u){ var s = rentState(u); if (s.k === 'late') { late++; owed += s.owed; } if (u.tenant && u.tenant.name) monthRent += +u.rent || 0; openRep += repairs(u.id).filter(function(p){ return !p.done; }).length; depAlerts += (u.depReturns || []).filter(function(r){ return !r.returned; }).length + depState(u).filter(function(s){ return s.c === '#FF453A'; }).length; });
     var h = '<div class="rt-acts" style="margin:0 0 12px"><button type="button" class="rt-add" data-a="prop">' + svg(I.plus, 18) + 'Property</button>'
       + (U.length ? '<button type="button" class="rt-add blue" data-a="fromtext">' + svg(I.text, 18) + 'Repair from text</button>' : '')
-      + (U.length ? '<button type="button" class="rt-add blue" data-a="docs">' + svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', 18) + 'Statements &amp; ledgers</button>' : '') + '</div>';
+      + (U.length ? '<button type="button" class="rt-add blue" data-a="docs">' + svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', 18) + 'Statements &amp; ledgers</button>' : '') + '</div>'
+      + '<button type="button" class="rt-add blue" data-a="people" style="width:100%;margin:0 0 12px">' + svg(I.person, 18) + 'Tenants &amp; clients</button>';   /* v6.9.99 */
     var SD = stmtWindow() ? stmtDue() : [];
     if (SD.length) h += '<button type="button" class="rt-u rt-card" data-a="stmts" style="border:1.5px solid rgba(255,159,10,.5);background:rgba(255,159,10,.1);border-radius:16px;margin-bottom:12px"><span style="color:#FF9F0A">' + svg(I.cash) + '</span><div class="n"><b style="color:#FF9F0A">' + monTxt(stmtMonth()) + ' statements ready</b><small>' + SD.length + ' to send · tap to text or email</small></div></button>';
     if (!P.length) return h + '<div class="rt-card rt-empty">' + svg(I.rent, 40) + '<br><b style="color:var(--text,#fff);font-size:17px">No rentals yet</b><br>Add a property, then its units. Each unit holds the tenant, rent, repairs and a list of appliances, windows and built-ins.</div>';
@@ -35894,7 +35897,13 @@ html,body{background:var(--bg) !important}
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), u = view.u && unit(view.u);
     if (a === 'close') return window.bpRentClose();
-    if (a === 'back') { view.u = null; draw(); return; }
+    if (a === 'back') { if (view.u) view.u = null; else view.people = false; draw(); return; }
+    if (a === 'people') { view.people = true; draw(); document.querySelector('#bp-rent .rt-body').scrollTop = 0; return; }
+    if (a === 'addten') return addTenantSheet();
+    if (a === 'addcli') return clientSheet(null);
+    if (a === 'editcli') return clientSheet(clientById(b.getAttribute('data-c')));
+    if (a === 'delcli') { deleteClient(clientById(b.getAttribute('data-c'))); return; }
+    if (a === 'editten' || a === 'delten' || a === 'past') { var pu = unit(b.getAttribute('data-u')); if (!pu) return draw(); return a === 'past' ? pastSheet(pu, b.getAttribute('data-i')) : a === 'delten' ? void deleteTenant(pu) : tenantSheet(pu); }
     if (a === 'prop') return propSheet();
     if (a === 'unit') return unitSheet(b.getAttribute('data-p'));
     if (a === 'allmonths') { view.all = true; draw(); return; }
@@ -35954,15 +35963,140 @@ html,body{background:var(--bg) !important}
       if (!e.target.closest('.bp20-go')) return;
       var nm = val(o, 'name') || 'Unit ' + n;
       var r = { id: id(), name: tc(nm), type: 'Other', kind: 'room', jobId: pid, notes: '', contractValue: 0, created: iso(), unit: true, tenant: {}, rent: '', dueDay: 1, deposit: '', rentPays: [], inventory: [] };
-      DB.rooms.push(r); o.remove(); persist(); view.u = r.id; draw(); tenantSheet(r);
+      DB.rooms.push(r); o.remove(); persist(); if (!view.people) view.u = r.id; draw(); tenantSheet(r);
     });
+  }
+
+  /* ══ v6.9.99 — Tenants & clients: one list to add, edit and delete people, first and last name ══
+     tenant.name / contact.name stay the full name (statements, ledgers, texts read it); first and last ride beside it.
+     If something else changed the name since, first / last are worked out again from it. */
+  function splitName(r){
+    r = r || {}; var nm = String(r.name || '').trim();
+    if ((r.first || r.last) && [r.first, r.last].filter(Boolean).join(' ') === nm) return { first: r.first || '', last: r.last || '' };
+    var w = nm.split(/\s+/).filter(Boolean); if (w.length < 2) return { first: w[0] || '', last: '' };
+    var n = w.length > 2 && /^(jr|sr|ii|iii|iv)\.?$/i.test(w[w.length - 1]) ? 2 : 1;
+    return { first: w.slice(0, -n).join(' '), last: w.slice(-n).join(' ') };
+  }
+  function nm1(s){ s = String(s || '').replace(/\s+/g, ' ').trim(); return tc(s); }
+  function nameFields(r){ var n = splitName(r); return '<div class="rt-two"><div>' + field('First name', 'first', n.first, 'First') + '</div><div>' + field('Last name', 'last', n.last, 'Last') + '</div></div>'; }
+  function say(m){ try { toast(m); } catch(e){} }
+  /* the tenant leaves the unit; everything about them goes into pastTenants */
+  function vacate(u, deleted){
+    var t = u.tenant || {}, e = { id: id(), tenant: t, rent: u.rent, rentPays: u.rentPays || [], lease: u.lease || null, agency: u.agency || null, residents: u.residents || '', deposit: u.deposit || '', dep: u.dep || null, movedOut: today() };
+    if (deleted) e.deleted = true;
+    u.pastTenants = (u.pastTenants || []).concat([e]);
+    if (!deleted && +u.deposit) { e.depId = id(); u.depReturns = (u.depReturns || []).concat([{ id: e.depId, tenant: t.name || '', phone: t.phone || '', email: t.email || '', amount: +u.deposit, interest: 0, moveOut: today(), forward: '', deductions: [], returned: null }]); }
+    u.tenant = {}; u.agency = null; u.rentPays = []; u.lease = {}; u.residents = ''; u.deposit = ''; u.dep = {}; u.updatedAt = iso(); persist(); draw();
+  }
+  function deleteTenant(u){
+    var t = u.tenant || {}, n = (u.rentPays || []).length;
+    if (!confirm('Delete ' + (t.name || 'this tenant') + ' from ' + u.name + '?\n\n' + (n ? n + ' rent payment' + (n === 1 ? '' : 's') + ' will come off the ledger too. ' : '') + (t.name ? 'If they lived there and left, cancel and use Tenant moved out. ' : '') + 'You can put them back from Tenants & clients.')) return false;
+    vacate(u, true); say('Tenant deleted'); return true;
+  }
+  function pastOf(u, k){ return (u.pastTenants || []).filter(function(x, i){ return (x.id || 'i' + i) === k; })[0]; }
+  function pastSheet(u, k){
+    var x = u && pastOf(u, k); if (!x) return;
+    var o = sheet('<h3>' + E((x.tenant || {}).name || 'Tenant') + '</h3><div class="bp20-sub">' + E((job(u.jobId) || {}).name || '') + ' · ' + E(u.name) + ' · ' + (x.deleted ? 'deleted ' : 'moved out ') + dayTxt(x.movedOut) + '<br>' + (x.rent ? money(x.rent) + '/mo · ' : '') + (x.rentPays || []).length + ' payments kept</div>'
+      + btns('Put back', 'Delete for good'));
+    o.addEventListener('click', function(e){
+      if (e.target.closest('.bp20-no')) return o.remove();
+      var rm = e.target.closest('.bp20-rm'), go = e.target.closest('.bp20-go'); if (!rm && !go) return;
+      u = unit(u.id) || u; x = pastOf(u, k); if (!x) return o.remove();
+      if (rm) { if (!confirm('Delete ' + ((x.tenant || {}).name || 'this tenant') + ' and their rent history for good? This cannot be undone.')) return; }
+      else {
+        if ((u.tenant || {}).name) { say(u.name + ' has a tenant now: ' + u.tenant.name); return; }
+        u.tenant = x.tenant || {}; u.rent = x.rent; u.rentPays = x.rentPays || []; u.lease = x.lease || {}; u.agency = x.agency || null; u.residents = x.residents || ''; u.deposit = x.deposit || ''; u.dep = x.dep || {};
+        if (x.depId) u.depReturns = (u.depReturns || []).filter(function(r){ return r.id !== x.depId || r.returned; });
+      }
+      u.pastTenants = u.pastTenants.filter(function(y){ return y !== x; }); u.updatedAt = iso(); o.remove(); persist(); draw(); say(rm ? 'Deleted for good' : 'Tenant put back');
+    });
+  }
+  function addTenantSheet(){
+    var P = props(); if (!P.length) return propSheet();
+    var opts = '';
+    P.forEach(function(p){ units(p.id).forEach(function(u){ if (!(u.tenant || {}).name) opts += '<option value="u:' + E(u.id) + '">' + E(p.name + ' · ' + u.name + ' (vacant)') + '</option>'; }); });
+    P.forEach(function(p){ opts += '<option value="p:' + E(p.id) + '">' + E('New unit at ' + p.name) + '</option>'; });
+    var o = sheet('<h3>Add tenant</h3><div class="bp20-sub">Which unit are they in?</div><select class="bp20-in" data-f="where">' + opts + '</select>' + btns('Next'));
+    o.addEventListener('click', function(e){
+      if (e.target.closest('.bp20-no')) return o.remove();
+      if (!e.target.closest('.bp20-go')) return;
+      var w = val(o, 'where'); o.remove();
+      if (w.charAt(0) === 'p') return unitSheet(w.slice(2));
+      var u = unit(w.slice(2)); if (u) tenantSheet(u);
+    });
+  }
+
+  /* clients = the Client cards in contacts. Two cards with the same name on the same job are one person here. */
+  function clientKey(c){ return String(c.name || c.company || '').trim().toLowerCase() + '|' + (c.jobId || ''); }
+  function clients(){
+    var seen = {};
+    return (DB.contacts || []).filter(function(c){ if (!c || c.type !== 'Client') return false; var k = clientKey(c); if (seen[k]) return false; return seen[k] = 1; })
+      .sort(function(a, b){ return String(a.name || a.company).localeCompare(String(b.name || b.company)); });
+  }
+  function clientById(i){ return (DB.contacts || []).find(function(c){ return c && c.id === i; }); }
+  function sameClient(c){ var k = clientKey(c); return (DB.contacts || []).filter(function(x){ return x && x.type === 'Client' && clientKey(x) === k; }); }
+  function sameName(a, b){ return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+  function clientSheet(c){
+    var nw = !c; c = c || {}; var cid = c.id, j = c.jobId && job(c.jobId), co = c.company && sameName(c.company, c.name);
+    var free = j ? [] : (DB.jobs || []).filter(function(x){ return x && !x.archived && !String(x.client || '').trim(); });
+    var o = sheet('<h3>' + (nw ? 'New client' : 'Edit client') + '</h3><div class="bp20-sub">' + (j ? 'Job: ' + E(j.name) + '. Changes here also change the job.' : 'Name or company is required.') + '</div>'
+      + nameFields(co ? {} : c) + field('Company', 'company', c.company, 'Optional')
+      + field('Cell', 'phone', c.phone, '(201) 555-0100', 'tel', 'tel') + field('Email', 'email', c.email, 'name@email.com', 'email', 'email')
+      + (j ? '' : field('Address', 'address', c.address, 'Street, city, state'))
+      + (free.length ? '<div class="bp20-l">Job</div><select class="bp20-in" data-f="job"><option value="">— no job yet —</option>' + free.map(function(x){ return '<option value="' + E(x.id) + '">' + E(x.name) + '</option>'; }).join('') + '</select>' : '')
+      + btns('Save', nw ? '' : 'Delete client'));
+    o.addEventListener('click', function(e){
+      if (e.target.closest('.bp20-no')) return o.remove();
+      if (e.target.closest('.bp20-rm')) { if (deleteClient(clientById(cid))) o.remove(); return; }
+      if (!e.target.closest('.bp20-go')) return;
+      var f = nm1(val(o, 'first')), l = nm1(val(o, 'last')), comp = val(o, 'company'), name = [f, l].filter(Boolean).join(' ') || comp;
+      if (!name) { say('Add a name or a company'); return; }
+      if (!DB.contacts) DB.contacts = [];
+      var old = nw ? null : clientById(cid), list = old ? sameClient(old) : [], oldName = old ? old.name : '';
+      if (!old) { old = { id: id(), type: 'Client', role: 'Client', notes: '', jobId: '', created: iso() }; DB.contacts.push(old); list = [old]; }
+      var pick = val(o, 'job'), jb = job(pick || old.jobId);
+      list.forEach(function(x){
+        x.name = name; x.first = f; x.last = l; x.company = comp; x.phone = val(o, 'phone'); x.email = val(o, 'email');
+        if (o.querySelector('[data-f="address"]')) x.address = val(o, 'address');
+        if (pick) x.jobId = pick; x.updated = iso(); x.updatedAt = x.updated;
+      });
+      if (jb && (pick || sameName(jb.client, oldName))) { jb.client = name; jb.clientPhone = val(o, 'phone'); jb.clientEmail = val(o, 'email'); delete jb.clientCardOff; jb.updatedAt = iso(); }
+      o.remove(); persist(); draw(); say('Client saved');
+    });
+  }
+  function deleteClient(c){
+    if (!c) return true;
+    var j = c.jobId && job(c.jobId), ids = {}; sameClient(c).forEach(function(x){ ids[x.id] = 1; });
+    if (!confirm('Delete client ' + (c.name || c.company) + '?' + (j ? '\n\nThe job ' + j.name + ' stays, and its paperwork keeps the client name.' : ''))) return false;
+    if (j && sameName(j.client, c.name)) { j.clientCardOff = j.client; j.updatedAt = iso(); }   /* so saving the job does not bring the card back */
+    bpRemoveFrom('contacts', function(x){ return !ids[x.id]; }); persist(); draw(); say('Client deleted'); return true;
+  }
+  var TRASH = '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', PENCIL = '<path d="M4 20l1-4L16 5l3 3L8 19z"/>';
+  function personRow(name, sub, ed, del, attrs){
+    return '<div class="rt-row" data-a="' + ed + '" ' + attrs + '><div class="n">' + E(name) + '<small>' + E(sub) + '</small></div>'
+      + '<button type="button" class="rt-ib" data-a="' + ed + '" ' + attrs + ' aria-label="Edit ' + E(name) + '" style="color:#0A84FF">' + svg(PENCIL, 20) + '</button>'
+      + '<button type="button" class="rt-ib" data-a="' + del + '" ' + attrs + ' aria-label="Delete ' + E(name) + '" style="color:#FF453A">' + svg(TRASH, 20) + '</button></div>';
+  }
+  function peopleHtml(){
+    var U = allUnits(), T = U.filter(function(u){ return (u.tenant || {}).name; }), C = clients(), past = '';
+    var h = '<div class="rt-h" style="margin-top:4px"><b>Tenants' + (T.length ? ' · ' + T.length : '') + '</b><button type="button" class="rt-add" data-a="addten">' + svg(I.plus, 16) + 'Tenant</button></div><div class="rt-card">';
+    if (!T.length) h += '<div class="rt-empty" style="padding:16px">No tenants yet.</div>';
+    T.sort(function(a, b){ return a.tenant.name.localeCompare(b.tenant.name); }).forEach(function(u){
+      h += personRow(u.tenant.name, [(job(u.jobId) || {}).name, u.name, u.tenant.phone].filter(Boolean).join(' · '), 'editten', 'delten', 'data-u="' + E(u.id) + '"'); });
+    h += '</div><div class="rt-h"><b>Clients' + (C.length ? ' · ' + C.length : '') + '</b><button type="button" class="rt-add" data-a="addcli">' + svg(I.plus, 16) + 'Client</button></div><div class="rt-card">';
+    if (!C.length) h += '<div class="rt-empty" style="padding:16px">No clients yet.</div>';
+    C.forEach(function(c){ h += personRow(c.name || c.company || 'No name', [(job(c.jobId) || {}).name || 'No job', c.phone || c.email].filter(Boolean).join(' · '), 'editcli', 'delcli', 'data-c="' + E(c.id) + '"'); });
+    h += '</div>';
+    U.forEach(function(u){ (u.pastTenants || []).forEach(function(x, i){
+      past += '<div class="rt-row" data-a="past" data-u="' + E(u.id) + '" data-i="' + E(x.id || 'i' + i) + '"><div class="n">' + E((x.tenant || {}).name || 'Tenant') + '<small>' + E([(job(u.jobId) || {}).name, u.name, (x.deleted ? 'Deleted ' : 'Moved out ') + dayTxt(x.movedOut)].filter(Boolean).join(' · ')) + '</small></div><div class="v" style="color:#0A84FF">Open</div></div>'; }); });
+    return h + (past ? '<div class="rt-h"><b>Past tenants</b></div><div class="rt-card">' + past + '</div>' : '');
   }
 
   /* ── tenant ── */
   function tenantSheet(u){
     var t = u.tenant || {};
     var o = sheet('<h3>Tenant</h3><div class="bp20-sub">' + E((job(u.jobId) || {}).name || '') + ' · ' + E(u.name) + '</div>'
-      + field('Unit name', 'unit', u.name, 'Unit') + field('Tenant name', 'name', t.name, 'Full name')
+      + nameFields(t) + field('Unit name', 'unit', u.name, 'Unit')
       + field('Cell', 'phone', t.phone, '(201) 555-0100', 'tel', 'tel') + field('Email', 'email', t.email, 'name@email.com', 'email', 'email')
       + field('Move-in date', 'moveIn', t.moveIn || '', '', 'date')
       + '<div class="rt-two"><div>' + field('Rent / month', 'rent', u.rent !== '' && u.rent != null ? (+u.rent).toFixed(2) : '', '$0.00', 'text', 'decimal') + '</div><div style="flex:0 0 96px">' + field('Due day', 'dueDay', u.dueDay || 1, '1', 'text', 'numeric') + '</div></div>'
@@ -35973,25 +36107,27 @@ html,body{background:var(--bg) !important}
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agContact" placeholder="Contact name" value="' + E((u.agency || {}).contact || '') + '"/></div><div><input class="bp20-in" data-f="agEmail" type="email" inputmode="email" placeholder="Invoice email" value="' + E((u.agency || {}).email || '') + '"/></div></div>'
       + '<div class="bp20-l" style="margin-top:18px">Emergency contact</div>' + '<input class="bp20-in" data-f="ecName" placeholder="Name" value="' + E(t.ecName || '') + '"/>'
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="ecRel" placeholder="Relation" value="' + E(t.ecRel || '') + '"/></div><div><input class="bp20-in" data-f="ecPhone" type="tel" inputmode="tel" placeholder="Cell" value="' + E(t.ecPhone || '') + '"/></div></div>'
-      + btns('Save', t.name ? 'Tenant moved out' : ''));
+      + btns('Save', t.name ? 'Tenant moved out' : '') + (t.name ? '<button type="button" class="bp20-rm" data-del="1" style="margin-top:0">Delete tenant</button>' : ''));
     o.addEventListener('click', function(e){
       if (e.target.closest('.bp20-no')) return o.remove();
+      u = unit(u.id) || u; t = u.tenant || {};   /* a sync may have replaced the record while the form was open */
+      if (e.target.closest('[data-del]')) { if (deleteTenant(u)) o.remove(); return; }
       if (e.target.closest('.bp20-rm')) {
         if (!confirm(t.name + ' moved out? The unit becomes vacant; the rent history is kept.' + (+u.deposit ? ' The ' + money(u.deposit) + ' deposit must go back within 30 days.' : ''))) return;
-        u.pastTenants = (u.pastTenants || []).concat([{ tenant: t, rent: u.rent, rentPays: u.rentPays || [], lease: u.lease || null, agency: u.agency || null, residents: u.residents || '', deposit: u.deposit || '', dep: u.dep || null, movedOut: today() }]);
-        if (+u.deposit) u.depReturns = (u.depReturns || []).concat([{ id: id(), tenant: t.name || '', phone: t.phone || '', email: t.email || '', amount: +u.deposit, interest: 0, moveOut: today(), forward: '', deductions: [], returned: null }]);
-        u.tenant = {}; u.agency = null; u.rentPays = []; u.lease = {}; u.residents = ''; u.deposit = ''; u.dep = {}; u.updatedAt = iso(); o.remove(); persist(); draw(); return;
+        o.remove(); vacate(u, false); return;
       }
       if (!e.target.closest('.bp20-go')) return;
+      var fn = nm1(val(o, 'first')), ln = nm1(val(o, 'last')), full = [fn, ln].filter(Boolean).join(' ');
+      if (!full && t.name) { say('Add a name. To take them out, use Tenant moved out or Delete tenant.'); return; }
       var agN = val(o, 'agName'), agA = num(val(o, 'agAmount'));   /* checked before anything is saved */
       if (agN && !(agA > 0 && agA <= (num(val(o, 'rent')) || 0))) { try { toast('Agency amount must be more than $0 and no more than the rent'); } catch(er){} return; }
       var dd = Math.max(1, Math.min(31, parseInt(val(o, 'dueDay'), 10) || 1));
       u.agency = agN ? { name: agN, contact: val(o, 'agContact'), email: val(o, 'agEmail'), amount: agA, from: val(o, 'agFrom') || ((u.agency || {}).from) || monKey(new Date()) } : null;
       u.name = tc(val(o, 'unit')) || u.name;
-      u.tenant = { name: tc(val(o, 'name')), phone: val(o, 'phone'), email: val(o, 'email'), moveIn: val(o, 'moveIn'), ecName: tc(val(o, 'ecName')), ecRel: val(o, 'ecRel'), ecPhone: val(o, 'ecPhone') };
+      u.tenant = { name: full, first: fn, last: ln, phone: val(o, 'phone'), email: val(o, 'email'), moveIn: val(o, 'moveIn'), ecName: tc(val(o, 'ecName')), ecRel: val(o, 'ecRel'), ecPhone: val(o, 'ecPhone') };
       u.residents = parseInt(val(o, 'residents'), 10) || '';
       u.rent = num(val(o, 'rent')); u.dueDay = dd; u.deposit = num(val(o, 'deposit')); u.updatedAt = iso();
-      o.remove(); persist(); draw(); try { toast('Tenant saved'); } catch(er){}
+      o.remove(); persist(); draw(); say(full ? 'Tenant saved' : 'Unit saved');
     });
   }
 
