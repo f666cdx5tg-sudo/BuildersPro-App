@@ -102,7 +102,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '6.9.100', **phone), run(b, 'Live Mac', 'desktop.html', '6.9.100', **mac), run(b, 'Beta iPhone', 'beta/index.html', '7.0.35', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '7.0.35', **mac))
+            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '6.9.101', **phone), run(b, 'Live Mac', 'desktop.html', '6.9.101', **mac), run(b, 'Beta iPhone', 'beta/index.html', '7.0.36', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '7.0.36', **mac))
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))
