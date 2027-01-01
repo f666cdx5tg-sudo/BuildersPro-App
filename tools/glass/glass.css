@@ -53,7 +53,8 @@ html #bp-boot{background:#0d1430 !important}
 html .card,html .kpi,html .eod-card,html .sync-bar,html .bp-area-box,html .bp-acc,html .bp-pst,html .bp-seg,html .bp-pm,html .job-card,html .rt-card,html .rt-sum div,html .note-card,html #bp-home-tiles>div,html #bp-home-notes>div+div{border-radius:16px}
 html .card:not([style*="background"]),html .card[style*="background:var(--card)"],html .kpi,html .eod-card,html .sync-bar,html .bp-area-box:not([style*="background"]),html .bp-acc,html .bp-pst,html .bp-seg,html .bp-pm,html .job-card:not([style*="background"]),html .rt-card,html .rt-sum div,html #bp-home-tiles>div,html #bp-home-notes>div+div,html #bp-save-chip:not(.tb-btn),html .fin-kpi-row>*{background:var(--gl) !important;border:1px solid var(--gl-edge) !important;box-shadow:var(--sh-1) !important;-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
 /* glass inside glass is only a tint: no second blur, so phones stay quick */
-html .card .card,html .card .bp-cl-row,html .bp-cl-row:not([style*="background"]),html [id^="cli-"]:not([style*="background"]),html .list-item:not([style*="background"]),html #bp-onsite-card .card{background:var(--card2) !important;border-color:var(--border) !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html .card .card,html .card .bp-cl-row,html .list-item:not([style*="background"]),html #bp-onsite-card .card{background:var(--card2) !important;border-color:var(--border) !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html .bp-cl-row:not([style*="background"]),html [id^="cli-"]:not([style*="background"]){background:var(--gl) !important;border-color:var(--border) !important}html .card .bp-cl-row,html .view .bp-cl-row{background:var(--card2) !important}
 /* ── glass: bars ── */
 html .topbar:is(header),html .sidebar,html .detail-header,html .screen > div[style*="sticky"],html .screen-header,html #bp-rent .rt-top{background:var(--gl-bar) !important;border-color:var(--gl-edge) !important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 /* ── glass: things that float over the work ── */
@@ -121,6 +122,7 @@ html #bp-dock:has(#bp-dock-add[hidden]){right:64px}
 html body:has(#bp-dock-add:not([hidden])) #bp-voice-fab:not([data-moved]){right:calc(86px / var(--bp-zoom,1)) !important;bottom:calc(18px / var(--bp-zoom,1)) !important}
 html #spend-by-category-wrap .progress-fill{background:var(--calm) !important}html header.topbar .tb-btn{box-shadow:none !important}
 html #bp-scout .sc-hd-name{font-size:16px !important;background:none !important;-webkit-text-fill-color:var(--text) !important}html #bp-scout .sc-chip.on{background:var(--hot) !important;color:var(--hot-ink) !important}
+html body:has(#bp-dock-add[hidden]) #bp-voice-fab:not([data-moved]){right:calc(10px / var(--bp-zoom,1)) !important;bottom:calc(10px / var(--bp-zoom,1)) !important}
 html #bp-voice-fab{background:var(--gl-float) !important;border:1px solid var(--gl-edge) !important;color:var(--text) !important;box-shadow:var(--sh-1) !important}
 html #bp-rent .rt-body>.rt-acts:first-child,html #bp-rent .rt-g>.rt-acts:first-child{flex-wrap:wrap}
 html #bp-rent .rt-acts>.rt-add{flex:1 1 auto}
@@ -144,7 +146,7 @@ html .view-header{margin-bottom:16px}
 html .tbl th{color:var(--muted)}html .tbl tr:hover td{background:rgba(255,255,255,.05)}
 html .btn{border-radius:12px}
 /* two colors: one bright button on a page, the rest are calm */
-html .btn-primary,html .btn-pink,html #view-finance .view-actions .btn:first-child{background:var(--hot) !important;border-color:transparent !important;color:var(--hot-ink) !important;box-shadow:0 8px 22px -8px rgba(var(--hot-rgb),.7)}
+html .btn-primary,html .btn-pink,html #view-finance .view-actions .btn:first-child,html #view-documents .view-actions .btn:last-child{background:var(--hot) !important;border-color:transparent !important;color:var(--hot-ink) !important;box-shadow:0 8px 22px -8px rgba(var(--hot-rgb),.7)}
 html #view-calendar .view-actions [onclick*="Due"],html #s-calendar [onclick*="Due Date"]{background:var(--card2) !important;border:1px solid var(--border) !important;color:var(--text) !important;box-shadow:none}
 html .bp-kpi-num,html .kpi-val,html #bp-onsite-card [style*="grid-template-columns"]>[data-onsite]>div:first-child,html #bp-home-tiles>div>div:nth-child(2){color:var(--text) !important}
 html .bp-hot{color:var(--tx-hot) !important}
