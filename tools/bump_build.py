@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """One step for every shipped change (Stan, Dec 15 2026: "update build #'s for each change so i can
 monitor each build"). Bumps, all together:
-  - APP_VERSION in index.html + desktop.html (6.9.x -> 6.9.x+1) and beta (7.0.x -> 7.0.x+1)
+  - APP_VERSION in all four files, live and beta on the same number. Stan, Dec 31 2026: "new build version #8.0.
+    we have 10 builds per version number": 8.0, 8.1 ... 8.9, then 9.0
   - APP_BUILD in all four files and CURRENT_PROJECT_VERSION in native/project.yml (+1)
   - MARKETING_VERSION in native/project.yml
   - the version strings the current tests expect
-The app shows only the version:  v6.9.79 W  (W web / X Xcode app). Stan, Dec 15: "should be version updates".
+The app shows only the version:  v8.0 W  (W web / X Xcode app). Stan, Dec 15: "should be version updates".
 APP_BUILD is kept in the code (and native CURRENT_PROJECT_VERSION, which the App Store needs) but not shown.
-Run:  python3 tools/bump_build.py"""
-import os, re, glob
+Run:  python3 tools/bump_build.py          (or give the number yourself: python3 tools/bump_build.py 8.0)"""
+import os, re, sys, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(f): return open(os.path.join(ROOT, f), encoding='utf-8').read()
 def wr(f, s): open(os.path.join(ROOT, f), 'w', encoding='utf-8').write(s)
-def nxt(v): p = v.split('.'); p[-1] = str(int(p[-1]) + 1); return '.'.join(p)
+def nxt(v):
+    a, b = map(int, v.split('.'))   # ten builds per version number
+    return '%d.%d' % ((a, b + 1) if b < 9 else (a + 1, 0))
 live = re.search(r"^var APP_VERSION = '([^']+)';", rd('index.html'), re.M).group(1)
 beta = re.search(r"^var APP_VERSION = '([^']+)';", rd('beta/index.html'), re.M).group(1)
 yml = rd('native/project.yml'); build = int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', yml).group(1))
-L, B, N = nxt(live), nxt(beta), build + 1
+L = sys.argv[1] if len(sys.argv) > 1 else nxt(live)
+assert re.fullmatch(r'\d+\.\d', L), 'version must look like 8.0'
+B, N = L, build + 1
 for f, old, new in [('index.html', live, L), ('desktop.html', live, L), ('beta/index.html', beta, B), ('beta/desktop.html', beta, B)]:
     s = rd(f)
     s = re.sub(r"^var APP_VERSION = '[^']+';", "var APP_VERSION = '%s';" % new, s, count=1, flags=re.M)
