@@ -142,12 +142,13 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch()
-            for width in (375, 402, 440):
-                for zoom in (1.0, 1.15, 1.3, 1.45):
-                    await run_field(b, width, zoom, 'dark' if zoom in (1.15, 1.45) else 'light', report)
-            await run_field(b, 820, 1.15, 'light', report)      # iPad
-            for width in (1280, 1440):
-                await run_desk(b, width, 'light' if width == 1440 else 'dark', report)
+            jobs = [run_field(b, w, z, 'dark' if z in (1.15, 1.45) else 'light', report) for w in (375, 402, 440) for z in (1.0, 1.15, 1.3, 1.45)]
+            jobs.append(run_field(b, 820, 1.15, 'light', report))      # iPad
+            jobs += [run_desk(b, w, 'light' if w == 1440 else 'dark', report) for w in (1280, 1440)]
+            gate = asyncio.Semaphore(6)                                 # six screens at a time, same checks
+            async def one(j):
+                async with gate: await j
+            await asyncio.gather(*[one(j) for j in jobs])
             await b.close()
     finally:
         srv.terminate()

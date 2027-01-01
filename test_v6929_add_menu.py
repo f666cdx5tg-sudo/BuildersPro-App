@@ -58,7 +58,7 @@ async def field(b, theme):
     ok(not EMOJI.search(await pg.inner_text('#bp-addm')), name + ': no emoji in the menu')
     ok(await pg.evaluate("document.querySelectorAll('#bp-addm svg').length") >= 6, name + ': line icons on every choice')
     sz = await pg.evaluate("[...document.querySelectorAll('#bp-dock button')].filter(b=>!b.hidden).map(b=>{var r=b.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)})")
-    ok(len(set(sz)) == 1 and sz[0] in ('48x48','42x42'), name + ': dock buttons stay round and even while open %s' % sz)
+    ok(set(sz) == {'48x48', '64x64'}, name + ': dock buttons stay round and even while open %s' % sz)
     ok(await pg.evaluate("getComputedStyle(document.getElementById('bp-dock')).opacity") == '1', name + ': dock stays up while the menu is open')
     # Expense
     await pick(pg, 'Expense')

@@ -203,7 +203,7 @@ async def ledger(b, name, url):
     ok(['#3', 180] in r2[0] and r2[1] == 400 and r2[2] == 0 and r2[3] == 640 and r2[4], name + ': space→unit sets its repairs; Building line counts in the total ' + str(r2))
     host = '#modal-room-detail' if 'desktop' in url else '#s-room-detail'
     await pg.evaluate("openRoomDetail('rk')"); await pg.wait_for_timeout(700)
-    chips = await pg.evaluate("[].map.call(document.querySelectorAll('%s #rd-sp-unit [data-su]'), function(b){ return [b.textContent, b.style.background.indexOf('rgb(10, 132, 255)') >= 0 || b.style.background === '#0A84FF']; })" % host)
+    chips = await pg.evaluate("[].map.call(document.querySelectorAll('%s #rd-sp-unit [data-su]'), function(b){ return [b.textContent, b.style.background.indexOf('rgb(10, 132, 255)') >= 0 || b.style.background === '#0A84FF' || /--hot/.test(b.style.background)]; })" % host)
     ok([c[0] for c in chips] == ['#2', '#3', 'Building'] and chips[1][1], name + ': space shows Belongs to #2 · #3 · Building (#3 picked) ' + str(chips))
     await pg.click(host + ' #rd-sp-unit [data-su=building]'); await pg.wait_for_timeout(200)
     ok(await pg.evaluate("DB.rooms.find(function(r){ return r.id === 'rk'; }).unitId") == 'building', name + ': tapping Building moves the space to the building')

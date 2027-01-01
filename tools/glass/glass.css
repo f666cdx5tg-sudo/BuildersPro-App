@@ -9,7 +9,8 @@
    Grid    steps of 8: 16 at the sides, 12 between things on a phone, 16 on the Mac.
    Text    13, 16 and 28. glass.js holds every size on screen to these three. Printed papers are not touched.
    Color   two: midnight blue for everything, bright amber for what matters (the main button, money over budget, late, still open).
-           Only the calendar's key and the plan drawing tools keep their own colors, because there the color is the information.
+           Only the calendar's key, the plan drawing tools, Save/Move/Delete on a slid row and the good/fair/bad dots keep their own colors,
+           because there the color is the information.
    Thumb   the main button sits in the bottom right corner on a phone and never hides. */
 :root{--bp-art:url("@@wide_dark@@");--t-s:13px;--t-m:16px;--t-l:28px;
   --card:rgba(16,22,46,.72);--card2:rgba(255,255,255,.085);--border:rgba(255,255,255,.14);--muted:#b9c1d9;--faint:#a3acc8;--text:#f5f6fa;
@@ -107,11 +108,21 @@ html #bp-onsite-card [style*="grid-template-columns"]>[data-onsite]{padding:12px
 html #bp-onsite-card [style*="grid-template-columns"]>[data-onsite]::after,html #bp-home-tiles>div::after{margin-top:auto}
 html #bp-home-tiles>div{display:flex;flex-direction:column;gap:4px}
 /* a Jobs card on the phone shows only lines that hold something */
-html #s-jobs .job-name~div:has(>span[style*="opacity:.4"]:only-child){display:none}
+html #s-jobs .bp-blank{display:none}
 /* rows that slide for Edit and Delete are solid, so the buttons under them stay hidden until you slide */
 html .sc-swr>.sc-front,html .bp-doc-swipe>:last-child{background:var(--gl-solid) !important}
 html #bp-scout .sc-hd-time{font-size:16px !important;font-weight:700 !important;color:var(--text) !important}html #bp-scout .sc-hd{border-image:none !important;border-color:var(--gl-edge) !important}html #bp-scout .sc-hd::after{background:var(--gl-edge) !important}
 html #bp-scout .sc-chip{border-color:var(--gl-edge) !important}html #bp-scout .sc-hint{color:var(--text)}
+html #modal-room-detail .sec-hdr{white-space:nowrap;letter-spacing:0 !important}
+/* ── larger text (Settings) on a phone: tighter insides, and short lines go to a second row instead of being cut ── */
+html[data-big] .bp-area-box{padding:12px 8px 8px !important}
+html[data-big] .bp-area-box div[style*="nowrap"]{flex-wrap:wrap !important;gap:4px !important}
+html[data-big] .bp-area-box div[style*="nowrap"]>span[style*="auto"]{margin-left:0 !important}
+html[data-big] #s-punch div[style*="nowrap"][style*="margin-top:2px"],html[data-big] #s-punch div[style*="nowrap"][style*="font-weight:900"]:not([data-bp-fs0]){white-space:normal !important}
+html[data-big] .bp-pmrow,html[data-big] .bp-sort-h{flex-wrap:wrap}
+html[data-big] .bp-pmrow .bp-pm{min-width:116px !important;padding-left:8px;padding-right:0}
+html[data-big] .bp-pmrow .bp-pm-t{font-size:13px;white-space:nowrap !important}
+html[data-big] .bp-cl-row,html[data-big] [id^="cli-"]{padding-left:8px !important;padding-right:8px !important;gap:8px !important}
 /* ── the main button is where the thumb is: bottom right, bigger, bright, always there ── */
 html #bp-dock{right:10px;opacity:1 !important;transform:none !important;pointer-events:none !important}
 html #bp-dock button{transition:opacity .2s;opacity:0;pointer-events:none}

@@ -60,7 +60,7 @@ async def main():
             ok('1 to do' in card and 'Signed contract' in card, 'card shows 1 to do (signed contract): ' + card.replace('\n', ' | ')[:160])
             pos = await pg.evaluate("""()=>{var h=document.querySelector('#s-job-detail .detail-header');return h.nextElementSibling&&h.nextElementSibling.id}""")
             ok(pos == 'bsp-ready', 'card sits right under the job header')
-            red = await pg.evaluate("""()=>[...document.querySelectorAll('#bsp-ready span')].some(s=>s.style.background==='rgb(255, 69, 58)')""")
+            red = await pg.evaluate("""()=>[...document.querySelectorAll('#bsp-ready span')].some(s=>s.style.background==='rgb(255, 69, 58)'||/--hot/.test(s.style.background))""")
             ok(red, 'open item shows a red dot')
             await pg.screenshot(path='/tmp/v610_card.png')
 

@@ -29,7 +29,7 @@
       return fill ? (warm || h > 190 && h < 250 ? 'var(--hot)' : 'var(--calm)') : warm ? 'var(--tx-hot)' : 'var(--tx-calm)';
     });
   }
-  var KEEP = /swatch|sc-dot|palette|markup|legend|\.cal|cal-|calendar|bp-pl|\.pl-|glass-look|crayon|#bp-plans/i;
+  var KEEP = /swatch|sc-dot|bp-pill|palette|markup|legend|\.cal|cal-|calendar|bp-pl|\.pl-|glass-look|crayon|#bp-plans/i;
   var TXT = ['color', 'stroke', 'fill', 'caret-color'], FIL = ['background', 'background-color', 'background-image', 'box-shadow', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline', 'outline-color'];
   function put(st, p, w){ st.setProperty(p, w, st.getPropertyPriority(p)); }
   function fit(st, sel){ if (!st) return;
@@ -38,17 +38,45 @@
     FIL.forEach(function(p){ var v = st.getPropertyValue(p); if (v && v.indexOf('url(') < 0 && (w = paint(v, 1)) !== v) { put(st, p, w); if (/^back/.test(p) && w.indexOf('var(--hot)') >= 0) hot = 1; } });
     TXT.forEach(function(p){ var v = st.getPropertyValue(p); if (!v) return; if (hot && p === 'color') return put(st, p, 'var(--hot-ink)'); if ((w = paint(v)) !== v) put(st, p, w); });
   }
+  /* kept as they were: Save green, Move yellow, Delete red on a slid row, and the good, fair, bad dots in Property Scout. */
   /* inline styles are changed as text, so nothing else in them is rewritten (other parts of the app look for that text) */
+  /* Names stay whole on one line (his rule from v2.96 and v6.9.32). The app steps a long name down until it fits, so here it goes
+     16, then 13, and only a name that still does not fit at 13 goes smaller. */
+  function named(el){ return (el.dataset.bpFs0 || el.dataset.bpFitBase || el.classList.contains('bp-fit1')) && !el.hasAttribute('data-bp-wrap') && el.style.fontSize; }
+  /* all waiting names together: write, then read once, then write. One at a time made a long punch list slow. */
+  var wait = [];
+  function snug(el){ if (wait.indexOf(el) < 0) wait.push(el); }
+  function px(el, n){ el.style.setProperty('font-size', n + 'px', el.style.getPropertyPriority('font-size')); }
+  function fitAll(){
+    if (!wait.length) return;
+    var L = wait; wait = [];
+    L = L.filter(function(el){ return el.isConnected && el.clientWidth && !(el.__g81 === el.getAttribute('style') && el.__w81 === el.clientWidth); });
+    function over(el){ var b = el.parentElement, r = b && el.getBoundingClientRect().right - b.getBoundingClientRect().right, w = el.scrollWidth - el.clientWidth;
+      if (!w && b && el.clientWidth >= b.clientWidth - 1 && getComputedStyle(el).display === 'inline-block') w = .5;   /* part of a pixel over still draws the … */
+      return Math.max(w, r > 1.5 ? r : 0); }
+    function pass(list, size){ list.forEach(function(el){ px(el, size(el)); }); return list.filter(function(el){ return (el.__o81 = over(el)) > 0; }); }
+    var left = pass(L, function(el){ return step(+(el.dataset.bpFs0 || el.dataset.bpFitBase) || 22); });
+    left = pass(left, function(){ return 16; }); left = pass(left, function(){ return 13; });
+    left.forEach(function(el){ el.__f81 = Math.max(8, Math.floor(26 * el.clientWidth / (el.clientWidth + el.__o81)) / 2); });
+    left = pass(left, function(el){ return el.__f81; });
+    left.forEach(function(el){ px(el, Math.max(8, el.__f81 - .5)); if (el.__f81 <= 8 && !el.title) el.title = el.textContent.replace(/\s+/g, ' ').trim(); });
+    L.forEach(function(el){ el.__g81 = el.getAttribute('style'); el.__w81 = el.clientWidth; });
+  }
+  /* a row can get narrower after its name was sized (a photo button arrives later), so look again once things settle */
+  function again(){ [].forEach.call(document.querySelectorAll('[data-bp-fs0],[data-bp-fit-base],.bp-fit1'), function(el){ if (el.scrollWidth > el.clientWidth && named(el)) snug(el); }); fitAll(); }
   function inl(el){
     var a = el.getAttribute('style'); if (!a || !/font|#|rgb|--/.test(a)) return;
     var z = a.replace(/((?:^|;)\s*font-size\s*:\s*)([^;!]+)/g, function(x, p, v){ return p + size(v); }).replace(/((?:^|;)\s*font\s*:[^;]*?)([\d.]+px)/g, function(x, p, v){ return p + size(v); });
-    if (/[#(]/.test(z) && !KEEP.test(String(el.className && el.className.baseVal === undefined ? el.className : '') + ' ' + (el.id || '')) && !(el.closest && el.closest('#calendar-grid-wrap,.cal-legend,#view-calendar [style*="flex-wrap"]>span,#s-calendar [style*="flex-wrap"]>span,#bp-plans,canvas,.sc-dot,[class*="swatch"],[class*="markup"],[id*="markup"],[id*="drawing"]')) && !(el.hasAttribute('data-color') || /\bcolor\b/i.test(el.getAttribute('onclick') || ''))) {
+    if (/[#(]/.test(z) && !KEEP.test(String(el.className && el.className.baseVal === undefined ? el.className : '') + ' ' + (el.id || '')) && !(el.closest && el.closest('#calendar-grid-wrap,.cal-legend,#view-calendar [style*="flex-wrap"]>span,#s-calendar [style*="flex-wrap"]>span,#bp-plans,canvas,.sc-dot,.bp-pill,[class*="swatch"],[class*="markup"],[id*="markup"],[id*="drawing"]')) && !(el.hasAttribute('data-color') || /\bcolor\b/i.test(el.getAttribute('onclick') || ''))) {
       var hot = 0;
       z = z.replace(/((?:^|;)\s*(?:background|border|outline|box-shadow)[\w-]*\s*:)([^;]*)/g, function(x, p, v){ if (/url\(/.test(v)) return x; var w = paint(v, 1); if (/back/.test(p) && /var\(--hot\)/.test(w)) hot = 1; return p + w; });
       z = z.replace(/((?:^|;)\s*(?:color|stroke|fill)\s*:)([^;]*)/g, function(x, p, v){ return p + (hot && /color/.test(p) ? 'var(--hot-ink)' + (/!/.test(v) ? ' !important' : '') : paint(v)); });
     }
+    if (named(el)) { if (el.__g81 === a) return; if (z !== a) el.setAttribute('style', z); return snug(el); }
     if (z !== a) el.setAttribute('style', z);
   }
+  /* Jobs cards on the phone: a line that only says "—" is left out. Done here because the same rule in CSS (:has) made every screen slow. */
+  function blank(){ [].forEach.call(document.querySelectorAll('#s-jobs .job-name~div'), function(d){ var k = d.children, on = k.length === 1 && k[0].nodeName === 'SPAN' && /opacity:\s*0?\.4/.test(k[0].getAttribute('style') || ''); if (d.classList.contains('bp-blank') !== on) d.classList.toggle('bp-blank', on); }); }
   function rules(list){ for (var i = 0; i < list.length; i++) { var r = list[i]; if (r.media && /print/.test(r.media.mediaText)) continue; if (r.style) fit(r.style, r.selectorText); if (r.cssRules && r.cssRules.length) rules(r.cssRules); } }
   function sheet(el){ try { if (el.sheet && el.id !== 'bp-glass-look') rules(el.sheet.cssRules); } catch(e){} }
   function tree(n){
@@ -58,11 +86,11 @@
     var q = n.querySelectorAll('[style],style');
     for (var i = 0; i < q.length; i++) q[i].nodeName === 'STYLE' ? sheet(q[i]) : inl(q[i]);
   }
-  function all(){ [].forEach.call(document.querySelectorAll('style'), sheet); tree(document.body); }
+  function all(){ [].forEach.call(document.querySelectorAll('style'), sheet); tree(document.body); blank(); fitAll(); }
   all();
   /* ── numbers as charts. Only CSS classes and a width are added; the number itself and its tap stay as they were. ── */
-  var $ = function(q){ return [].slice.call(document.querySelectorAll(q)); }, later_t = 0;
-  function later(){ if (!later_t) later_t = setTimeout(function(){ later_t = 0; try { charts(); } catch(e){ console.warn('[BP] charts', e); } }, 80); }
+  var $ = function(q){ return [].slice.call(document.querySelectorAll(q)); }, later_t = 0, settle_t = 0;
+  function later(){ if (!later_t) later_t = setTimeout(function(){ later_t = 0; try { again(); charts(); } catch(e){ console.warn('[BP] charts', e); } }, 80); clearTimeout(settle_t); settle_t = setTimeout(again, 500); }
   function set(el, k, v){ if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); }
   function cls(el, c, on){ if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); }
   function num(t){ var m = String(t).replace(/[,\s]/g, '').match(/([-−(]?)\$?([-−]?)([\d.]+)([kKmM]?)/); return m ? (m[1] || m[2] ? -1 : 1) * parseFloat(m[3]) * (/k/i.test(m[4]) ? 1e3 : /m/i.test(m[4]) ? 1e6 : 1) : null; }
@@ -76,7 +104,9 @@
   /* tiles on one scale: the longest bar is the largest amount */
   function scale(tiles, pick){ var v = tiles.map(function(t){ var e = t.querySelector(pick); return e ? num(e.textContent) : null; }), top = Math.max.apply(0, v.map(function(x){ return Math.abs(x || 0); }));
     tiles.forEach(function(t, i){ var e = t.querySelector(pick); if (v[i] === null) return; cls(e, 'bp-hot', v[i] < 0); bar(t, Math.abs(v[i]), top, v[i] < 0); }); return v; }
+  function big(){ var z = 1; try { z = parseFloat(localStorage.getItem('bp_zoom')) || 1; } catch(e){} var h = document.documentElement, v = z > 1.1 ? '1' : null; if (h.getAttribute('data-big') !== v) v ? h.setAttribute('data-big', v) : h.removeAttribute('data-big'); }
   function charts(){
+    big();
     if (typeof DB === 'undefined' || !DB) return;
     var id = ''; try { id = bpActiveJob() || ''; } catch(e){}
     var mine = function(l){ return (l || []).filter(function(x){ return x && (!id || x.jobId === id); }); };
@@ -111,7 +141,7 @@
     for (var i = 0; i < ms.length; i++) { var m = ms[i];
       if (m.type === 'attributes') { if (m.target.style) inl(m.target); }
       else for (var j = 0; j < m.addedNodes.length; j++) tree(m.addedNodes[j]); }
-    later();
+    blank(); fitAll(); later();
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   window.addEventListener('load', all);
   window.bpTextSteps = step;
