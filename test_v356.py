@@ -15,9 +15,9 @@ async def main():
             await pg.evaluate("(function(){var l=document.getElementById('bp-lock'); if(l) l.remove();})()")
             await pg.wait_for_timeout(4200)   # let the start-up reveal finish
             on = lambda: pg.evaluate("document.getElementById('bp-dock').classList.contains('bp-dock-on')")
-            op = lambda: pg.evaluate("parseFloat(getComputedStyle(document.getElementById('bp-dock')).opacity)")
+            op = lambda: pg.evaluate("parseFloat(getComputedStyle(document.getElementById('bp-dock-menu')).opacity)")
             ok(not await on(), 'dock should be hidden at rest')
-            await pg.wait_for_timeout(300); ok(await op() < 0.1, 'hidden dock should be fully faded')
+            await pg.wait_for_timeout(300); ok(await op() < 0.1, 'hidden dock buttons should be fully faded (v8.1: only the main + stays)')
             await pg.evaluate("showScreen('s-jobs')"); await pg.wait_for_timeout(300)
             ok(await on(), 'changing screen should show the dock briefly')
             await pg.wait_for_timeout(3600); ok(not await on(), 'dock should hide again after ~3 s')
