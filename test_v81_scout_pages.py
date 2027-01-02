@@ -107,7 +107,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(); phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '8.1', **phone), run(b, 'Live Mac', 'desktop.html', '8.1', **mac), run(b, 'Beta iPhone', 'beta/index.html', '8.1', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '8.1', **mac)); await b.close()
+            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '8.2', **phone), run(b, 'Live Mac', 'desktop.html', '8.2', **mac), run(b, 'Beta iPhone', 'beta/index.html', '8.2', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '8.2', **mac)); await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))
     if fails: raise SystemExit(1)

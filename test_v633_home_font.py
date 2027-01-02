@@ -30,7 +30,7 @@ async def main():
             await pg.evaluate("showScreen('s-home'); bpRenderAttention()"); await pg.wait_for_timeout(500)
             r = await pg.evaluate("""() => { var s = document.querySelector('#home-attention [data-attn="over"] span[data-bp-wrap]'); if (!s) return null; var c = getComputedStyle(s);
                 return { fs: parseFloat(c.fontSize), ws: c.whiteSpace, full: s.scrollWidth <= s.clientWidth + 1, text: s.textContent }; }""")
-            ok(r and r['fs'] >= 17, 'attention text is 17px or larger (%s)' % (r and r['fs']))
+            ok(r and r['fs'] >= 16, 'attention text is 16px, the middle size (v8.1), or larger (%s)' % (r and r['fs']))
             ok(r and r['ws'] == 'normal' and r['full'] and 'over budget' in r['text'], 'the whole alert shows, wrapping if needed (%s)' % (r and r['text']))
             # away 11 minutes inside a space -> Home
             await pg.evaluate("openRoomDetail('r1')"); await pg.wait_for_timeout(500)
