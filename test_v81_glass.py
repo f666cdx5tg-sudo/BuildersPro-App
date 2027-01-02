@@ -12,7 +12,7 @@ DB.invoices=[{id:'i1',jobId:'j1',number:'INV-1',client:'Dana Hill',amount:4000,s
 DB.expenses=[{id:'x1',jobId:'j1',vendor:'Store',desc:'Lumber',category:'Materials',amount:2500,date:'2026-12-18',created:t,updatedAt:t}];
 try{bpSetActiveJob('j1',true)}catch(e){} try{renderAll()}catch(e){} return 1}"""
 AUDIT = r"""()=>{const o={sizes:{},off:[]};const w=document.createTreeWalker(document.body,4);let n;
-while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const e=n.parentElement;if(/SCRIPT|STYLE|OPTION/.test(e.nodeName)||e.closest('svg,canvas,#calendar-grid-wrap'))continue;const g=document.createRange();g.selectNodeContents(n);const r=g.getBoundingClientRect(),c=getComputedStyle(e);if(r.width<2||r.height<2||r.bottom<0||r.top>innerHeight||r.left>=innerWidth||r.right<0||c.visibility=='hidden')continue;
+while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const e=n.parentElement;if(/SCRIPT|STYLE|OPTION/.test(e.nodeName)||e.closest('svg,canvas,#calendar-grid-wrap,#home-greeting,#info-time'))continue;const g=document.createRange();g.selectNodeContents(n);const r=g.getBoundingClientRect(),c=getComputedStyle(e);if(r.width<2||r.height<2||r.bottom<0||r.top>innerHeight||r.left>=innerWidth||r.right<0||c.visibility=='hidden')continue;
 o.sizes[c.fontSize]=(o.sizes[c.fontSize]||0)+1;}
 if(document.documentElement.scrollWidth>innerWidth+1)o.off.push('page '+document.documentElement.scrollWidth);return o}"""
 PHONE = [("home", "showScreen('s-home')"), ("jobs", "showScreen('s-jobs')"), ("job", "openJobDetail('j1')"), ("punch", "showScreen('s-punch')"), ("money", "showScreen('s-finance')"), ("calendar", "showScreen('s-calendar')")]
@@ -40,6 +40,7 @@ async def one(b, url, w, h, touch, steps):
         await p.evaluate("showScreen('s-home')"); await p.wait_for_timeout(400)
         mic = await p.evaluate("()=>{const c=getComputedStyle(document.getElementById('bp-voice-fab'));return c.backgroundImage+c.backgroundColor}"); m = re.search(r'rgba?\((\d+), (\d+), (\d+)', mic)
         ok(m and int(m[1]) > 180 and int(m[1]) > 2 * int(m[2]), tag + ': the mic is still red ' + mic[:80])
+        g = await p.evaluate("['home-greeting','info-time'].map(i=>{const c=getComputedStyle(document.getElementById(i));return c.fontSize+' '+c.fontWeight}).join()"); ok(g == '32px 700,30px 700', tag + ': greeting and clock at their 8.0 size, bold %s' % g)
         ok(await p.evaluate(W, '#bp-onsite-card [data-onsite="punch"]') == 75, tag + ': punch bar is 3 of 4')
         ok(await p.evaluate(W, '#bp-onsite-card [data-onsite="money"]') == 25, tag + ': money bar is 25% spent')
         await p.evaluate("showScreen('s-finance')"); await p.wait_for_timeout(1000)
