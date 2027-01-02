@@ -1727,8 +1727,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ══ VERSION ═════════════════════════════════════════════════ bump on every shipped change, both apps together */
-var APP_VERSION = '8.4';
-var APP_BUILD = '169';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '8.5';
+var APP_BUILD = '170';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -36113,6 +36113,9 @@ html .view-title,html .topbar-title{font-weight:800 !important;letter-spacing:-.
 html #bp-onsite-card,html #view-dashboard #dash-jobs>.card:first-child{background:var(--gl-focus) !important;border:1px solid var(--gl-edge2) !important;border-radius:24px !important;box-shadow:var(--sh-2) !important;}
 /* Stanley, Jan 2 2027: "Enlarge and bold greeting. Restore it to original size that was in 8.0": 32 and 30, the only words on Home outside the three sizes */
 html #home-greeting{font-size:32px !important;font-weight:700 !important;letter-spacing:-.035em !important;line-height:1.1 !important}html #info-time{font-size:30px !important;font-weight:700 !important;letter-spacing:-.03em !important;min-width:0 !important}
+/* Stanley, Jan 2 2027: greeting level with the logo, clock tight right under it, the address line gets the whole width */
+html #bp-hd-top{display:grid !important;grid-template-columns:auto minmax(0,1fr);align-items:start !important;column-gap:12px !important;row-gap:0 !important;margin-bottom:4px !important}
+html #bp-hd-top>:first-child{grid-column:1;grid-row:1/3}html #bp-hd-top>#home-greeting{grid-column:2;grid-row:1;margin-top:3px}html #bp-hd-top>#info-time{grid-column:2;grid-row:2;justify-self:end;margin:0 !important;line-height:1.05 !important}html #bp-hd-top>.bp-burger{grid-column:3;grid-row:1/3}
 html #info-loc-text{overflow-wrap:normal !important;word-break:normal !important}
 html #bp-onsite-card>div>div>div[style*="28px"]{font-size:16px !important}
 html #bp-onsite-card>div>div[style*="28px"]{white-space:normal !important;overflow:visible !important;text-wrap:balance}
@@ -36134,7 +36137,9 @@ html #bp-daily-bar button{background:var(--gl) !important;border:1px solid var(-
 html #view-dashboard .kpi-val{font-weight:700;line-height:1.1}
 
 /* ── grid: phone and iPad ── */
-html #home-date{margin-left:0 !important}
+/* address, date and weather: one column for the pictures (20), one for the words (28 from the edge) */
+html #bp-hd-pin{width:20px !important;height:16px !important}html #home-date{margin-left:28px !important}
+html #info-weather-icon{width:20px;display:inline-flex !important;justify-content:center}html #info-weather-icon svg{width:20px !important;height:20px !important;margin:0 !important}
 html .kpi-row{gap:16px}
 /* ── the same spacing everywhere: 16 at the sides, between cards and inside them; 8 between small tiles and buttons ── */
 html .screen #bp-onsite-card,html #bp-daily-bar,html .screen #bp-home-tiles{margin-top:16px !important}
