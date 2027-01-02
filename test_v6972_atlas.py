@@ -60,7 +60,7 @@ async def run(b, name, url, ver, **kw):
     await pg.evaluate("bpScoutOpen(%r)" % pid)
     for _ in range(30):
         await pg.wait_for_timeout(300)
-        if await pg.evaluate("!!(DB.prospects.find(x=>x.id===%r).atlas||{}).at && !document.querySelector('#sc-atlas [data-a=atlas][disabled]')" % pid): break
+        if await pg.evaluate("!!(DB.prospects.find(x=>x.id===%r).atlas||{}).at " % pid): break
     A = await pg.evaluate("DB.prospects.find(x=>x.id===%r).atlas" % pid)
     ok(bool(A) and not A.get('err'), name + ': Atlas ran by itself when the property opened')
     ok(A and A.get('opa') == '291261900', name + ': found the OPA account from the address')
@@ -68,6 +68,8 @@ async def run(b, name, url, ver, **kw):
     ok(A and A['viol']['court'] and A['viol']['balance'], name + ': court case + balance due flagged')
     ok(A and A['zoning']['base'] == 'RM-1' and len(A['zoning']['overlays']) == 2, name + ': zoning RM-1 + 2 overlays')
     ok(A and len(A['unsafe']) == 1 and len(A['permits']) == 1, name + ': unsafe list + permits')
+    await pg.wait_for_timeout(500); al = await pg.evaluate("(document.querySelector('[data-a=atlgo]')||{}).innerText||''")
+    await pg.evaluate("document.querySelector('#bp-scout [data-sec=city]').click()"); 
     txt = await pg.evaluate("document.getElementById('sc-atlas').innerText")
     ok('3 OPEN VIOLATIONS' in txt, name + ': card leads with 3 OPEN VIOLATIONS')
     ok('UNSAFE building' in txt and 'ROOF REPAIR' in txt and 'WINDOW GLAZING' in txt, name + ': unsafe banner + each open violation listed')
@@ -76,19 +78,16 @@ async def run(b, name, url, ver, **kw):
     ok('GAMBLE GARY L SR' in txt and '$263,500.00' in txt and 'owner lives elsewhere' in txt, name + ': owner, market value, absentee owner')
     ok('nominal' in txt, name + ': $1 sale marked as not a market sale')
     ok(await pg.evaluate("[...document.querySelectorAll('#sc-atlas a')].map(a=>a.href).join(' ').includes('atlas.phila.gov') && [...document.querySelectorAll('#sc-atlas a')].some(a=>a.href.includes('property.phila.gov/?p=291261900'))"), name + ': Atlas + taxes-owed links')
-    al = await pg.evaluate("(document.querySelector('[data-a=atlgo]')||{}).innerText||''")
     ok('UNSAFE' in al and '3 open L&I violations' in al, name + ': red alert line at the top of the property')
     P = await pg.evaluate("(()=>{const p=DB.prospects.find(x=>x.id===%r);return {year:p.year,sqft:p.sqft,zip:p.zip}})()" % pid)
     ok(P['year'] == '1915' and P['sqft'] == '2232', name + ': blank year + sq ft filled from the city file')
-    order = await pg.evaluate("[...document.querySelectorAll('#bp-scout .sc-card .sc-h')].map(e=>e.textContent.split(' ')[0]).slice(0,5).join('|')")
-    ok('Property|Atlas' in order, name + ': Atlas card sits right under Property (' + order + ')')
     ok(await pg.evaluate("[...document.querySelectorAll('#sc-atlas .sc-arow .v')].every(e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth+1})"), name + ': no city value runs off the screen')
     await pg.evaluate("document.getElementById('sc-atlas').scrollIntoView()"); await pg.wait_for_timeout(200)
     await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_atlas.png'))
     # saved offline: reload → still there, no new lookup
     await pg.wait_for_timeout(1200); n0 = len(calls)
     await pg.reload(); await pg.wait_for_timeout(5000)
-    await pg.evaluate("document.getElementById('bp-lock')?.remove(); bpScoutOpen(%r); 1" % pid); await pg.wait_for_timeout(800)
+    await pg.evaluate("document.getElementById('bp-lock')?.remove(); bpScoutOpen(%r, 'city'); 1" % pid); await pg.wait_for_timeout(800)
     ok(await pg.evaluate("/3 OPEN VIOLATIONS/.test((document.getElementById('sc-atlas')||{}).innerText||'')"), name + ': records still there after reopening')
     ok(len(calls) == n0, name + ': no new lookup while records are fresh')
     # compare + pdf
@@ -98,15 +97,16 @@ async def run(b, name, url, ver, **kw):
     for _ in range(30):
         await pg.wait_for_timeout(300)
         if await pg.evaluate("!!(DB.prospects.find(x=>x.id===%r).atlas||{}).at" % pid2): break
+    await pg.evaluate("document.querySelector('#bp-scout [data-sec=city]').click()"); 
     t2 = await pg.evaluate("(document.getElementById('sc-atlas')||{}).innerText||''")
     ok('no record' in t2.lower() and 'Atlas' in t2, name + ': unknown address explains itself + Atlas link')
     ok(await pg.evaluate("DB.prospects.find(x=>x.id===%r).address" % pid2) == '1 Nowhere Lane', name + ': unknown address left as typed')
-    await pg.evaluate("document.querySelector('[data-a=list]').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('[data-a=list]').click(); document.querySelector('[data-a=list]').click()"); await pg.wait_for_timeout(300)
     await pg.evaluate("document.querySelector('[data-a=cmp]').click()"); await pg.wait_for_timeout(400)
     ct = await pg.evaluate("document.getElementById('bp-scout').innerText")
     ok('Open violations' in ct and 'Zoning' in ct and 'RM-1' in ct, name + ': Compare shows zoning + open violations')
     # offline refresh keeps good data
-    await pg.evaluate("bpScoutOpen(%r)" % pid); await pg.wait_for_timeout(400)
+    await pg.evaluate("bpScoutOpen(%r, 'city')" % pid); await pg.wait_for_timeout(400)
     await ctx.set_offline(True)
     await pg.evaluate("window.dispatchEvent(new Event('offline'))")
     await pg.evaluate("document.querySelector('#sc-atlas [data-a=atlas]').click()"); await pg.wait_for_timeout(1500)
@@ -124,10 +124,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.0', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '8.0', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.0', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '8.0', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.1', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '8.1', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.1', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '8.1', **mac)
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))
