@@ -61,15 +61,14 @@ async def run(b, name, url, ver, **kw):
     await pg.evaluate("bpScoutOpen()"); await pg.click('#bp-scout [data-a=fclear]'); await pick('g', 'zip')
     # Google Maps
     href = lambda s: pg.evaluate("s=>document.querySelector(s)?.href||''", s)
-    ok(await href('#bp-scout .sc-item[data-open=a] a[data-map]') == 'https://www.google.com/maps/search/?api=1&query=2413%20Cecil%20B%20Moore%20Ave%2C%20Philadelphia%2C%20PA%2019121', name + ': address goes to Google Maps')
-    async with ctx.expect_page() as pop: await pg.click('#bp-scout .sc-item[data-open=a] a[data-map]')
-    await (await pop.value).close(); ok(await pg.evaluate("!document.querySelector('#bp-scout .sc-title')"), name + ': the list stays open behind it')
+    ok(not await pg.locator('#bp-scout .sc-item a').count(), name + ': no map link on the list (v8.1: the card opens the house)')
     fit = await pg.evaluate("(()=>{const b=document.querySelector('#bp-scout .sc-body');return b.scrollWidth<=b.clientWidth+1&&[...document.querySelectorAll('#bp-scout .sc-item')].every(e=>e.scrollWidth<=e.clientWidth+1)})()"); ok(fit, name + ': nothing runs off the side')
     await pick('p', '0-150000'); await pg.evaluate("document.querySelector('#bp-scout .sc-fbar').scrollIntoView()"); await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '.png'))
     await pg.click('#bp-scout .sc-item[data-open=b] .t span'); ok('1748 N Bambrey' in await pg.evaluate("document.querySelector('#bp-scout .sc-title').innerText"), name + ': the rest of the row opens the house')
-    ok('1748%20N%20Bambrey' in await href('#bp-scout a.sc-mapcard'), name + ': map link on the house page')
+    ok('1748%20N%20Bambrey' in await href('#bp-scout a.sc-go'), name + ': map link on the house page')
     await star('b', 3).click(); ok(await st('b') == 2.5, name + ': stars on the house page'); await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_house.png'))
     # my visit
+    await pg.click('#bp-scout [data-sec=visit]')
     async def photos(key, n):
         async with pg.expect_file_chooser() as fc: await pg.click('#bp-scout [data-lib=%s]' % key)
         await (await fc.value).set_files([os.path.join(REPO, x) for x in ['scout-list.png', 'scout-list-light.png'][:n]]); await pg.wait_for_timeout(1500)
@@ -102,7 +101,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '8.0', **phone), run(b, 'Live Mac', 'desktop.html', '8.0', **mac), run(b, 'Beta iPhone', 'beta/index.html', '8.0', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '8.0', **mac))
+            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '8.1', **phone), run(b, 'Live Mac', 'desktop.html', '8.1', **mac), run(b, 'Beta iPhone', 'beta/index.html', '8.1', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '8.1', **mac))
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))

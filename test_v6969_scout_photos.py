@@ -20,11 +20,11 @@ async def run(b, name, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '8.0', name + ': version 8.0')
+    ok(await pg.evaluate("APP_VERSION") == '8.1', name + ': version 8.1')
     await pg.evaluate("document.getElementById('bp-lock')?.remove(); bpScoutOpen(); 1"); await pg.wait_for_timeout(200)
     await pg.evaluate("bpScoutAdd('12 Test St, Philadelphia, PA 19121')"); await pg.wait_for_timeout(800)
     pid = await pg.evaluate("DB.prospects[DB.prospects.length-1].id")
-    await pg.evaluate("bpScoutOpen(%r)" % pid); await pg.wait_for_timeout(300)
+    await pg.evaluate("bpScoutOpen(%r, 'check')" % pid); await pg.wait_for_timeout(300)
     ok(await pg.evaluate("!!document.querySelector('[data-cam=electrical]') && !!document.querySelector('[data-lib=electrical]')"), name + ': camera + library buttons on a check')
     async with pg.expect_file_chooser() as fc:
         await pg.click('[data-lib=electrical]')

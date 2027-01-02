@@ -30,7 +30,7 @@ async def run(b, name, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '8.0', name + ': version 8.0')
+    ok(await pg.evaluate("APP_VERSION") == '8.1', name + ': version 8.1')
     comp = {"found": True, "address": "5171 Funston St", "city": "Philadelphia", "price": 189000, "sqft": 1180, "beds": 3, "baths": 1, "date": "2026-08-20"}
     await pg.evaluate(FAKE % json.dumps([json.dumps(GOOD), json.dumps(dict(GOOD, address="5199 Funston St")), json.dumps(comp)]))
     # 1. add from a Redfin link: AI runs on its own and fills the blanks
@@ -53,7 +53,7 @@ async def run(b, name, url, **kw):
     ok(L.get('aiSources') and 'redfin.com' in L['aiSources'][0], name + ': sources kept')
     ok(any('Listing:' in (c.get('note') or '') for c in p.get('checks', {}).values()), name + ': remarks noted on the checklist')
     # 2. Fill in with AI button; wrong house is rejected, typed values stay
-    await pg.evaluate("var q = DB.prospects.find(function(x){return x.id===%r;}); q.asking = 99000; q.sqft = 0; bpScoutOpen(%r)" % (pid, pid)); await pg.wait_for_timeout(300)
+    await pg.evaluate("var q = DB.prospects.find(function(x){return x.id===%r;}); q.asking = 99000; q.sqft = 0; bpScoutOpen(%r, 'listing')" % (pid, pid)); await pg.wait_for_timeout(300)
     ok(await pg.evaluate("!!document.querySelector('[data-a=aifill]')"), name + ': Fill in with AI button')
     await pg.evaluate("document.querySelector('[data-a=aifill]').click()"); await pg.wait_for_timeout(800)
     p2 = await pg.evaluate("JSON.parse(JSON.stringify(DB.prospects.find(function(x){return x.id===%r;})))" % pid)
@@ -62,7 +62,7 @@ async def run(b, name, url, **kw):
     ok('different house' in t, name + ': says it found a different house ' + repr(t))
     # 3. comp: AI fills sold price + size
     await pg.evaluate("var q = DB.prospects.find(function(x){return x.id===%r;}); q.comps = q.comps || [];" % pid)
-    await pg.evaluate("bpScoutOpen(%r)" % pid); await pg.wait_for_timeout(300)
+    await pg.evaluate("bpScoutOpen(%r, 'comps')" % pid); await pg.wait_for_timeout(300)
     has_cl = await pg.evaluate("!!document.getElementById('sc-cl')")
     if has_cl:
         await pg.evaluate("document.getElementById('sc-cl').value = '5171 Funston St, Philadelphia'; document.querySelector('[data-a=comp]').click()"); await pg.wait_for_timeout(800)
@@ -70,7 +70,7 @@ async def run(b, name, url, **kw):
         ok(c['price'] == 189000 and c['sqft'] == 1180 and c['date'] == '2026-08-20', name + ': comp filled by AI ' + str(c))
     else: ok(False, name + ': comp box present')
     # 4. web version: no AI → button says so, nothing breaks
-    await pg.evaluate("window.bpAIAsk = undefined; window.bpAIHasKey = undefined; 1")
+    await pg.evaluate("window.bpAIAsk = undefined; window.bpAIHasKey = undefined; document.querySelector('[data-a=list]').click(); document.querySelector('[data-sec=listing]').click(); 1")
     await pg.evaluate("document.querySelector('[data-a=aifill]').click()"); await pg.wait_for_timeout(300)
     ok(not errs, name + ': no page errors ' + str(errs[:2]))
     await ctx.close()

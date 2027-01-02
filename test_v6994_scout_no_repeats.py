@@ -60,7 +60,7 @@ async def run(b, name, url, ver, **kw):
     # AI price
     await pg.evaluate("(()=>{const p=DB.prospects.find(p=>p.id===%r);p.asking=57000;p.aiSet={asking:1};p.listing=Object.assign(p.listing||{},{src:'ai'});bpScoutOpen(p.id)})()" % d1); await pg.wait_for_timeout(200)
     ok('AI found this price' in await pg.evaluate("document.getElementById('bp-scout').innerText"), name + ': an AI price is marked')
-    await pg.evaluate("(()=>{const e=document.querySelector('#bp-scout [data-k=asking]');e.value='$60,000';e.dispatchEvent(new Event('change',{bubbles:true}))})()"); await pg.evaluate("bpScoutOpen(%r)" % d1); await pg.wait_for_timeout(200)
+    await pg.evaluate("(()=>{document.querySelector('#bp-scout [data-sec=price]')?.click();const e=document.querySelector('#bp-scout [data-k=asking]');e.value='$60,000';e.dispatchEvent(new Event('change',{bubbles:true}))})()"); await pg.evaluate("bpScoutOpen(%r)" % d1); await pg.wait_for_timeout(200)
     ok('AI found this price' not in await pg.evaluate("document.getElementById('bp-scout').innerText"), name + ': gone once I type my own')
     # photos of nearby homes
     R = 'https://ssl.cdn-redfin.com/photo/235/%s/%s/%s.jpg'
@@ -78,10 +78,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.0', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '8.0', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.0', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '8.0', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.1', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '8.1', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.1', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '8.1', **mac)
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))
