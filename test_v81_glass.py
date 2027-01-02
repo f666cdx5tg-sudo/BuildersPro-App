@@ -24,12 +24,12 @@ def ok(c, t):
 async def page(b, url, w, h, touch):
     c = await b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); p = await c.new_page(); errs = []; p.on('pageerror', lambda e: errs.append(str(e)[:160]))
     async def r(x): await (x.continue_() if x.request.url.startswith(BASE) else x.abort())
-    await p.route('**/*', r); await p.add_init_script("if(!localStorage.getItem('bp_theme')){localStorage.setItem('bp_theme','light');localStorage.setItem('pb2d_theme','light')}localStorage.setItem('bpDndHint','1')")
+    await p.route('**/*', r); await p.add_init_script("if(!localStorage.getItem('bp_theme')){localStorage.setItem('bp_theme','dark');localStorage.setItem('pb2d_theme','dark')}localStorage.setItem('bpDndHint','1')")
     await p.goto(BASE + url); await p.wait_for_timeout(3500); await p.evaluate("document.getElementById('bp-lock')?.remove()"); await p.evaluate(SEED); await p.wait_for_timeout(500); return p, errs
 async def one(b, url, w, h, touch, steps):
     p, errs = await page(b, url, w, h, touch); tag = '%s %dx%d' % (url, w, h)
-    ok(await p.evaluate("document.documentElement.getAttribute('data-theme')") == 'dark', tag + ': opens dark the first time')
-    ok(await p.evaluate("document.querySelectorAll('#bp-art').length===1&&/svg/.test(getComputedStyle(document.getElementById('bp-art')).backgroundImage)"), tag + ': one picture')
+    ok(await p.evaluate("document.documentElement.getAttribute('data-theme')") == 'light', tag + ': opens light the first time (v8.3, for the sun)')
+    ok(await p.evaluate("!document.getElementById('bp-art')&&getComputedStyle(document.body).backgroundImage==='none'"), tag + ': no picture behind the work (v8.3)')
     for theme in ('dark', 'light'):
         await p.evaluate("t=>document.documentElement.setAttribute('data-theme',t)", theme)
         for k, js in steps:
@@ -42,7 +42,7 @@ async def one(b, url, w, h, touch, steps):
         ok(m and int(m[1]) > 180 and int(m[1]) > 2 * int(m[2]), tag + ': the mic is still red ' + mic[:80])
         ok(await p.evaluate(W, '#bp-onsite-card [data-onsite="punch"]') == 75, tag + ': punch bar is 3 of 4')
         ok(await p.evaluate(W, '#bp-onsite-card [data-onsite="money"]') == 25, tag + ': money bar is 25% spent')
-        await p.evaluate("showScreen('s-finance')"); await p.wait_for_timeout(400)
+        await p.evaluate("showScreen('s-finance')"); await p.wait_for_timeout(1000)
         ok(await p.evaluate("[...document.querySelectorAll('#finance-summary .fin-kpi-row>*')].map(e=>parseFloat(e.style.getPropertyValue('--w'))).join()") == '100,25,40,0,25,0', tag + ': Money bars match the amounts')
         for s in ('s-home', 's-jobs', 's-punch', 's-finance', 's-calendar'):
             await p.evaluate("s=>showScreen(s)", s); await p.wait_for_timeout(3600 if s == 's-home' else 700)

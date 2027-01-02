@@ -1,10 +1,9 @@
-/* v8.2 — the art sits behind the page, and every text size on screen is one of three: 13, 16, 28.
+/* v8.3 — every text size on screen is one of three: 13, 16, 28, and every color is a shade you can read in the sun.
    Sizes are written in about 1,300 places, so this maps them as they are drawn instead of editing each one.
    It runs before the screen is painted. Printed papers open in their own window and keep their own sizes. */
 (function(){
   'use strict';
   if (window.__bp81) return; window.__bp81 = 1;
-  var art = document.createElement('div'); art.id = 'bp-art'; art.setAttribute('aria-hidden', 'true'); document.body.appendChild(art);
   function step(n){ return n < 14 ? 13 : n < 21 ? 16 : 28; }
   function size(v){
     var n; v = v.trim(); if (/^[\d.]+px$/.test(v)) n = parseFloat(v);
@@ -18,10 +17,33 @@
   function gaps(v){ return v.replace(/(-?[\d.]+)px/g, function(x, n){ return snap(+n) + 'px'; }); }
   var CTL = /btn|button|input|select|textarea|chip|pill|seg\b|badge|sort|dock|tag|\.ni\b|-it\b|pl-|markup|swatch/i;
   var PAD = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'], MAR = ['margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'row-gap', 'column-gap'];
+  /* ── shades for the sun. His colors stay what they are (green is money in, red is money out); the shade comes from --i- in glass.css:
+     darker on a white screen, a little lighter on a black one. White words on orange, yellow, light blue or green turn black, and the
+     other colored buttons go a step deeper under their white words. Solid panels: a see-through mix becomes the panel color itself. ── */
+  var INK = {}; 'blue 0a84ff 007aff|sky 42a5f5 409cff 4da3ff|navy 0066cc|red ff453a ff3b30 ef5350 ff6961|orange ff9f0a ff9500 ffaa33|yellow ffd60a|green 30d158 34c759 66bb6a|purple bf5af2 af52de|gold c8935a|pink e8457f ff375f|gray 8e8e93 888888 999999 98989d'.split('|').forEach(function(l){ l = l.split(' '); l.slice(1).forEach(function(h){ INK[h] = l[0]; }); });
+  var DEEP = { '0a84ff': '#0060c9', '007aff': '#0060c9', 'ff453a': '#c4160c', 'ff3b30': '#c4160c', 'ef5350': '#c4160c', 'bf5af2': '#8a25bd', 'af52de': '#8a25bd', 'e8457f': '#b81a58' };
+  var LIT = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgb\([^)]*\)/i;
+  function hex(c){ c = c.toLowerCase(); var m; if (c[0] === '#') { c = c.slice(1); return c.length === 3 ? c.replace(/./g, '$&$&') : c; } m = c.match(/\d+/g); return m && m.length === 3 ? m.map(function(n){ return ('0' + (+n).toString(16)).slice(-2); }).join('') : ''; }
+  function ink(v){ if (/var\(--i-/.test(v)) return v; var m = v.match(LIT), k = m && INK[hex(m[0])]; return k ? v.replace(m[0], 'var(--i-' + k + ',' + m[0] + ')') : v; }
+  function solid(v){ return v.replace(/color-mix\(in srgb,\s*(var\((?:[^()]|\([^)]*\))*\))\s*[\d.]+%,\s*transparent\)/g, '$1'); }
+  function light(h){ var n = parseInt(h, 16); return (.2126 * Math.pow((n >> 16) / 255, 2.2) + .7152 * Math.pow((n >> 8 & 255) / 255, 2.2) + .0722 * Math.pow((n & 255) / 255, 2.2)); }
+  /* (the thin black veil behind a form does not count: the form on it has its own color)
+     a box that is always black (a photo, the camera) or always white (a paper) keeps the shades that read on it, in both themes */
+  function ground(bg, own){ var a = /rgba?\(0, ?0, ?0, ?(0?\.\d+|1)\)/.exec(bg), m = a && +a[1] >= (own ? .5 : .85) ? '000000' : /gradient|url|var\(/.test(bg) ? '' : (bg.match(LIT) || [''])[0]; if (!m) return ''; var l = light(m[0] === '#' || /^rgb/.test(m) ? hex(m) : m); return l < .03 ? 'd' : l > .85 ? 'l' : ''; }
+  var SHADE = { d: 'blue #62b0ff|sky #62b0ff|navy #62b0ff|red #ff8078|orange #ffab33|yellow #ffd60a|green #5fd97a|purple #d797ff|gold #e0b17d|pink #ff8db4|gray #c3cad8', l: 'blue #0052b8|sky #00549c|navy #00479e|red #b3130b|orange #964000|yellow #6b5000|green #0a6128|purple #74199e|gold #764917|pink #a5104b|gray #3f4858' };
+  function shades(st, g){ SHADE[g].split('|').forEach(function(p){ p = p.split(' '); st.setProperty('--i-' + p[0], p[1]); }); }
+  /* white words on a colored button: [new words, new button] */
+  function pair(fg, bg){ var f = hex((fg.match(LIT) || [''])[0] || ''), b = (bg.match(LIT) || [''])[0], h = b && hex(b); if (f !== 'ffffff' || !h || /gradient|url/.test(bg)) return null; if (DEEP[h]) return [fg, bg.replace(b, DEEP[h])]; return INK[h] || light(h) > .25 && light(h) < .85 ? ['#000', bg] : null; }
   function put(st, p, w){ st.setProperty(p, w, st.getPropertyPriority(p)); }
   function fit(st, sel){ if (!st) return;
     (CTL.test(sel || '') ? MAR : MAR.concat(PAD)).forEach(function(p){ var v = st.getPropertyValue(p), w; if (v && /px/.test(v) && (w = gaps(v)) !== v) put(st, p, w); });
     var v = st.fontSize, w; if (v && (w = size(v)) !== v) put(st, 'font-size', w);
+    var bg = st.getPropertyValue('background-color') || st.getPropertyValue('background'), c = st.color, pr = c && bg && pair(c, bg), g;
+    if (bg && /color-mix/.test(bg) && (w = solid(bg)) !== bg) put(st, 'background-color', w);
+    if (pr) { if (pr[0] !== c) put(st, 'color', pr[0]); if (pr[1] !== bg) put(st, 'background-color', pr[1]); }
+    else if (c && (w = ink(c)) !== c) put(st, 'color', w);
+    if (bg && !/transparent/.test(bg) && (g = ground(bg, c)) && !/data-theme|^:root|^html|^body/.test(sel || '')) shades(st, g);
+    ['stroke', 'fill'].forEach(function(p){ var v = st.getPropertyValue(p), w; if (v && (w = ink(v)) !== v) put(st, p, w); });
   }
   /* inline styles are changed as text, so nothing else in them is rewritten (other parts of the app look for that text) */
   /* Names stay whole on one line (his rule from v2.96 and v6.9.32). The app steps a long name down until it fits, so here it goes
@@ -49,9 +71,15 @@
   /* a row can get narrower or wider after its name was sized (a photo button arrives later), so look again once things settle */
   function again(){ [].forEach.call(document.querySelectorAll('[data-bp-fs0],[data-bp-fit-base],.bp-fit1'), function(el){ if ((el.scrollWidth > el.clientWidth || el.__p81 && el.__p81 !== room(el)) && named(el)) snug(el); }); fitAll(); }
   function inl(el){
-    var a = el.getAttribute('style'); if (!a || !/font|padding|margin|gap/.test(a)) return;
+    var a = el.getAttribute('style'); if (!a || !/font|padding|margin|gap|color|background|stroke|fill/.test(a)) return;
     var z = a.replace(/((?:^|;)\s*font-size\s*:\s*)([^;!]+)/g, function(x, p, v){ return p + size(v); }).replace(/((?:^|;)\s*font\s*:[^;]*?)([\d.]+px)/g, function(x, p, v){ return p + size(v); });
     z = z.replace(/^button$|^input$|^select$|^textarea$/i.test(el.nodeName) ? /((?:^|;)\s*(?:margin|(?:row-|column-)?gap)[a-z-]*\s*:)([^;]*)/g : /((?:^|;)\s*(?:margin|padding|(?:row-|column-)?gap)[a-z-]*\s*:)([^;]*)/g, function(x, p, v){ return p + gaps(v); });
+    var fg = /(^|;)(\s*color\s*:\s*)([^;!]+)/i.exec(z), bk = /(^|;)(\s*background(?:-color)?\s*:\s*)([^;!]+)/i.exec(z);
+    if (bk && /color-mix/.test(bk[3])) { z = z.replace(bk[0], bk[1] + bk[2] + solid(bk[3])); bk[3] = solid(bk[3]); bk[0] = bk[1] + bk[2] + bk[3]; }
+    var pr = fg && bk && pair(fg[3], bk[3]), g = bk && ground(bk[3], fg);
+    if (pr) { z = z.replace(bk[0], bk[1] + bk[2] + pr[1]).replace(fg[0], fg[1] + fg[2] + pr[0]); }
+    z = z.replace(/((?:^|;)\s*(?:color|stroke|fill)\s*:\s*)([^;!]+)/gi, function(x, p, v){ return p + ink(v); });
+    if (g && el.getAttribute('data-ink') !== g) el.setAttribute('data-ink', g); else if (!g && bk && el.hasAttribute('data-ink')) el.removeAttribute('data-ink');
     if (named(el)) { if (el.__g81 === a) return; if (z !== a) el.setAttribute('style', z); return snug(el); }
     if (z !== a) el.setAttribute('style', z);
   }
@@ -67,6 +95,7 @@
     for (var i = 0; i < q.length; i++) q[i].nodeName === 'STYLE' ? sheet(q[i]) : inl(q[i]);
   }
   function all(){ [].forEach.call(document.querySelectorAll('style'), sheet); tree(document.body); blank(); fitAll(); }
+  var ss = document.createElement('style'); ss.textContent = Object.keys(SHADE).map(function(g){ return '[data-ink="' + g + '"]{' + SHADE[g].split('|').map(function(p){ return '--i-' + p.replace(' ', ':'); }).join(';') + '}'; }).join(''); document.head.appendChild(ss);
   all();
   /* ── numbers as charts. Only CSS classes and a width are added; the number itself and its tap stay as they were. ── */
   var $ = function(q){ return [].slice.call(document.querySelectorAll(q)); }, later_t = 0, settle_t = 0;
@@ -114,8 +143,8 @@
       var R = (DB.punchlist || []).filter(function(p){ return p && J.some(function(j){ return j.rental && j.id === p.jobId; }); }); if (t[2]) bar(t[2], a[2], R.length || (a[2] ? a[2] : 0), a[2] > 0, a[2] + ' open of ' + R.length + ' repairs'); });
   }
   window.bpCharts = charts;
-  /* his rule is a dark screen: 8.1 opens dark the first time on each device; the light and dark switch still works after that */
-  try { var TK = document.querySelector('.shell') ? 'pb2d_theme' : 'bp_theme'; if (!localStorage.getItem('bp81_dark')) { localStorage.setItem('bp81_dark', '1'); localStorage.setItem(TK, 'dark'); document.documentElement.setAttribute('data-theme', 'dark'); } } catch(e){}
+  /* made for the sun: 8.3 opens light the first time on each device (black on white is the easiest to read outdoors); the switch works after that */
+  try { var TK = document.querySelector('.shell') ? 'pb2d_theme' : 'bp_theme'; if (!localStorage.getItem('bp83_sun')) { localStorage.setItem('bp83_sun', '1'); localStorage.setItem(TK, 'light'); document.documentElement.setAttribute('data-theme', 'light'); } } catch(e){}
   later(); setTimeout(later, 1500);
   new MutationObserver(function(ms){
     for (var i = 0; i < ms.length; i++) { var m = ms[i];
@@ -125,5 +154,5 @@
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   window.addEventListener('load', all);
   window.bpTextSteps = step;
-  console.log('[BP] v8.2 — one piece of art, work on glass, three text sizes');
+  console.log('[BP] v8.3 — solid panels, strong colors for the sun, three text sizes');
 })();

@@ -37,7 +37,7 @@ async def cc(b, name, vp, ua=None):
     s = await pg.evaluate(SEG, '#bp-mrd-seg')
     ok(len(s) == 2 and all(x['svg'] for x in s) and [x['text'] for x in s] == ['10', '6'], name + ': Open / Complete are icons + counts, no words ' + str([x['text'] for x in s]))
     ok(s[0]['label'] == 'Open 10' and s[1]['label'] == 'Complete 6', name + ': buttons still named for screen readers')
-    ok(s[0]['on'] and s[0]['color'] == 'rgb(255, 69, 58)', name + ': Open (active) is red = open work ' + s[0]['color'])
+    ok(s[0]['on'] and s[0]['color'] in ('rgb(255, 69, 58)', 'rgb(179, 19, 11)', 'rgb(255, 128, 120)'), name + ': Open (active) is red = open work ' + s[0]['color'])
     max_ = await pg.evaluate("(() => { var m = document.getElementById('modal-room-detail'); return m.scrollHeight - m.clientHeight; })()")
     want = min(150, max_)
     tops = []
@@ -53,7 +53,7 @@ async def cc(b, name, vp, ua=None):
     ok([x['text'] for x in s] == ['5', '11'], name + ': counts follow each tick ' + str([x['text'] for x in s]))
     await pg.click('#bp-mrd-seg button[data-bp-show="done"]'); await pg.wait_for_timeout(250)
     s = await pg.evaluate(SEG, '#bp-mrd-seg')
-    ok(s[1]['on'] and s[1]['svg'] and s[1]['color'] == 'rgb(48, 209, 88)', name + ': Complete (active) is green, still an icon ' + s[1]['color'])
+    ok(s[1]['on'] and s[1]['svg'] and s[1]['color'] in ('rgb(48, 209, 88)', 'rgb(10, 97, 40)', 'rgb(95, 217, 122)'), name + ': Complete (active) is green, still an icon ' + s[1]['color'])
     await pg.screenshot(path='/tmp/claude-0/s/%s.png' % name.split()[0])
     ok(not errs, name + ': no script errors ' + str(errs[:2]))
     await ctx.close()
