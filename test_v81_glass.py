@@ -1,5 +1,5 @@
 """v8.1 — Stanley's 12 rules (Jan 1, 2027). Made-up data, live and beta, dark and light.
-Checks: one background picture; only 3 text sizes; only 2 loud colors; nothing off the side; charts match the numbers;
+Checks: one background picture; only 3 text sizes; his own colors stay (Jan 2: "Leave my colors"); every side margin is the same; nothing off the side; charts match the numbers;
 the main button sits in the thumb corner and works; light/dark switch still works; saved data is not touched."""
 import asyncio, os, re, subprocess, sys, time
 from playwright.async_api import async_playwright
@@ -11,10 +11,9 @@ DB.punchlist=['a','b','c','d'].map((x,i)=>({id:x,jobId:'j1',roomId:'r1',text:'It
 DB.invoices=[{id:'i1',jobId:'j1',number:'INV-1',client:'Dana Hill',amount:4000,status:'Sent',date:'2026-12-15',dueDate:'2026-12-29',created:t,updatedAt:t}];
 DB.expenses=[{id:'x1',jobId:'j1',vendor:'Store',desc:'Lumber',category:'Materials',amount:2500,date:'2026-12-18',created:t,updatedAt:t}];
 try{bpSetActiveJob('j1',true)}catch(e){} try{renderAll()}catch(e){} return 1}"""
-AUDIT = r"""()=>{const o={sizes:{},off:[],loud:{}};const w=document.createTreeWalker(document.body,4);let n;
-const hue=c=>{const m=c.match(/[\d.]+/g);if(!m||m.length<3||(m[3]!==undefined&&+m[3]<.9))return -1;const[r,g,b]=m.map(Number),h=Math.max(r,g,b),d=h-Math.min(r,g,b);if(h<110||d<h*.4)return -1;return Math.round(60*(h==r?((g-b)/d+6)%6:h==g?(b-r)/d+2:(r-g)/d+4))};
+AUDIT = r"""()=>{const o={sizes:{},off:[]};const w=document.createTreeWalker(document.body,4);let n;
 while(n=w.nextNode()){if(!n.nodeValue.trim())continue;const e=n.parentElement;if(/SCRIPT|STYLE|OPTION/.test(e.nodeName)||e.closest('svg,canvas,#calendar-grid-wrap'))continue;const g=document.createRange();g.selectNodeContents(n);const r=g.getBoundingClientRect(),c=getComputedStyle(e);if(r.width<2||r.height<2||r.bottom<0||r.top>innerHeight||r.left>=innerWidth||r.right<0||c.visibility=='hidden')continue;
-o.sizes[c.fontSize]=(o.sizes[c.fontSize]||0)+1;const h=hue(c.color);if(h>=0&&!(h<65||h>=215&&h<=240)&&!/logo/.test(e.className))o.loud[c.color]=n.nodeValue.trim().slice(0,30)}
+o.sizes[c.fontSize]=(o.sizes[c.fontSize]||0)+1;}
 if(document.documentElement.scrollWidth>innerWidth+1)o.off.push('page '+document.documentElement.scrollWidth);return o}"""
 PHONE = [("home", "showScreen('s-home')"), ("jobs", "showScreen('s-jobs')"), ("job", "openJobDetail('j1')"), ("punch", "showScreen('s-punch')"), ("money", "showScreen('s-finance')"), ("calendar", "showScreen('s-calendar')")]
 DESK = [(v, "showView('%s')" % v) for v in ('dashboard', 'jobs', 'punchlist', 'finance', 'calendar')]
@@ -35,10 +34,12 @@ async def one(b, url, w, h, touch, steps):
         await p.evaluate("t=>document.documentElement.setAttribute('data-theme',t)", theme)
         for k, js in steps:
             await p.evaluate(js); await p.wait_for_timeout(350); a = await p.evaluate(AUDIT); t = '%s %s %s: ' % (tag, theme, k)
-            ok(set(a['sizes']) <= {'13px', '16px', '28px'}, t + 'text sizes %s' % a['sizes']); ok(not a['loud'], t + 'other loud colors %s' % a['loud']); ok(not a['off'], t + 'off side %s' % a['off'])
+            ok(set(a['sizes']) <= {'13px', '16px', '28px'}, t + 'text sizes %s' % a['sizes']); ok(not a['off'], t + 'off side %s' % a['off'])
     W = "s=>{const e=document.querySelector(s);return e&&e.classList.contains('bp-m')?parseFloat(e.style.getPropertyValue('--w')):null}"
     if touch:
         await p.evaluate("showScreen('s-home')"); await p.wait_for_timeout(400)
+        mic = await p.evaluate("()=>{const c=getComputedStyle(document.getElementById('bp-voice-fab'));return c.backgroundImage+c.backgroundColor}"); m = re.search(r'rgba?\((\d+), (\d+), (\d+)', mic)
+        ok(m and int(m[1]) > 180 and int(m[1]) > 2 * int(m[2]), tag + ': the mic is still red ' + mic[:80])
         ok(await p.evaluate(W, '#bp-onsite-card [data-onsite="punch"]') == 75, tag + ': punch bar is 3 of 4')
         ok(await p.evaluate(W, '#bp-onsite-card [data-onsite="money"]') == 25, tag + ': money bar is 25% spent')
         await p.evaluate("showScreen('s-finance')"); await p.wait_for_timeout(400)

@@ -1,4 +1,4 @@
-/* v8.1 — the art sits behind the page, and every text size on screen is one of three: 13, 16, 28.
+/* v8.2 — the art sits behind the page, and every text size on screen is one of three: 13, 16, 28.
    Sizes are written in about 1,300 places, so this maps them as they are drawn instead of editing each one.
    It runs before the screen is painted. Printed papers open in their own window and keep their own sizes. */
 (function(){
@@ -11,46 +11,30 @@
     else if (/^(clamp|calc|min|max)\(/.test(v)) { var m = v.match(/[\d.]+(?=px)/g); n = m ? Math.max.apply(0, m) : 16; }
     return n ? step(n) + 'px' : v;
   }
-  /* Two colors. Every loud color the app was written with becomes one of them: amber when it matters, calm blue when it does not.
-     Words: red and orange matter. Solid fills: red, orange and blue (buttons, progress) matter. Thin tints: red and orange matter.
-     Black, white, greys, very dark and very pale stay as they are. */
-  function hue(r, g, b){ var hi = Math.max(r, g, b), d = hi - Math.min(r, g, b); if (hi < 110 || d < hi * .4) return -1;
-    return 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4); }
-  var COL = /#[\da-f]{6}\b|#[\da-f]{3}\b|rgba?\([\d., %]+\)|var\(--(?:blue|green|red|orange|gold|pink|purple|accent)\b(?:\s*,\s*#[\da-f]+)?\)/gi;
-  function paint(v, fill){
-    return v.replace(COL, function(c){
-      var r, g, b, a = 1, m = c.match(/^var\(--(\w+)/), h;
-      if (m) h = { red: 0, orange: 35, gold: 35, pink: 35, accent: 210, blue: 210, green: 130, purple: 280 }[m[1]];
-      else { if (c[0] === '#') { var x = c.slice(1); if (x.length === 3) x = x.replace(/./g, '$&$&'); r = parseInt(x.slice(0, 2), 16); g = parseInt(x.slice(2, 4), 16); b = parseInt(x.slice(4), 16); }
-        else { m = c.match(/[\d.]+/g); if (!m || m.length < 3) return c; r = +m[0]; g = +m[1]; b = +m[2]; if (m.length > 3) a = +m[3]; }
-        h = hue(r, g, b); if (h < 0) return c; }
-      var warm = h < 65 || h >= 335;
-      if (a < .9) return 'rgba(var(--' + (warm ? 'hot' : 'calm') + '-rgb),' + a + ')';
-      return fill ? (warm || h > 190 && h < 250 ? 'var(--hot)' : 'var(--calm)') : warm ? 'var(--tx-hot)' : 'var(--tx-calm)';
-    });
-  }
-  var KEEP = /swatch|sc-dot|bp-pill|palette|markup|legend|\.cal|cal-|calendar|bp-pl|\.pl-|glass-look|crayon|#bp-plans/i;
-  var TXT = ['color', 'stroke', 'fill', 'caret-color'], FIL = ['background', 'background-color', 'background-image', 'box-shadow', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline', 'outline-color'];
+  /* One spacing scale for the whole app: 4, 8, 12, 16, 24 (Stanley, Jan 2 2027: "fix spacing"). It was written with about 15 different
+     values (3, 5, 6, 7, 9, 10, 11, 13, 14, 18 ...), so nothing lined up. Hairlines up to 2 and big offsets over 28 stay. The inside of
+     buttons, chips and fields stays too, so nothing gets harder to tap. */
+  function snap(n){ var a = Math.abs(n); return a <= 2 || a > 28 ? n : (n < 0 ? -1 : 1) * (a < 6 ? 4 : a < 11 ? 8 : a < 14 ? 12 : a < 21 ? 16 : 24); }
+  function gaps(v){ return v.replace(/(-?[\d.]+)px/g, function(x, n){ return snap(+n) + 'px'; }); }
+  var CTL = /btn|button|input|select|textarea|chip|pill|seg\b|badge|sort|dock|tag|\.ni\b|-it\b|pl-|markup|swatch/i;
+  var PAD = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'], MAR = ['margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'row-gap', 'column-gap'];
   function put(st, p, w){ st.setProperty(p, w, st.getPropertyPriority(p)); }
   function fit(st, sel){ if (!st) return;
-    var v = st.fontSize, w, hot = 0; if (v && (w = size(v)) !== v) put(st, 'font-size', w);
-    if (KEEP.test(sel || '')) return;
-    FIL.forEach(function(p){ var v = st.getPropertyValue(p); if (v && v.indexOf('url(') < 0 && (w = paint(v, 1)) !== v) { put(st, p, w); if (/^back/.test(p) && w.indexOf('var(--hot)') >= 0) hot = 1; } });
-    TXT.forEach(function(p){ var v = st.getPropertyValue(p); if (!v) return; if (hot && p === 'color') return put(st, p, 'var(--hot-ink)'); if ((w = paint(v)) !== v) put(st, p, w); });
+    (CTL.test(sel || '') ? MAR : MAR.concat(PAD)).forEach(function(p){ var v = st.getPropertyValue(p), w; if (v && /px/.test(v) && (w = gaps(v)) !== v) put(st, p, w); });
+    var v = st.fontSize, w; if (v && (w = size(v)) !== v) put(st, 'font-size', w);
   }
-  /* kept as they were: Save green, Move yellow, Delete red on a slid row, and the good, fair, bad dots in Property Scout. */
   /* inline styles are changed as text, so nothing else in them is rewritten (other parts of the app look for that text) */
   /* Names stay whole on one line (his rule from v2.96 and v6.9.32). The app steps a long name down until it fits, so here it goes
      16, then 13, and only a name that still does not fit at 13 goes smaller. */
   function named(el){ return (el.dataset.bpFs0 || el.dataset.bpFitBase || el.classList.contains('bp-fit1')) && !el.hasAttribute('data-bp-wrap') && el.style.fontSize; }
   /* all waiting names together: write, then read once, then write. One at a time made a long punch list slow. */
-  var wait = [];
+  var wait = [], room = function(el){ return el.parentElement ? el.parentElement.clientWidth : 0; };
   function snug(el){ if (wait.indexOf(el) < 0) wait.push(el); }
   function px(el, n){ el.style.setProperty('font-size', n + 'px', el.style.getPropertyPriority('font-size')); }
   function fitAll(){
     if (!wait.length) return;
     var L = wait; wait = [];
-    L = L.filter(function(el){ return el.isConnected && el.clientWidth && !(el.__g81 === el.getAttribute('style') && el.__w81 === el.clientWidth); });
+    L = L.filter(function(el){ return el.isConnected && el.clientWidth && !(el.__g81 === el.getAttribute('style') && el.__w81 === el.clientWidth && el.__p81 === room(el)); });
     function over(el){ var b = el.parentElement, r = b && el.getBoundingClientRect().right - b.getBoundingClientRect().right, w = el.scrollWidth - el.clientWidth;
       if (!w && b && el.clientWidth >= b.clientWidth - 1 && getComputedStyle(el).display === 'inline-block') w = .5;   /* part of a pixel over still draws the … */
       return Math.max(w, r > 1.5 ? r : 0); }
@@ -60,18 +44,14 @@
     left.forEach(function(el){ el.__f81 = Math.max(8, Math.floor(26 * el.clientWidth / (el.clientWidth + el.__o81)) / 2); });
     left = pass(left, function(el){ return el.__f81; });
     left.forEach(function(el){ px(el, Math.max(8, el.__f81 - .5)); if (el.__f81 <= 8 && !el.title) el.title = el.textContent.replace(/\s+/g, ' ').trim(); });
-    L.forEach(function(el){ el.__g81 = el.getAttribute('style'); el.__w81 = el.clientWidth; });
+    L.forEach(function(el){ el.__g81 = el.getAttribute('style'); el.__w81 = el.clientWidth; el.__p81 = room(el); });
   }
-  /* a row can get narrower after its name was sized (a photo button arrives later), so look again once things settle */
-  function again(){ [].forEach.call(document.querySelectorAll('[data-bp-fs0],[data-bp-fit-base],.bp-fit1'), function(el){ if (el.scrollWidth > el.clientWidth && named(el)) snug(el); }); fitAll(); }
+  /* a row can get narrower or wider after its name was sized (a photo button arrives later), so look again once things settle */
+  function again(){ [].forEach.call(document.querySelectorAll('[data-bp-fs0],[data-bp-fit-base],.bp-fit1'), function(el){ if ((el.scrollWidth > el.clientWidth || el.__p81 && el.__p81 !== room(el)) && named(el)) snug(el); }); fitAll(); }
   function inl(el){
-    var a = el.getAttribute('style'); if (!a || !/font|#|rgb|--/.test(a)) return;
+    var a = el.getAttribute('style'); if (!a || !/font|padding|margin|gap/.test(a)) return;
     var z = a.replace(/((?:^|;)\s*font-size\s*:\s*)([^;!]+)/g, function(x, p, v){ return p + size(v); }).replace(/((?:^|;)\s*font\s*:[^;]*?)([\d.]+px)/g, function(x, p, v){ return p + size(v); });
-    if (/[#(]/.test(z) && !KEEP.test(String(el.className && el.className.baseVal === undefined ? el.className : '') + ' ' + (el.id || '')) && !(el.closest && el.closest('#calendar-grid-wrap,.cal-legend,#view-calendar [style*="flex-wrap"]>span,#s-calendar [style*="flex-wrap"]>span,#bp-plans,canvas,.sc-dot,.bp-pill,[class*="swatch"],[class*="markup"],[id*="markup"],[id*="drawing"]')) && !(el.hasAttribute('data-color') || /\bcolor\b/i.test(el.getAttribute('onclick') || ''))) {
-      var hot = 0;
-      z = z.replace(/((?:^|;)\s*(?:background|border|outline|box-shadow)[\w-]*\s*:)([^;]*)/g, function(x, p, v){ if (/url\(/.test(v)) return x; var w = paint(v, 1); if (/back/.test(p) && /var\(--hot\)/.test(w)) hot = 1; return p + w; });
-      z = z.replace(/((?:^|;)\s*(?:color|stroke|fill)\s*:)([^;]*)/g, function(x, p, v){ return p + (hot && /color/.test(p) ? 'var(--hot-ink)' + (/!/.test(v) ? ' !important' : '') : paint(v)); });
-    }
+    z = z.replace(/^button$|^input$|^select$|^textarea$/i.test(el.nodeName) ? /((?:^|;)\s*(?:margin|(?:row-|column-)?gap)[a-z-]*\s*:)([^;]*)/g : /((?:^|;)\s*(?:margin|padding|(?:row-|column-)?gap)[a-z-]*\s*:)([^;]*)/g, function(x, p, v){ return p + gaps(v); });
     if (named(el)) { if (el.__g81 === a) return; if (z !== a) el.setAttribute('style', z); return snug(el); }
     if (z !== a) el.setAttribute('style', z);
   }
@@ -145,5 +125,5 @@
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   window.addEventListener('load', all);
   window.bpTextSteps = step;
-  console.log('[BP] v8.1 — one piece of art, work on glass, three text sizes');
+  console.log('[BP] v8.2 — one piece of art, work on glass, three text sizes');
 })();

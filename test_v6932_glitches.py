@@ -73,8 +73,8 @@ async def field(b):
     ok('money left' in jt.lower(), name + ': job page says Money left')
     ok(not re.search(r'\bBalance\b', jt), name + ': job page no longer says Balance')
     col = await pg.evaluate("""()=>{ var o={}; [...document.querySelectorAll('.screen.active *')].forEach(e=>{ var t=(e.childNodes[0]&&e.childNodes[0].nodeValue||'').trim(); if(/^(Money left|Time Logged|Sub Costs)$/.test(t)&&!o[t]){ var v=e.parentElement.querySelector('[style*="color"]'); var k=[...e.parentElement.querySelectorAll('*')].find(x=>x!==e&&/\\$/.test(x.textContent)&&x.children.length===0); o[t]=k?getComputedStyle(k).color:''; } }); return o; }""")
-    ok(col.get('Money left') == 'rgb(245, 246, 250)', name + ': Money left is plain when it is not over (v8.1) (%s)' % col.get('Money left'))
-    ok(col.get('Sub Costs') == 'rgb(245, 246, 250)', name + ': Sub Costs is plain, its bar shows the size (v8.1) (%s)' % col.get('Sub Costs'))
+    ok(col.get('Money left') == GREEN, name + ': Money left is green (%s)' % col.get('Money left'))
+    ok(col.get('Sub Costs') == RED, name + ': Sub Costs is red (%s)' % col.get('Sub Costs'))
     # verbal agreement starts at the contract
     await pg.evaluate("bspVerbalContract('jA')"); await pg.wait_for_timeout(400)
     ok(await pg.evaluate("(document.querySelector('[data-f=\"amount\"]')||{}).value") == '85000.00', name + ': verbal agreement amount starts at the contract')
@@ -107,7 +107,7 @@ async def mac(b):
     await pg.evaluate("bpOnSiteShowAll()"); await pg.evaluate("showView('punchlist')"); await pg.wait_for_timeout(500)
     ok('ZZOTHER' in await pg.evaluate("document.getElementById('view-punchlist').innerText"), name + ': Show all jobs brings the other job back')
     # 4/5. words and colors
-    ok(await pg.evaluate("getComputedStyle(Object.assign(document.body.appendChild(document.createElement('span')),{className:'badge badge-green'})).color") == 'rgb(185, 198, 245)', name + ': Paid badge is calm blue (v8.1)')
+    ok(await pg.evaluate("getComputedStyle(Object.assign(document.body.appendChild(document.createElement('span')),{className:'badge badge-green'})).color") == GREEN, name + ': Paid badge is green')
     await pg.evaluate("showView('finance')"); await pg.wait_for_timeout(500)
     ok((await pg.evaluate("document.getElementById('fin-balance').nextElementSibling.textContent")).startswith('Money left'), name + ': Money screen says Money left')
     await pg.evaluate("showView('jobs')"); await pg.wait_for_timeout(700)
