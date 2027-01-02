@@ -35824,6 +35824,9 @@ html .sc-swr>.sc-front,html .bp-doc-swipe>:last-child{background:var(--gl-solid)
 html #bp-scout .sc-hd-time{font-size:16px !important;font-weight:700 !important;color:var(--text) !important}html #bp-scout .sc-hd{border-image:none !important;border-color:var(--gl-edge) !important}html #bp-scout .sc-hd::after{background:var(--gl-edge) !important}
 html #bp-scout .sc-chip{border-color:var(--gl-edge) !important}html #bp-scout .sc-hint{color:var(--text)}
 html #modal-room-detail .sec-hdr{white-space:nowrap;letter-spacing:0 !important}
+/* ── he is right handed and works with his right thumb: in a long form the Save button stays in view at the bottom, no scrolling to find it ── */
+html .sheet-body>.btn-primary{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+html #bp-dict{background:var(--gl-float) !important;color:var(--tx-calm) !important;border:1px solid var(--gl-edge2) !important}
 /* ── larger text (Settings) on a phone: tighter insides, and short lines go to a second row instead of being cut ── */
 html[data-big] .bp-area-box{padding:12px 8px 8px !important}
 html[data-big] .bp-area-box div[style*="nowrap"]{flex-wrap:wrap !important;gap:4px !important}

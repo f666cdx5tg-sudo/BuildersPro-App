@@ -49,6 +49,8 @@ async def one(b, url, w, h, touch, steps):
             ok(0 <= r[0] <= 24 and 0 <= r[1] <= 40 and r[2] >= 56 and r[3] == 1, tag + ' ' + s + ': main button in the corner %s' % r)
         await p.evaluate("openJobDetail('j1')"); await p.wait_for_timeout(500); await p.click('#bp-dock-add'); await p.wait_for_timeout(400)
         ok(await p.evaluate("!!document.querySelector('.sheet-overlay.open')"), tag + ': + on a job opens the punch item sheet')
+        r = await p.evaluate("""()=>{document.querySelectorAll('.sheet-overlay.open').forEach(s=>s.classList.remove('open'));return [...document.querySelectorAll('.sheet-overlay')].map(s=>{const b=s.querySelector('.sheet-body>.btn-primary');if(!b)return '';s.classList.add('open');const q=b.getBoundingClientRect(),h=document.elementFromPoint(q.left+q.width*.8,q.top+q.height/2),bad=!(h&&b.contains(h));s.classList.remove('open');return bad?s.id:''}).filter(Boolean)}""")
+        ok(not r, tag + ': Save is in reach without scrolling in every form %s' % r)
     else:
         await p.evaluate("showView('finance')"); await p.wait_for_timeout(400)
         ok(await p.evaluate(W, '#view-finance .kpi:has(#fin-expenses)') == 25, tag + ': expenses bar is 25% of the contract')
