@@ -7,7 +7,7 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = """(()=>{DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active'}];
+SEED = """(()=>{DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active'}];
 DB.shopping=[{id:'s1',jobId:'j1',text:'Mail boxes',qty:2,price:0,unit:'',store:'LOWES',bought:false,created:'2026-10-01'},
 {id:'s2',jobId:'j1',text:'Odd thing',qty:1,price:5,unit:'lengths',store:'',bought:false,created:'2026-10-02'}];
 DB.expenses=[];DB.budgets={};save();renderAll();})()"""

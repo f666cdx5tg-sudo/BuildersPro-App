@@ -7,8 +7,8 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = """(()=>{DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active'},{id:'j2',name:'Smith Kitchen',status:'Active'}];
-DB.contractors=[{id:'c1',name:'Ali/Alycraft LLc',jobId:'j1',trade:'Plumbing',value:8500,phone:'2015550199',status:'Active',scope:'All new roughing'},
+SEED = """(()=>{DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active'},{id:'j2',name:'Smith Kitchen',status:'Active'}];
+DB.contractors=[{id:'c1',name:'Ali/Acebuild LLc',jobId:'j1',trade:'Plumbing',value:8500,phone:'2015550199',status:'Active',scope:'All new roughing'},
 {id:'c2',name:'Joe Rossi',jobId:'j2',trade:'Tile',value:900,status:'Active'}];
 DB.contacts=[{id:'k1',type:'Contractor',name:'Joe Rossi',company:'Rossi Tile Inc',phone:'9735550142',email:'joe@rossi.com',address:'',notes:'',skills:['Tile'],rating:'up',jobId:''}];
 DB.expenses=[];DB.invoices=[];DB.payments=[];save();renderAll();})()"""
@@ -28,19 +28,19 @@ async def run(w, h, theme):
         ok(labels[:4] == ['Contact name','Company name','Email','Cell'], f'{t}: edit labels {labels[:4]}')
         ok(await pg.evaluate("!document.getElementById('ec-name')"), f'{t}: old single Name field gone')
         v = await pg.evaluate("['ec-contact','ec-company','ec-email','ec-phone'].map(i=>document.getElementById(i).value)")
-        ok(v == ['', 'Ali/Alycraft LLc', '', '(201)-555-0199'], f'{t}: legacy name goes to Company {v}')
+        ok(v == ['', 'Ali/Acebuild LLc', '', '(201)-555-0199'], f'{t}: legacy name goes to Company {v}')
         ys = await pg.evaluate("['ec-contact','ec-company','ec-email','ec-phone','ec-job'].map(i=>document.getElementById(i).getBoundingClientRect().top)")
         ok(ys == sorted(ys), f'{t}: order contact, company, email, cell, job {ys}')
-        await pg.fill('#ec-contact', 'ali khan'); await pg.fill('#ec-email', 'ali@alycraft.com')
+        await pg.fill('#ec-contact', 'ali khan'); await pg.fill('#ec-email', 'ali@acebuild.com')
         await pg.evaluate("saveEditContractor('c1')"); await pg.wait_for_timeout(250)
         c = await pg.evaluate("DB.contractors.find(x=>x.id==='c1')")
-        ok(c['name']=='Ali/Alycraft LLc' and c['contact']=='ali khan' and c['company']=='Ali/Alycraft LLc' and c['email']=='ali@alycraft.com', f'{t}: contract saved {c}')
+        ok(c['name']=='Ali/Acebuild LLc' and c['contact']=='ali khan' and c['company']=='Ali/Acebuild LLc' and c['email']=='ali@acebuild.com', f'{t}: contract saved {c}')
         bk = await pg.evaluate("DB.contacts.find(x=>x.name==='ali khan')")
-        ok(bk and bk['company']=='Ali/Alycraft LLc' and bk['email']=='ali@alycraft.com' and bk['phone']=='(201)-555-0199' and 'Plumbing' in bk['skills'], f'{t}: book entry created {bk}')
+        ok(bk and bk['company']=='Ali/Acebuild LLc' and bk['email']=='ali@acebuild.com' and bk['phone']=='(201)-555-0199' and 'Plumbing' in bk['skills'], f'{t}: book entry created {bk}')
         # reopen -> values stick, no duplicate book entry
         await pg.evaluate("openEditContractor('c1')"); await pg.wait_for_timeout(200)
         v = await pg.evaluate("['ec-contact','ec-company','ec-email'].map(i=>document.getElementById(i).value)")
-        ok(v == ['ali khan','Ali/Alycraft LLc','ali@alycraft.com'], f'{t}: reopen {v}')
+        ok(v == ['ali khan','Ali/Acebuild LLc','ali@acebuild.com'], f'{t}: reopen {v}')
         await pg.evaluate("saveEditContractor('c1')"); await pg.wait_for_timeout(200)
         ok(await pg.evaluate("DB.contacts.filter(x=>x.type==='Contractor').length")==2, f'{t}: no duplicate on re-save')
         # edit a legacy contract whose person is already in the book -> pulls company/email from the book
@@ -84,7 +84,7 @@ async def run(w, h, theme):
         await pg.evaluate("closeSheet('sheet-add-contractor')")
         await pg.evaluate("bpSubOpen('k1')"); await pg.wait_for_timeout(250)
         txt = await pg.evaluate("document.getElementById('bp-sub-card').innerText")
-        ok('Smith Kitchen' in txt and 'N. Peach St' in txt and '$900' in txt and '$4,200' in txt and '$5,100' in txt, f'{t}: per-job values {txt[:400]!r}')
+        ok('Smith Kitchen' in txt and 'N. Maple St' in txt and '$900' in txt and '$4,200' in txt and '$5,100' in txt, f'{t}: per-job values {txt[:400]!r}')
         ok(len(errs)==0, f'{t}: errors {errs[:3]}')
         await b.close()
 async def main():

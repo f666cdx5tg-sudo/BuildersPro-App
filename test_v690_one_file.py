@@ -49,7 +49,7 @@ async def main():
             c2, mac, e2 = await dev(b, 'desktop.html', 1440, 900)
             ok(await phone.evaluate("APP_VERSION") >= '6.9.0', 'version 6.9.0 or later')
             SEED = """(png) => { var t='2026-10-31T12:00:00.000Z';
-              DB.jobs=[{id:'jA',name:'N. Peach St',status:'Active',updatedAt:t},{id:'jB',name:'Shedwick',status:'Active',updatedAt:t}];
+              DB.jobs=[{id:'jA',name:'N. Maple St',status:'Active',updatedAt:t},{id:'jB',name:'Sycamore',status:'Active',updatedAt:t}];
               DB.punchlist=[{id:'k1',jobId:'jA',text:'Set flange',done:false,updatedAt:t}];
               DB.expenses=[{id:'e1',jobId:'jA',amount:1200.50,date:'2026-10-01',vendor:'HD',updatedAt:t},{id:'e2',jobId:'jB',amount:300,date:'2026-10-02',vendor:'Lowes',updatedAt:t}];
               DB.payments=[]; DB.photos=[{id:'ph1',jobId:'jA',src:png,updatedAt:t}];
@@ -63,13 +63,13 @@ async def main():
             ok(any(n.startswith('pre690-dev-') for n in FILES), "phone's own copy backed up (pre690-…json)")
             await mac.evaluate("bpDriveSync()")
             ok(any(n.startswith('pre690-mac-') for n in FILES), "Mac's own copy backed up")
-            ok(await mac.evaluate(JOBS) == 'N. Peach St,Shedwick' and await mac.evaluate(MONEY) == '1500.5|0', 'Mac joined: 2 jobs, $1,500.50 — no doubles')
+            ok(await mac.evaluate(JOBS) == 'N. Maple St,Sycamore' and await mac.evaluate(MONEY) == '1500.5|0', 'Mac joined: 2 jobs, $1,500.50 — no doubles')
             print('\nEdits on two devices at the same time: both kept')
             await phone.evaluate("var k=DB.punchlist[0]; k.done=true; k.updatedAt=new Date().toISOString(); bpSave();")
             await mac.evaluate("DB.jobs.push({id:'jT',name:'Sync Test Job',status:'Active',updatedAt:new Date().toISOString()}); bpSave();")
             await phone.evaluate("bpDriveSync()"); await mac.evaluate("bpDriveSync()"); await phone.evaluate("bpDriveSync()")
             for pg, nm in ((phone, 'phone'), (mac, 'Mac')):
-                ok(await pg.evaluate(JOBS) == 'N. Peach St,Shedwick,Sync Test Job' and await pg.evaluate("DB.punchlist[0].done") is True, nm + ': has the new job AND the punch tick')
+                ok(await pg.evaluate(JOBS) == 'N. Maple St,Sycamore,Sync Test Job' and await pg.evaluate("DB.punchlist[0].done") is True, nm + ': has the new job AND the punch tick')
             print('\nDelete wins and stays deleted')
             await mac.evaluate("bpRemoveFrom('jobs', function(j){ return j.id !== 'jT'; }); bpSave();")
             await mac.evaluate("bpDriveSync()"); await phone.evaluate("bpDriveSync()")
@@ -92,15 +92,15 @@ async def main():
             print('\nAn iPad with an OLD copy joins')
             c3, ipad, e3 = await dev(b, 'index.html', 820, 1180)
             await ipad.evaluate("""(png) => { var t='2026-10-25T00:00:00.000Z';
-              DB.jobs=[{id:'jA',name:'N. Peach St',status:'Active',updatedAt:'2026-10-01T00:00:00.000Z'},{id:'jB',name:'Shedwick',status:'Active',updatedAt:'2026-10-01T00:00:00.000Z'},
-                       {id:'jDel',name:'Test Kitchen Remodel',status:'Active',updatedAt:t},{id:'jDup',name:'N. Peach St',status:'Active',updatedAt:t},{id:'jNew',name:'iPad-only job',status:'Active',updatedAt:t}];
+              DB.jobs=[{id:'jA',name:'N. Maple St',status:'Active',updatedAt:'2026-10-01T00:00:00.000Z'},{id:'jB',name:'Sycamore',status:'Active',updatedAt:'2026-10-01T00:00:00.000Z'},
+                       {id:'jDel',name:'Test Kitchen Remodel',status:'Active',updatedAt:t},{id:'jDup',name:'N. Maple St',status:'Active',updatedAt:t},{id:'jNew',name:'iPad-only job',status:'Active',updatedAt:t}];
               DB.punchlist=[{id:'kD',jobId:'jDel',text:'old',updatedAt:t}]; DB.expenses=[{id:'e1',jobId:'jA',amount:1200.50,date:'2026-10-01',vendor:'HD',updatedAt:'2026-10-01T00:00:00.000Z'},{id:'eD',jobId:'jDup',amount:999,updatedAt:t}];
               DB.payments=[]; DB.photos=[]; bpSave(); }""", PNG)
             # a device that has never synced the one file: forget its one-file state
             await ipad.evaluate("() => new Promise(function(r){ idbDel('bp_one_base'); idbDel('bp_one_prev'); setTimeout(r, 300); })")
             await ipad.evaluate("bpDriveSync()")
             j = await ipad.evaluate(JOBS)
-            ok(j == 'N. Peach St,Shedwick,iPad-only job', "deleted job and merged duplicate did NOT come back; the iPad's own new job is kept (%s)" % j)
+            ok(j == 'N. Maple St,Sycamore,iPad-only job', "deleted job and merged duplicate did NOT come back; the iPad's own new job is kept (%s)" % j)
             ok(await ipad.evaluate(MONEY) == '1545.5|0', 'money not doubled ($1,545.50)')
             ok(await ipad.evaluate("(DB.photos[0]||{}).src && DB.photos[0].src.slice(0,5)") == 'data:', 'iPad got the photo')
             print('\n10 rounds on all three devices')
@@ -108,17 +108,17 @@ async def main():
                 for pg in (phone, mac, ipad): await pg.evaluate("bpDriveSync()")
             res = set()
             for pg in (phone, mac, ipad): res.add(await pg.evaluate(JOBS) + ' / ' + await pg.evaluate(MONEY) + ' / ' + str(await pg.evaluate("DB.jobs.length")))
-            ok(len(res) == 1 and list(res)[0] == 'N. Peach St,Shedwick,iPad-only job / 1545.5|0 / 3', 'all three identical, no duplicates, money unchanged %s' % res)
+            ok(len(res) == 1 and list(res)[0] == 'N. Maple St,Sycamore,iPad-only job / 1545.5|0 / 3', 'all three identical, no duplicates, money unchanged %s' % res)
             print('\nClose and reopen (5 times)')
             for i in range(5):
                 await phone.close()
                 c1, phone, e1b = await dev(b, 'index.html', 402, 874, c1)
                 await phone.evaluate("bpDriveSync()")
-                ok(await phone.evaluate(JOBS) == 'N. Peach St,Shedwick,iPad-only job' and await phone.evaluate(MONEY) == '1545.5|0' and not e1b, 'reopen %d: same 3 jobs, same money, no errors' % (i + 1))
+                ok(await phone.evaluate(JOBS) == 'N. Maple St,Sycamore,iPad-only job' and await phone.evaluate(MONEY) == '1545.5|0' and not e1b, 'reopen %d: same 3 jobs, same money, no errors' % (i + 1))
             print('\nA brand-new device (nothing on it) gets everything')
             c4, fresh, e4 = await dev(b, 'desktop.html', 1440, 900)
             await fresh.evaluate("bpDriveSync()")
-            ok(await fresh.evaluate(JOBS) == 'N. Peach St,Shedwick,iPad-only job' and await fresh.evaluate(MONEY) == '1545.5|0', 'new device shows the same 3 jobs and money')
+            ok(await fresh.evaluate(JOBS) == 'N. Maple St,Sycamore,iPad-only job' and await fresh.evaluate(MONEY) == '1545.5|0', 'new device shows the same 3 jobs and money')
             print('\nReopening straight onto Finance shows the real numbers')
             await phone.evaluate("showScreen('s-finance')"); await phone.wait_for_timeout(300)
             await phone.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:function(){return true}}); document.dispatchEvent(new Event('visibilitychange'));"); await phone.wait_for_timeout(600)
@@ -129,22 +129,22 @@ async def main():
             await phone.evaluate("DB.jobs=[]; DB.expenses=[]; DB.punchlist=[]; DB.photos=[]; localStorage.setItem('bp_one_dirty', String(Date.now()));")
             r = await phone.evaluate("bpDriveSync()")
             ok(len(shared()['db']['jobs']) == 3, 'shared file still has 3 jobs %s' % r)
-            ok(await phone.evaluate(JOBS) == 'N. Peach St,Shedwick,iPad-only job', 'and the phone took the shared data instead')
+            ok(await phone.evaluate(JOBS) == 'N. Maple St,Sycamore,iPad-only job', 'and the phone took the shared data instead')
             await phone.evaluate("DB.jobs = DB.jobs.slice(0, 1); bpSave();")
             await phone.evaluate("bpDriveSync()")
             ok(len(shared()['db']['jobs']) == 3, 'a round that would drop 2 of 3 jobs at once is refused')
             print('\nWrong restore (old copy from another device) is replaced by the Mac own switch-time backup')
             good = shared()['db']; macdev = await mac.evaluate("bpOneSync.dev")
             FILES['pre690-%s.json' % macdev] = (json.dumps({'db': good}), time.time() * 1000)
-            stale = json.loads(json.dumps(good)); stale['jobs'] = stale['jobs'] + [{'id':'jOld','name':'N. Peach St','status':'Active'}]; stale['expenses'] = stale['expenses'] + [{'id':'eX','jobId':'jOld','amount':48000}]
+            stale = json.loads(json.dumps(good)); stale['jobs'] = stale['jobs'] + [{'id':'jOld','name':'N. Maple St','status':'Active'}]; stale['expenses'] = stale['expenses'] + [{'id':'eX','jobId':'jOld','amount':48000}]
             sf = shared(); sf['db'] = stale; sf['rev'] = 'bad-restore'; sf['restored'] = True; FILES['state-shared.json'] = (json.dumps(sf), time.time() * 1000)
             await phone.evaluate("bpDriveSync()")
             ok(len(shared()['db']['jobs']) == 4, 'the phone does NOT restore anything (only the Mac does)')
             await mac.evaluate("localStorage.removeItem('bp_v693_checked'); localStorage.setItem('bp_one_seen', '%s');" % FILES['state-shared.json'][1])
             await mac.evaluate("bpDriveSync()")
-            ok(await mac.evaluate(JOBS) == 'N. Peach St,Shedwick,iPad-only job' and await mac.evaluate(MONEY) == '1545.5|0', "Mac put its own backup back: 3 jobs, \$1,545.50 (%s)" % await mac.evaluate(JOBS))
+            ok(await mac.evaluate(JOBS) == 'N. Maple St,Sycamore,iPad-only job' and await mac.evaluate(MONEY) == '1545.5|0', "Mac put its own backup back: 3 jobs, \$1,545.50 (%s)" % await mac.evaluate(JOBS))
             await phone.evaluate("bpDriveSync()")
-            ok(await phone.evaluate(JOBS) == 'N. Peach St,Shedwick,iPad-only job' and await phone.evaluate(MONEY) == '1545.5|0', 'the phone gets the same')
+            ok(await phone.evaluate(JOBS) == 'N. Maple St,Sycamore,iPad-only job' and await phone.evaluate(MONEY) == '1545.5|0', 'the phone gets the same')
             await mac.evaluate("bpDriveSync()")
             ok(len(shared()['db']['jobs']) == 3, 'restore happens once only')
             print('\nAn emptied file is also restored by the Mac')

@@ -14,8 +14,8 @@ def pic(seed, w=900, h=675, q=82):
 A, B = pic(1), pic(2)
 T0, T1 = '2026-10-01T10:00:00.000Z', '2026-10-05T10:00:00.000Z'
 web = {'app': 'BuildersPro', 'exportedAt': '2026-10-24T12:00:00.000Z', 'exportedBy': 'BuildersPro web backup (test)', 'db': {
-  'jobs': [{'id': 'w1', 'name': 'N. Peach St', 'client': 'Marshall Testerton', 'address': '1536 N. Peach St', 'city': 'Philadelphia', 'state': 'PA', 'zip': '19131', 'clientEmail': 'sw@x.com', 'clientPhone': '2015550186', 'status': 'Active', 'updatedAt': T0},
-           {'id': 'w2', 'name': 'Shedwick', 'client': 'Danielle Sample', 'address': '634 N. Sample St', 'updatedAt': T0},
+  'jobs': [{'id': 'w1', 'name': 'N. Maple St', 'client': 'Marshall Testerton', 'address': '1236 N. Maple St', 'city': 'Philadelphia', 'state': 'PA', 'zip': '19131', 'clientEmail': 'sw@x.com', 'clientPhone': '2015550186', 'status': 'Active', 'updatedAt': T0},
+           {'id': 'w2', 'name': 'Sycamore', 'client': 'Danielle Sample', 'address': '612 N. Sample St', 'updatedAt': T0},
            {'id': 'w3', 'name': 'Web Only Job', 'client': 'Pat Web', 'updatedAt': T0}],
   'rooms': [{'id': 'r1', 'jobId': 'w1', 'name': 'Stairs', 'updatedAt': T0}, {'id': 'r2', 'jobId': 'w1', 'name': 'Bath', 'updatedAt': T0}],
   'punchlist': [{'id': 'p1', 'jobId': 'w1', 'roomId': 'r1', 'text': 'Install handrail', 'done': False, 'updatedAt': T0},
@@ -24,8 +24,8 @@ web = {'app': 'BuildersPro', 'exportedAt': '2026-10-24T12:00:00.000Z', 'exported
   'appointments': [{'id': 'a1', 'jobId': 'w1', 'date': '2026-10-28', 'time': '09:30', 'title': 'Rough inspection', 'updatedAt': T0}],
   'contacts': [], 'nextId': 500}}
 nat = {'app': 'BuildersPro', 'exportedAt': '2026-10-24T12:05:00.000Z', 'exportedBy': 'BuildersPro native export (test)', 'db': {
-  'jobs': [{'id': 'nxj_w1', 'name': 'N. Peach St', 'client': 'Marshall Testerton', 'address': '1536 N. Peach St', 'city': '', 'state': '', 'zip': '', 'clientEmail': '', 'status': 'Active', 'updatedAt': T1},
-           {'id': 'nxj_9f2a', 'name': 'Shedwick', 'client': 'Danielle Sample', 'address': '634 N. Sample St', 'updatedAt': T1}],
+  'jobs': [{'id': 'nxj_w1', 'name': 'N. Maple St', 'client': 'Marshall Testerton', 'address': '1236 N. Maple St', 'city': '', 'state': '', 'zip': '', 'clientEmail': '', 'status': 'Active', 'updatedAt': T1},
+           {'id': 'nxj_9f2a', 'name': 'Sycamore', 'client': 'Danielle Sample', 'address': '612 N. Sample St', 'updatedAt': T1}],
   'rooms': [{'id': 'nxr_AAA', 'jobId': 'nxj_w1', 'name': 'Stairs', 'updatedAt': T1}, {'id': 'nxr_BBB', 'jobId': 'nxj_w1', 'name': 'Kitchen', 'updatedAt': T1}],
   'punchlist': [{'id': 'nxp_1', 'jobId': 'nxj_w1', 'roomId': 'nxr_AAA', 'text': 'Install handrail', 'done': True, 'updatedAt': T1},
                 {'id': 'nxp_2', 'jobId': 'nxj_w1', 'roomId': 'nxr_BBB', 'text': 'Native only item', 'done': False, 'updatedAt': T1}],

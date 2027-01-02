@@ -10,7 +10,7 @@ PDF = os.path.join('/tmp/claude-0/s', 'lease.pdf'); os.makedirs('/tmp/claude-0/s
 open(PDF, 'wb').write(b'%PDF-1.4\n' + b'%' + b'x'*400 + b'\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
 SEED = """() => { var t = new Date().toISOString(), d = new Date(), k = d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2);
  DB.jobs = DB.jobs.filter(function(j){ return !j.rental; }); DB.rooms = DB.rooms.filter(function(r){ return !r.unit; });
- DB.jobs.push({ id:'rp1', name:'12 Peach St', address:'12 Peach St', city:'Bergenfield', state:'NJ', status:'Active', rental:true, created:t });
+ DB.jobs.push({ id:'rp1', name:'12 Maple St', address:'12 Maple St', city:'Bergenfield', state:'NJ', status:'Active', rental:true, created:t });
  DB.rooms.push({ id:'ru1', name:'Unit 2', jobId:'rp1', type:'Other', kind:'room', unit:true, created:t, tenant:{ name:'Anna Lee', phone:'2015550100', email:'anna@x.com', moveIn: k + '-01' }, rent:2100, dueDay:1, deposit:3150, rentPays:[{ id:'p1', month:k, amount:2100, date:k+'-01', method:'Zelle' }], inventory:[] });
  try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""
 fails = []; checks = 0

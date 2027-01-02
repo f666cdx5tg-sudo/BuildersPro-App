@@ -29,7 +29,7 @@ async def main():
                 c=plan['counts']
                 ok(c.get('photos')==193,tag+': 193 gallery photos to bring back')
                 ok(c.get('payments')==29,tag+': all 29 sub payments')
-                ok(plan['jobMap']=={'pb6_d9a5':'nxj_pb6_d9a5','pb401_0a0vt':'nxj_pb401_0a0vt'},tag+': old jobs map to live N. Peach St / Shedwick; Test Kitchen left out')
+                ok(plan['jobMap']=={'pb6_d9a5':'nxj_pb6_d9a5','pb401_0a0vt':'nxj_pb401_0a0vt'},tag+': old jobs map to live N. Maple St / Sycamore; Test Kitchen left out')
                 before=await pg.evaluate("({photos:DB.photos.length,payments:(DB.payments||[]).length,punch:DB.punchlist.length,rooms:DB.rooms.length,bin:DB.recycle.length,expenses:DB.expenses.length,jobs:DB.jobs.length})")
                 r=await pg.evaluate("bpRecoverFromDeletedJobs(true)")
                 print('   result',r)

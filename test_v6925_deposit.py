@@ -9,7 +9,7 @@ SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandl
 SEED = """() => { var t = new Date().toISOString(), d = new Date(), k = d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2);
  var old = new Date(Date.now() - 40*864e5).toISOString().slice(0,10);
  DB.jobs = DB.jobs.filter(function(j){ return !j.rental; }); DB.rooms = DB.rooms.filter(function(r){ return !r.unit; });
- DB.jobs.push({ id:'rp1', name:'12 Peach St', address:'12 Peach St', status:'Active', rental:true, created:t });
+ DB.jobs.push({ id:'rp1', name:'12 Maple St', address:'12 Maple St', status:'Active', rental:true, created:t });
  DB.rooms.push({ id:'ru1', name:'Unit 2', jobId:'rp1', type:'Other', kind:'room', unit:true, created:t, tenant:{ name:'Anna Lee', phone:'2015550100', email:'anna@x.com', moveIn: old }, rent:2000, dueDay:1, deposit:'', rentPays:[{ id:'p1', month:k, amount:2000, date:k+'-01', method:'Zelle' }], inventory:[] });
  window.__old = old; }"""
 fails = []; checks = 0

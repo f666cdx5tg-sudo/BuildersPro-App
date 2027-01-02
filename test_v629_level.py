@@ -21,7 +21,7 @@ async def main():
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in BLOCK) else r.continue_())
             await pg.goto('http://localhost:%d/index.html' % PORT); await pg.wait_for_timeout(2500)
             await pg.evaluate("""() => { document.getElementById('bp-lock') && document.getElementById('bp-lock').remove(); window.bpICloudSync = undefined;
-              var t = new Date().toISOString(); DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active',updatedAt:t}]; DB.rooms=[{id:'r1',jobId:'j1',name:'(F) Bathroom',type:'Bathroom',updatedAt:t}]; DB.photos=[];
+              var t = new Date().toISOString(); DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active',updatedAt:t}]; DB.rooms=[{id:'r1',jobId:'j1',name:'(F) Bathroom',type:'Bathroom',updatedAt:t}]; DB.photos=[];
               try{bpSave()}catch(e){} try{bpSetActiveJob('j1',true)}catch(e){}
               localStorage.setItem('bp_lvl_cal','{}'); localStorage.setItem('bp_lvl_target','0.25'); localStorage.setItem('bp_lvl_run','12');
               DeviceOrientationEvent.requestPermission=function(){return Promise.resolve('granted')}; bpLevelOpen(); }""")

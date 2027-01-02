@@ -10,7 +10,7 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = new Date().toISOString();
-  DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active',updatedAt:t}]; DB.rooms=[{id:'r1',jobId:'j1',name:'(F) Bathroom',type:'Bathroom',updatedAt:t}];
+  DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active',updatedAt:t}]; DB.rooms=[{id:'r1',jobId:'j1',name:'(F) Bathroom',type:'Bathroom',updatedAt:t}];
   DB.punchlist=[{id:'p1',jobId:'j1',roomId:'r1',text:'Set flange',done:false,updatedAt:t}];
   try{bpSave()}catch(e){try{saveDB()}catch(e2){}} try{bpSetActiveJob('j1',true)}catch(e){} }"""
 BLUR = "(q) => { var e = document.querySelector(q); if (!e) return 'missing'; var c = getComputedStyle(e); return (c.backdropFilter || c.webkitBackdropFilter || ''); }"

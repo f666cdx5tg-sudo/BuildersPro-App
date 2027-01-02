@@ -17,7 +17,7 @@ def ok(c, m):
 PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 SEED = """() => {
   var t = new Date().toISOString();
-  DB.jobs = [{ id:'j1', name:'N. Peach St', client:'A', address:'1 St', status:'Active', updatedAt:t },
+  DB.jobs = [{ id:'j1', name:'N. Maple St', client:'A', address:'1 St', status:'Active', updatedAt:t },
              { id:'j2', name:'Other Job', client:'B', address:'2 St', status:'Active', updatedAt:t }];
   DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', level:'Level 1', updatedAt:t },
               { id:'r2', jobId:'j2', name:'Garage', type:'Other', level:'Level 1', updatedAt:t }];

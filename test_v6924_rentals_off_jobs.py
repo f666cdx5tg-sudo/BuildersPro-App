@@ -8,7 +8,7 @@ SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandl
 SEED = """() => { var t = new Date().toISOString();
  DB.jobs = DB.jobs.filter(function(j){ return j.id !== 'cj1' && j.id !== 'rp1'; });
  DB.jobs.push({ id:'cj1', name:'Kitchen Remodel Zeta', status:'Active', created:t });
- DB.jobs.push({ id:'rp1', name:'Peach Rental Omega', address:'12 Peach St', status:'Active', rental:true, created:t });
+ DB.jobs.push({ id:'rp1', name:'Maple Rental Omega', address:'12 Maple St', status:'Active', rental:true, created:t });
  DB.rooms.push({ id:'ru1', name:'Unit 2', jobId:'rp1', type:'Other', kind:'room', unit:true, created:t, tenant:{ name:'Anna Lee' }, rent:2100, dueDay:1, rentPays:[], inventory:[] }); }"""
 fails = []; checks = 0
 def ok(c, m):
@@ -25,10 +25,10 @@ async def run(b, name, url, fn, box, **kw):
     await pg.evaluate(SEED); await pg.evaluate(fn + '()'); await pg.wait_for_timeout(300)
     t = await pg.evaluate("(document.getElementById('%s')||{}).innerText || ''" % box)
     ok('Kitchen Remodel Zeta' in t, name + ': construction job on the Jobs list')
-    ok('Peach Rental Omega · Rental' in t, name + ': v6.9.46 rental property on the Jobs list, marked Rental')
+    ok('Maple Rental Omega · Rental' in t, name + ': v6.9.46 rental property on the Jobs list, marked Rental')
     ok(await pg.evaluate("DB.jobs.some(function(j){ return j.id === 'rp1'; })"), name + ': rental still in the data')
     await pg.evaluate("bpRentOpen()"); await pg.wait_for_timeout(200)
-    ok('Peach Rental Omega' in await pg.inner_text('#bp-rent'), name + ': rental shows in Rentals')
+    ok('Maple Rental Omega' in await pg.inner_text('#bp-rent'), name + ': rental shows in Rentals')
     await pg.evaluate("bpRentClose()")
     ok(not errs, name + ': no script errors ' + str(errs[:2]))
     await ctx.close()

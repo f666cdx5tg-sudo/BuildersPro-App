@@ -11,7 +11,7 @@ BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','a
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};Object.defineProperty(navigator,'maxTouchPoints',{get:function(){return 5;}});"
 IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 BuildersProShell'
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'N. Peach St', client:'A', address:'1 St', status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'N. Maple St', client:'A', address:'1 St', status:'Active', updatedAt:t }];
  DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }];
  DB.punchlist = []; for (var i = 1; i <= 24; i++) DB.punchlist.push({ id:'p'+i, jobId:'j1', roomId:'r1', text:'Item number '+i, done:i>16, updatedAt:t });
  try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""

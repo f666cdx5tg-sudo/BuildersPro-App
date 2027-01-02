@@ -7,7 +7,7 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = "(()=>{DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active'}];DB.shopping=[];DB.expenses=[];DB.budgets={};save();renderAll();})()"
+SEED = "(()=>{DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active'}];DB.shopping=[];DB.expenses=[];DB.budgets={};save();renderAll();})()"
 async def add(pg, item='', qty='', unit='', price='', nxt=False):
     await pg.evaluate("bpShopOpenAdd()"); await pg.wait_for_timeout(250)
     if item: await pg.fill('#bp-sa-text', item)

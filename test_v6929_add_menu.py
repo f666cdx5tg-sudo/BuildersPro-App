@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8929
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','jsdelivr')
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{id:'jA',name:'N. Peach Street Full Gut Renovation',status:'Active',client:'HRLM2 Philly LLC',address:'1536 N Peach St',contract:85000,created:t},
+ DB.jobs = [{id:'jA',name:'N. Maple Street Full Gut Renovation',status:'Active',client:'Maple Owners LLC',address:'1236 N Maple St',contract:85000,created:t},
             {id:'jB',name:'Oak Ave Bathroom',status:'Active',client:'Other',address:'12 Oak Ave',contract:40000,created:t}];
  DB.contractors = [{id:'cP',name:'Ace Plumbing',jobId:'jA',trade:'Plumbing',value:12500,status:'Active',created:t},
                    {id:'cE',name:'Bright Electric',jobId:'jA',trade:'Electrical',value:9800.75,status:'Active',created:t},
@@ -54,7 +54,7 @@ async def field(b, theme):
     items = await menu_items(pg)
     ok(items == ['Expense','Pay a sub','Change order','Punch item','Photo','Invoice'], name + ': menu lists the six choices %s' % items)
     hd = await pg.inner_text('#bp-addm .hd')
-    ok('N. Peach Street Full Gut Renovation' in hd, name + ': menu names the On Site job')
+    ok('N. Maple Street Full Gut Renovation' in hd, name + ': menu names the On Site job')
     ok(not EMOJI.search(await pg.inner_text('#bp-addm')), name + ': no emoji in the menu')
     ok(await pg.evaluate("document.querySelectorAll('#bp-addm svg').length") >= 6, name + ': line icons on every choice')
     sz = await pg.evaluate("[...document.querySelectorAll('#bp-dock button')].filter(b=>!b.hidden).map(b=>{var r=b.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)})")
@@ -63,7 +63,7 @@ async def field(b, theme):
     # Expense
     await pick(pg, 'Expense')
     ok(await pg.evaluate("!!document.querySelector('#sheet-add-expense.open, .sheet-overlay.open #sheet-add-expense') || (document.getElementById('sheet-add-expense')||{}).classList.contains('open')") or await sel_text(pg, 'exp-job') is not None, name + ': Expense opens the expense form')
-    ok(await sel_text(pg, 'exp-job') == 'N. Peach Street Full Gut Renovation', name + ': expense form has the On Site job')
+    ok(await sel_text(pg, 'exp-job') == 'N. Maple Street Full Gut Renovation', name + ': expense form has the On Site job')
     ok(not await pg.evaluate("!!document.getElementById('bp-addm')"), name + ': menu closes after a pick')
     await pg.evaluate("()=>{document.querySelectorAll('.sheet-overlay.open').forEach(o=>o.classList.remove('open'));['co-modal','log-payment-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()});showScreen('s-home')}"); await pg.wait_for_timeout(400)
     # Pay a sub
@@ -82,10 +82,10 @@ async def field(b, theme):
     ok(not await pg.evaluate("!!document.getElementById('bp-addm')"), name + ': Escape closes the menu')
     # Change order / Invoice / Punch
     await tap_add(pg); await pick(pg, 'Change order')
-    ok(await sel_text(pg, 'co-job') == 'N. Peach Street Full Gut Renovation', name + ': change order form has the On Site job')
+    ok(await sel_text(pg, 'co-job') == 'N. Maple Street Full Gut Renovation', name + ': change order form has the On Site job')
     await pg.evaluate("()=>{document.querySelectorAll('.sheet-overlay.open').forEach(o=>o.classList.remove('open'));['co-modal','log-payment-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()});showScreen('s-home')}"); await pg.wait_for_timeout(400)
     await tap_add(pg); await pick(pg, 'Invoice')
-    ok(await sel_text(pg, 'inv-job') == 'N. Peach Street Full Gut Renovation', name + ': invoice form has the On Site job')
+    ok(await sel_text(pg, 'inv-job') == 'N. Maple Street Full Gut Renovation', name + ': invoice form has the On Site job')
     await pg.evaluate("()=>{document.querySelectorAll('.sheet-overlay.open').forEach(o=>o.classList.remove('open'));['co-modal','log-payment-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()});showScreen('s-home')}"); await pg.wait_for_timeout(400)
     await tap_add(pg); await pick(pg, 'Punch item')
     ok(await pg.evaluate("document.querySelector('.screen.active').id") == 's-punch', name + ': Punch item goes to the punch list')

@@ -13,7 +13,7 @@ async def main():
         print("version:", await pg.evaluate("APP_VERSION"))
 
         await pg.evaluate("""(()=>{
-            DB.jobs=[{id:'j1',name:'Shedwick',status:'Active',
+            DB.jobs=[{id:'j1',name:'Sycamore',status:'Active',
               security:[{id:'s1',kind:'other',label:'Gate code',secret:'1234'},
                         {id:'s2',kind:'other',label:'Lockbox',secret:'5678'},
                         {id:'s3',kind:'other',label:'Alarm',secret:'9999'}]}];

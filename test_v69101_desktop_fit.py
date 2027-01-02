@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9101
 SCR = os.environ.get('BP_SHOTS', '/tmp/sh101'); os.makedirs(SCR, exist_ok=True)
 SEED = """window.__bpDbIn=1;
-DB.jobs.push({id:'rp1',name:'N. Peach St',rental:true,address:'1536 N. Peach St',client:'Sam Owner'},{id:'rp2',name:'Westside',rental:true,address:'86 Westside Ave'},{id:'rp3',name:'Third',rental:true,address:'3 Test St'});
+DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N. Maple St',client:'Sam Owner'},{id:'rp2',name:'Westwood',rental:true,address:'12 Westwood Ave'},{id:'rp3',name:'Third',rental:true,address:'3 Test St'});
 ['rp1','rp2','rp3'].forEach((p,i)=>DB.rooms.push({id:'u'+i,jobId:p,unit:true,name:'Unit '+(i+1),rent:1700,dueDay:1,tenant:{name:'Tenant '+i,moveIn:'2026-11-09'},lease:{start:'2026-11-09'},rentPays:[{id:'p'+i,month:'2026-11',amount:1700,date:'2026-11-10'}],inventory:[{id:'k'+i,kind:'appliance',name:'Fridge'}]}));
 DB.prospects=[{id:'a',address:'1 Test St',city:'Philadelphia',state:'PA',zip:'19121',asking:99000,status:'Looking',created:'2026-12-01T10:00:00Z',updatedAt:'2026-12-01T10:00:00Z'}]; 1"""
 fails = []; checks = 0

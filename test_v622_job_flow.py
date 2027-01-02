@@ -44,14 +44,14 @@ async def main():
             await pg.evaluate("openSheet('sheet-add-job')"); await pg.wait_for_timeout(300)
             await pg.evaluate("saveJob()"); await pg.wait_for_timeout(200)
             ok(any('Job name required' in d for d in dialogs) and await pg.evaluate("DB.jobs.length") == 0, 'empty job name is refused, nothing saved')
-            fill = {'aj-name': 'n. peach st', 'aj-client': 'marshall testerton', 'aj-client-email': 'sw@example.com', 'aj-client-phone': '2015550186',
-                    'aj-address': '1536 n. peach st', 'aj-city': 'philadelphia', 'aj-state': 'pa', 'aj-zip': '19131', 'aj-contract': '45000'}
+            fill = {'aj-name': 'n. maple st', 'aj-client': 'marshall testerton', 'aj-client-email': 'sw@example.com', 'aj-client-phone': '2015550186',
+                    'aj-address': '1236 n. maple st', 'aj-city': 'philadelphia', 'aj-state': 'pa', 'aj-zip': '19131', 'aj-contract': '45000'}
             for k, v in fill.items(): await pg.evaluate("([k, v]) => { var e = document.getElementById(k); if (e) e.value = v; }", [k, v])
             await pg.evaluate("saveJob()"); await pg.wait_for_timeout(300)
             j = await pg.evaluate("DB.jobs[0] || null")
             ok(j is not None and await pg.evaluate("DB.jobs.length") == 1, 'job saved once')
             jid = j['id'] if j else ''
-            ok(j and j['name'] == 'N. Peach St' and j['client'] == 'Marshall Testerton' and j['city'] == 'Philadelphia' and j['state'] == 'PA', 'names and city capitalized, state upper-case')
+            ok(j and j['name'] == 'N. Maple St' and j['client'] == 'Marshall Testerton' and j['city'] == 'Philadelphia' and j['state'] == 'PA', 'names and city capitalized, state upper-case')
             ok(j and float(j['contract']) == 45000, 'contract amount kept ($45,000)')
             ok(await pg.evaluate("(id) => (DB.contacts||[]).some(function(c){ return c.type === 'Client' && c.jobId === id && c.name === 'Marshall Testerton'; })", jid), 'client added to the phone book')
             await pg.reload(); await boot(pg)
@@ -61,7 +61,7 @@ async def main():
             await pg.evaluate("(id) => openJobDetail(id)", jid); await pg.wait_for_timeout(500)
             ok(await pg.evaluate("document.querySelector('#s-job-detail.active') !== null || (document.getElementById('s-job-detail')||{}).offsetParent !== null"), 'job page opens')
             body = await pg.inner_text('#s-job-detail')
-            ok('N. Peach St' in body and 'Marshall Testerton' in body, 'job page shows the job and client')
+            ok('N. Maple St' in body and 'Marshall Testerton' in body, 'job page shows the job and client')
             ok(await pg.evaluate("bpActiveJob()") == jid, 'opening the job makes it the job you are on')
 
             print('\n3. Space and room checklist')

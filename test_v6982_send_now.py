@@ -9,7 +9,7 @@ Run from repo root: python3 test_v6982_send_now.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os, json
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9082
-SHELL = "window.BPShell={version:'8.5',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
+SHELL = "window.BPShell={version:'8.6',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 SESSION = json.dumps({'access_token':'at','refresh_token':'rt','expires_at':4102444800000,'user':{'id':'u1','email':'t@x'}})
 fails = []
 def ok(c, m):
@@ -17,7 +17,7 @@ def ok(c, m):
     if not c: fails.append(m)
 async def run(b, page, where):
     T = page + ' ' + where + ': '
-    rows = {('jobs','j1'): {'kind':'jobs','id':'j1','data':{'id':'j1','name':'Westside FROM SUPABASE','status':'Active'},'updated_at':'2026-12-15T00:00:00Z','server_at':'2026-12-15T00:00:00Z','deleted_at':None,'device':'mac','source':'app'}}
+    rows = {('jobs','j1'): {'kind':'jobs','id':'j1','data':{'id':'j1','name':'Westwood FROM SUPABASE','status':'Active'},'updated_at':'2026-12-15T00:00:00Z','server_at':'2026-12-15T00:00:00Z','deleted_at':None,'device':'mac','source':'app'}}
     mode = {'fail': False}
     ctx = await b.new_context(viewport={'width':390,'height':844} if page == 'index.html' else {'width':1440,'height':900})
     if where == 'X': await ctx.add_init_script(SHELL)
@@ -41,7 +41,7 @@ async def run(b, page, where):
     await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(500)
     await pg.evaluate("() => { localStorage.setItem('bp_sb_on','0'); }")
     await pg.wait_for_timeout(3500)
-    await pg.evaluate("""() => { DB.jobs = [{id:'j1',name:'Westside OLD ON PHONE',status:'Active'},{id:'j9',name:'Only on phone',status:'Active'}];
+    await pg.evaluate("""() => { DB.jobs = [{id:'j1',name:'Westwood OLD ON PHONE',status:'Active'},{id:'j9',name:'Only on phone',status:'Active'}];
         DB.expenses = []; for (var i = 0; i < 300; i++) DB.expenses.push({id:'e'+i, jobId:'j1', amount:i, description:'x'+i});
         localStorage.removeItem('bp_sb_joined'); localStorage.removeItem('bp_sb_first'); localStorage.setItem('bp_sb_on','1'); }""")
     # going to the background on a device that never joined: nothing piles up
@@ -61,8 +61,8 @@ async def run(b, page, where):
     await pg.evaluate("() => document.getElementById('bp982-now').click()")
     await pg.wait_for_timeout(5000)
     st = await pg.evaluate("() => ({ s: bpSB.status(), card: document.getElementById('bp937').innerText, j1: (DB.jobs.find(j => j.id === 'j1') || {}).name, joined: localStorage.getItem('bp_sb_joined') })")
-    ok(st['j1'] == 'Westside FROM SUPABASE', T + 'Supabase copy wins over the old pile (' + str(st['j1']) + ')')
-    ok(rows[('jobs','j1')]['data']['name'] == 'Westside FROM SUPABASE', T + 'old pile did not overwrite Supabase')
+    ok(st['j1'] == 'Westwood FROM SUPABASE', T + 'Supabase copy wins over the old pile (' + str(st['j1']) + ')')
+    ok(rows[('jobs','j1')]['data']['name'] == 'Westwood FROM SUPABASE', T + 'old pile did not overwrite Supabase')
     ok(('jobs','j9') in rows and ('expenses','e299') in rows, T + 'what only this device has went up')
     ok(st['s']['waiting'] == 0 and st['joined'] == '1' and not st['s']['err'], T + 'joined, line empty, no error ' + str(st['s']))
     ok('Done.' in st['card'] and 'sent up' in st['card'], T + 'card says Done — ' + st['card'].replace('\n', ' | ')[-90:])

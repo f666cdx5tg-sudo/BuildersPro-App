@@ -13,7 +13,7 @@ async def main():
         print("version:", await pg.evaluate("APP_VERSION"))
 
         await pg.evaluate("""(()=>{
-            DB.jobs=[{id:'j1',name:'Shedwick',status:'Active',security:[]}];
+            DB.jobs=[{id:'j1',name:'Sycamore',status:'Active',security:[]}];
             DB.rooms=[]; DB.expenses=[]; DB.contractors=[]; DB.invoices=[]; DB.permits=[]; DB.punchlist=[]; DB.photos=[];
             save(); renderAll(); openJobDetail('j1');
         })()""")

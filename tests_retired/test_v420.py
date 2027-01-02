@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8775/index.html'); pg.wait_for_timeout(2200)
     pg.evaluate("document.getElementById('bp-lock')?.remove()")
     chk('version 4.20', pg.evaluate('APP_VERSION') == '4.20')
-    pg.evaluate("""(function(){DB.jobs=[{id:'j1',name:'Shedwick',client:'Danielle Sample',address:'634 N. Sample St',status:'Active',contractValue:500}];
+    pg.evaluate("""(function(){DB.jobs=[{id:'j1',name:'Sycamore',client:'Danielle Sample',address:'612 N. Sample St',status:'Active',contractValue:500}];
       DB.rooms=[];DB.punchlist=[];DB.photos=[];(window.bpSave||save)();openJobDetail('j1');})()""")
     pg.wait_for_timeout(1200)
     def check(tag):

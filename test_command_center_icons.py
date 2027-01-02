@@ -19,7 +19,7 @@ TYPES = ["Bathroom","Bedroom","Exterior","Roof","Basement","Other","Kitchen","Li
 SEED = """(a)=>{
  var S=a[0],T=a[1];
  DB.jobs=DB.jobs||[];DB.rooms=DB.rooms||[];
- DB.jobs.push({id:'jobT',name:'N. Peach St',status:'active',client:'Test Client',address:'1 Main St',contractValue:50000,start:'2026-10-01'});
+ DB.jobs.push({id:'jobT',name:'N. Maple St',status:'active',client:'Test Client',address:'1 Main St',contractValue:50000,start:'2026-10-01'});
  S.forEach(function(n,i){DB.rooms.push({id:'rt'+i,jobId:'jobT',name:n,type:T[i%T.length]})});
  DB.punchlist=DB.punchlist||[];
  S.forEach(function(n,i){DB.punchlist.push({id:'pt'+i,jobId:'jobT',roomId:'rt'+i,text:'Item '+i,done:i%2===0,trade:'Plumbing'})});

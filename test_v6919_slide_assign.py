@@ -9,7 +9,7 @@ SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.__posts=[];window.we
 IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 BuildersProShell'
 MKIMG = """(c) => { var k = document.createElement('canvas'); k.width = 60; k.height = 60; var g = k.getContext('2d'); g.fillStyle = c; g.fillRect(0,0,60,60); return k.toDataURL('image/jpeg', .8); }"""
 SEED = """(I) => { var t = new Date().toISOString(), d = new Date(Date.now() - 864e5).toISOString();
- DB.jobs = [{ id:'j1', name:'Shedwick', client:'A', address:'1 St', status:'Active', updatedAt:t }, { id:'j2', name:'Elm Ave', client:'B', address:'2 St', status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'Sycamore', client:'A', address:'1 St', status:'Active', updatedAt:t }, { id:'j2', name:'Elm Ave', client:'B', address:'2 St', status:'Active', updatedAt:t }];
  DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }, { id:'r2', jobId:'j1', name:'Bath', type:'Bathroom', updatedAt:t }, { id:'r3', jobId:'j2', name:'Porch', type:'Exterior', updatedAt:t }];
  DB.punchlist = [{ id:'p1', jobId:'j1', roomId:'r1', text:'Set vanity', done:false, photosBefore:[], photosAfter:[], updatedAt:t },
                  { id:'p2', jobId:'j1', roomId:'r1', text:'Caulk tub', done:false, photosBefore:[{ src:I[2], date:t }], photosAfter:[], updatedAt:t },

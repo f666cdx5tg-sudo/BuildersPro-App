@@ -13,12 +13,12 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = '2026-10-01T10:00:00Z', d = '2026-10-01';
-  DB.jobs = [{id:'j1',name:'N. Peach St',address:'1536 N. Peach St',contract:49000,status:'Active',createdAt:'2026-09-01'},
-             {id:'j2',name:'N. Peach St',address:'1536 N. Peach St',status:'Active',createdAt:'2026-09-05'},
-             {id:'j3',name:'n. peach st',address:'1536 N. Peach St',status:'Active',createdAt:'2026-09-06'},
+  DB.jobs = [{id:'j1',name:'N. Maple St',address:'1236 N. Maple St',contract:49000,status:'Active',createdAt:'2026-09-01'},
+             {id:'j2',name:'N. Maple St',address:'1236 N. Maple St',status:'Active',createdAt:'2026-09-05'},
+             {id:'j3',name:'n. maple st',address:'1236 N. Maple St',status:'Active',createdAt:'2026-09-06'},
              {id:'j4',name:'Other',address:'2 St',status:'Active'},
-             {id:'j5',name:'Shedwick',address:'9 Elm',contract:500,status:'Active',createdAt:'2026-09-01'},
-             {id:'j6',name:'Shedwick',address:'9 Elm',contract:500,status:'Active',createdAt:'2026-09-02'},
+             {id:'j5',name:'Sycamore',address:'9 Elm',contract:500,status:'Active',createdAt:'2026-09-01'},
+             {id:'j6',name:'Sycamore',address:'9 Elm',contract:500,status:'Active',createdAt:'2026-09-02'},
              {id:'j7',name:'Kingdom Hall',address:'5 Oak',status:'Active',createdAt:'2026-09-01'},
              {id:'j8',name:'Kingdom Hall',address:'5 Oak',status:'Active',createdAt:'2026-09-02'}];
   DB.expenses = [
@@ -29,7 +29,7 @@ SEED = """() => { var t = '2026-10-01T10:00:00Z', d = '2026-10-01';
     {id:'e5',jobId:'j1',desc:'Fittings run 2',vendor:'Ferguson',amount:88,date:'2026-10-02',category:'Materials'},
     {id:'e6',jobId:'j4',desc:'Pipe',vendor:'Home Depot',amount:412.37,date:d,category:'Materials'},
     {id:'e7',jobId:'j5',desc:'Wire',vendor:'HD',amount:50,date:d},{id:'e8',jobId:'j6',desc:'Wire',vendor:'HD',amount:50,date:d,createdAt:'x'}];
-  DB.contractors = [{id:'c1',jobId:'j1',name:'Mike',value:6000},{id:'c2',jobId:'j1',name:'Mike',value:6000},{id:'c5',jobId:'j5',name:'Raheem',value:900},{id:'c6',jobId:'j6',name:'Raheem',value:900}];
+  DB.contractors = [{id:'c1',jobId:'j1',name:'Mike',value:6000},{id:'c2',jobId:'j1',name:'Mike',value:6000},{id:'c5',jobId:'j5',name:'Marcus',value:900},{id:'c6',jobId:'j6',name:'Marcus',value:900}];
   DB.appointments = [{id:'a1',jobId:'j1',title:'Inspection',date:d,time:'09:00'},{id:'a2',jobId:'j1',title:'Inspection',date:d,time:'09:00'}];
   DB.payments = [{id:'p1',contractorId:'c1',amount:2500,date:d},{id:'p2',contractorId:'c1',amount:2500,date:d}];
   DB.invoices = [{id:'i1',jobId:'j1',number:'INV-1',amount:10000,date:d},{id:'i2',jobId:'j1',number:'INV-1',amount:10000,date:d}];

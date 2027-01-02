@@ -1,5 +1,5 @@
 """v6.6.1 — work saved on a removed job copy comes back; save chip shows saved / iCloud state.
-Simulates: Find duplicates removed copy j2 of N. Peach St (job + its Kitchen room in the Recycle Bin);
+Simulates: Find duplicates removed copy j2 of N. Maple St (job + its Kitchen room in the Recycle Bin);
 the phone was still On Site at j2 and added a punch item, a daily log and a photo to it.
 Run from repo root: python3 test_v661_rescue_save.py      Exit 0 = all pass."""
 import subprocess, time, asyncio, sys, os
@@ -12,9 +12,9 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = new Date().toISOString(), d = t.slice(0,10);
-  DB.jobs=[{id:'j1',name:'N. Peach St',address:'1536 N. Peach St',status:'Active'},{id:'j3',name:'Other',address:'2 St',status:'Active'}];
+  DB.jobs=[{id:'j1',name:'N. Maple St',address:'1236 N. Maple St',status:'Active'},{id:'j3',name:'Other',address:'2 St',status:'Active'}];
   DB.rooms=[{id:'r1',jobId:'j1',name:'Kitchen',level:'Level 1'}];
-  DB.jobMerges={j2:'j1'}; DB.recycle=[{id:'rc_jobs_j2',coll:'jobs',rec:{id:'j2',name:'N. Peach St',address:'1536 N. Peach St'},deletedAt:t},
+  DB.jobMerges={j2:'j1'}; DB.recycle=[{id:'rc_jobs_j2',coll:'jobs',rec:{id:'j2',name:'N. Maple St',address:'1236 N. Maple St'},deletedAt:t},
               {id:'rc_rooms_r2',coll:'rooms',rec:{id:'r2',jobId:'j2',name:'Kitchen',level:'Level 1'},deletedAt:t}];
   DB.punchlist=[{id:'k1',jobId:'j1',roomId:'r1',text:'Old item',done:false},{id:'k9',jobId:'j2',roomId:'r2',text:'Added today on the phone',done:false,created:t}];
   DB.reports=[{id:'rp9',jobId:'j2',date:d,notes:'Today log'}];

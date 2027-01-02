@@ -19,7 +19,7 @@ with sync_playwright() as p:
     for t in ['9:59 AM','10:00 AM','11:11 PM']:
         pg.evaluate("t=>{document.getElementById('info-time').textContent=t}",t);w.add(box()[3])
     chk('fixed width slot',len(w)==1)
-    pg.evaluate("document.getElementById('info-loc-text').textContent='1536 N. Peach Street, Philadelphia, PA 19131 United States'")
+    pg.evaluate("document.getElementById('info-loc-text').textContent='1236 N. Maple Street, Philadelphia, PA 19131 United States'")
     chk('long address does not push it',tuple(box()[1:3]) in seen)
     pg.evaluate("document.querySelector('#s-home').scrollTop=400;window.scrollTo(0,400)");pg.wait_for_timeout(200)
     chk('stays put when scrolled (sticky)',box()[2]<120)

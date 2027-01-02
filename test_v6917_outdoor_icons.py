@@ -14,7 +14,7 @@ SPACES = [('Rear of Building','Exterior',HOUSE_TREE), ('Side of House','Exterior
           ('Gutters','Exterior',DOWNSPOUT), ('Downspouts','Exterior',DOWNSPOUT), ('Yard / Grading – Outside','Exterior',TREE),
           ('Front Lawn','Exterior',TREE), ('Garden','Exterior',TREE), ('Landscaping','Other',TREE), ('Backyard','Exterior',TREE), ('Back Door','Exterior',DOOR), ('Rear Entrance','Exterior',DOOR)]
 SEED = """(sp) => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'Shedwick', client:'A', address:'1 St', status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'Sycamore', client:'A', address:'1 St', status:'Active', updatedAt:t }];
  DB.rooms = sp.map(function(s, i){ return { id:'r'+i, jobId:'j1', name:s[0], type:s[1], space:'Exterior', updatedAt:t }; });
  DB.punchlist = [];
  try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""

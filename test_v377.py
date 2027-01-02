@@ -15,7 +15,7 @@ async def run(w, h):
         t = f'{w}x{h}'
         ok(await pg.evaluate("parseFloat(APP_VERSION)>=3.77"), f'{t}: version')
         await pg.evaluate("document.getElementById('bp-lock')?.remove()")
-        await pg.evaluate("(()=>{DB.jobs=[{id:'j1',name:'Shedwick',status:'Active'},{id:'j2',name:'Peach',status:'Active'}];save();renderAll();})()")
+        await pg.evaluate("(()=>{DB.jobs=[{id:'j1',name:'Sycamore',status:'Active'},{id:'j2',name:'Maple',status:'Active'}];save();renderAll();})()")
         await pg.evaluate("openJobDetail('j1')"); await pg.wait_for_timeout(400)
         ok(await pg.evaluate("!!document.getElementById('jd-security-section')"), f'{t}: section present')
         await pg.evaluate("document.querySelector('#jd-security-section > div').click()"); await pg.wait_for_timeout(200)

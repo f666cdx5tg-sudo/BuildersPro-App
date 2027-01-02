@@ -14,7 +14,7 @@ async def run(w, h):
         await pg.goto('http://localhost:8799/index.html'); await pg.wait_for_timeout(2500); t = f'{w}x{h}'
         ok(await pg.evaluate("parseFloat(APP_VERSION)>=3.79"), f'{t}: version')
         await pg.evaluate("document.getElementById('bp-lock')?.remove()")
-        await pg.evaluate("(()=>{DB.jobs=[{id:'j1',name:'Shedwick',status:'Active'},{id:'j2',name:'Peach',status:'Active'}];DB.photos=[];save();renderAll();openJobDetail('j1');})()")
+        await pg.evaluate("(()=>{DB.jobs=[{id:'j1',name:'Sycamore',status:'Active'},{id:'j2',name:'Maple',status:'Active'}];DB.photos=[];save();renderAll();openJobDetail('j1');})()")
         await pg.wait_for_timeout(300)
         await pg.evaluate("document.querySelector('#jd-security-section > div').click()")
         await pg.evaluate("bpSecAdd('j1')"); await pg.wait_for_timeout(200)

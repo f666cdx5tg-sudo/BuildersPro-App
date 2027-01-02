@@ -12,11 +12,11 @@ def ok(c, m):
     global checks; checks += 1
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
-GOOD = {"found": True, "address": "5163 Funston St", "city": "Philadelphia", "state": "PA", "zip": "19139", "status": "For sale",
+GOOD = {"found": True, "address": "4163 Sampson St", "city": "Philadelphia", "state": "PA", "zip": "19139", "status": "For sale",
         "price": 104900, "beds": 3, "baths": 1, "halfBaths": 1, "sqft": 1200, "year": 1925, "type": "Townhouse", "units": 0,
         "taxesYear": 1440, "heat": "Gas, forced air", "basement": "Full, unfinished",
         "history": [{"date": "2026-10-02", "event": "Listed", "price": 119900}, {"date": "2026-11-15", "event": "Price changed", "price": 104900}],
-        "remarks": "Needs a full renovation. Sold as-is, cash only. New roof in 2024.", "sources": ["https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169"]}
+        "remarks": "Needs a full renovation. Sold as-is, cash only. New roof in 2024.", "sources": ["https://www.redfin.com/PA/Philadelphia/4163-Sampson-St-19139/home/11112222"]}
 FAKE = """
 window.__aiReq = []; window.__aiAns = %s;
 window.bpAIHasKey = function(cb){ cb(true); };
@@ -30,17 +30,17 @@ async def run(b, name, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '8.5', name + ': version 8.5')
-    comp = {"found": True, "address": "5171 Funston St", "city": "Philadelphia", "price": 189000, "sqft": 1180, "beds": 3, "baths": 1, "date": "2026-08-20"}
-    await pg.evaluate(FAKE % json.dumps([json.dumps(GOOD), json.dumps(dict(GOOD, address="5199 Funston St")), json.dumps(comp)]))
+    ok(await pg.evaluate("APP_VERSION") == '8.6', name + ': version 8.6')
+    comp = {"found": True, "address": "4171 Sampson St", "city": "Philadelphia", "price": 189000, "sqft": 1180, "beds": 3, "baths": 1, "date": "2026-08-20"}
+    await pg.evaluate(FAKE % json.dumps([json.dumps(GOOD), json.dumps(dict(GOOD, address="4199 Sampson St")), json.dumps(comp)]))
     # 1. add from a Redfin link: AI runs on its own and fills the blanks
     await pg.evaluate("bpScoutOpen()"); await pg.wait_for_timeout(200)
-    pid = await pg.evaluate("bpScoutAdd('https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169').id")
+    pid = await pg.evaluate("bpScoutAdd('https://www.redfin.com/PA/Philadelphia/4163-Sampson-St-19139/home/11112222').id")
     await pg.wait_for_timeout(1500)
     req = await pg.evaluate("window.__aiReq[0]")
     ok(await pg.evaluate("window.__aiReq.length") == 1, name + ': AI asked once')
     ok(req and any(t.get('type', '').startswith('web_search') for t in req.get('tools', [])), name + ': AI asked with web search')
-    ok(req and '5163 Funston St' in req['content'] and 'redfin.com' in req['content'], name + ': AI given the address and link')
+    ok(req and '4163 Sampson St' in req['content'] and 'redfin.com' in req['content'], name + ': AI given the address and link')
     p = await pg.evaluate("JSON.parse(JSON.stringify(DB.prospects.find(function(x){return x.id===%r;})))" % pid)
     ok(p['asking'] == 104900, name + ': asking price filled ' + str(p.get('asking')))
     ok(p['beds'] == 3 and p['bathsFull'] == 1 and p['bathsHalf'] == 1, name + ': beds/baths filled')
@@ -65,7 +65,7 @@ async def run(b, name, url, **kw):
     await pg.evaluate("bpScoutOpen(%r, 'comps')" % pid); await pg.wait_for_timeout(300)
     has_cl = await pg.evaluate("!!document.getElementById('sc-cl')")
     if has_cl:
-        await pg.evaluate("document.getElementById('sc-cl').value = '5171 Funston St, Philadelphia'; document.querySelector('[data-a=comp]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.getElementById('sc-cl').value = '4171 Sampson St, Philadelphia'; document.querySelector('[data-a=comp]').click()"); await pg.wait_for_timeout(800)
         c = await pg.evaluate("JSON.parse(JSON.stringify(DB.prospects.find(function(x){return x.id===%r;}).comps.slice(-1)[0]))" % pid)
         ok(c['price'] == 189000 and c['sqft'] == 1180 and c['date'] == '2026-08-20', name + ': comp filled by AI ' + str(c))
     else: ok(False, name + ': comp box present')

@@ -1,4 +1,4 @@
-"""v6.9.79 — Delia's payments kept flipping back on the Mac (Dec 15 2026). Cause: a change pulled from Supabase
+"""v6.9.79 — Donna's payments kept flipping back on the Mac (Dec 15 2026). Cause: a change pulled from Supabase
 went into the app's data but not into the "second copy" (bp_mirror_v1). When the app reopened with an unconfirmed
 save (bp_dirty_at set), it restored the second copy — without the pulled change — and then sent that old copy back
 up. This replays it: unconfirmed local save → change arrives from Supabase → reopen. The pulled change must survive
@@ -16,8 +16,8 @@ async def route(r):
     if any(x in r.request.url for x in BLOCK): return await r.abort()
     await r.continue_()
 SEED = """(()=>{ document.getElementById('bp-lock')?.remove();
-  DB.jobs.push({id:'sj1',name:'Peach',rental:true});
-  DB.rooms.push({id:'su1',jobId:'sj1',unit:true,name:'#2',rent:1700,tenant:{name:'Delia'},rentPays:[{id:'p1',month:'2026-11',amount:3400,method:'Zelle'}],updatedAt:'2026-12-15T21:06:55.949Z'});
+  DB.jobs.push({id:'sj1',name:'Maple',rental:true});
+  DB.rooms.push({id:'su1',jobId:'sj1',unit:true,name:'#2',rent:1700,tenant:{name:'Donna'},rentPays:[{id:'p1',month:'2026-11',amount:3400,method:'Zelle'}],updatedAt:'2026-12-15T21:06:55.949Z'});
   (typeof saveDB==='function'?saveDB:save)(); return 1; })()"""
 SHELL = "window.BPShell={version:'x',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 async def run(b, name, url, ver, **kw):

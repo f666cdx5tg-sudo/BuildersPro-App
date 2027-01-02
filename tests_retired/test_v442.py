@@ -9,7 +9,7 @@ def ok(c, m):
     if not c: fails.append(m); print('  FAIL', m)
 SEED = """(()=>{
  var big=function(i){return 'data:image/jpeg;base64,'+String.fromCharCode(65+(i%26)).repeat(300000)+i;};
- DB.jobs.push({id:'tj',name:'N. Peach St',status:'Active'});
+ DB.jobs.push({id:'tj',name:'N. Maple St',status:'Active'});
  ['Bath','Bedroom','Kitchen'].forEach((n,i)=>DB.rooms.push({id:'r'+i,jobId:'tj',name:n,type:'Other'}));
  for(var i=0;i<60;i++) DB.punchlist.push({id:'p'+i,jobId:'tj',roomId:'r'+(i%3),text:'Item '+i,title:'x',trade:'Plumbing',done:i%2===0,created:'2026-10-01',photosBefore:i<20?[{src:big(i),date:'2026-10-01'}]:[]});
  for(var i=0;i<40;i++) DB.photos.push({id:'ph'+i,jobId:'tj',roomId:'r'+(i%3),src:big(100+i),date:'2026-10-05'});

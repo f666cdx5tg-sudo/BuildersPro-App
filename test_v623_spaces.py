@@ -15,7 +15,7 @@ def ok(c, m):
 PIC = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30'><rect width='40' height='30' fill='%2355a'/></svg>"
 SEED = """(PIC) => {
   var t = new Date().toISOString();
-  DB.jobs = [{ id:'j1', name:'N. Peach St', client:'A', address:'1 St', status:'Active', startDate:'2026-10-01', updatedAt:t }];
+  DB.jobs = [{ id:'j1', name:'N. Maple St', client:'A', address:'1 St', status:'Active', startDate:'2026-10-01', updatedAt:t }];
   DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }, { id:'r2', jobId:'j1', name:'Bath', updatedAt:t }];
   DB.punchlist = [
     { id:'p1', jobId:'j1', roomId:'r1', text:'Hang cabinets', done:false, updatedAt:t },

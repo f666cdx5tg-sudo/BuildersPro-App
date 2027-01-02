@@ -1708,8 +1708,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '8.5';
-var APP_BUILD = '170';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '8.6';
+var APP_BUILD = '171';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -1739,7 +1739,7 @@ var APP_BUILD = '170';   /* build number: goes up by one on every shipped change
    W = the web version (Safari or a Home Screen link to the website). The number itself stays the same on all apps. */
 var APP_WHERE = (function(){ try { return (window.BPShell || /BuildersProShell/.test(navigator.userAgent || '')) ? 'X' : 'W'; } catch(e){ return 'W'; } })();
 var APP_VERSION_LABEL = APP_VERSION + ' ' + APP_WHERE;   /* v6.9.79: Stan wants version numbers only, no build # on screen */
-/* v6.9.40 (Dec 2 2026): Stan's Peach St work went missing after a fresh Mac build synced. Until it is put back,
+/* v6.9.40 (Dec 2 2026): Stan's Maple St work went missing after a fresh Mac build synced. Until it is put back,
    iCloud sync, the automatic daily backup file and the on-device safety copies are PAUSED, so nothing can be
    overwritten or rotated out while the good copies are found. Lifted only on Stan's yes. */
 var BP_FREEZE = false; try { window.BP_FREEZE = false; } catch(e){}   /* v6.9.43: syncing and backups back on (Stan, Dec 2 2026); true pauses them again */
@@ -25083,7 +25083,7 @@ console.log('[BP] v3.77 job Security section ready');
 
 <script>
 /* ══ v3.80 — Yard / Grading icon: small tree over grass blades, replacing the generic door/crane icon it was
-   falling back to (Stan: circled "Yard / Grading" on the Shedwick job, asked for a better match). Covers the
+   falling back to (Stan: circled "Yard / Grading" on the Sycamore job, asked for a better match). Covers the
    named preset plus Front/Rear/Side Yard and anything with "lawn"/"grading"/"landscap(e/ing)" in the name.
    Both apps — identical block, appended at the end of the file per the house rule. ══ */
 (function(){
@@ -27929,7 +27929,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
     return (DB.documents || []).find(function(d){ return d && d.jobId === jobId && d.category === 'Contract'; }) || null;
   };
   /* v6.2.4 (Stan, Oct 27): "Xfinity agreement is not supposed to be there." The Xfinity
-     cable paper on N. Peach St was filed as a Contract in September, before the BSP check
+     cable paper on N. Maple St was filed as a Contract in September, before the BSP check
      existed, so it counted as the client's signed contract. Move it to Other, once. */
   (function fixXfinity(n){
     try {
@@ -29712,7 +29712,7 @@ console.log('[BP] v4.24 checklist filter shelved — Status is Open / Complete')
 <script>
 /* ══ v6.1.22 — BRING BACK WHAT A DUPLICATE-JOB DELETE TOOK ══════════════
    Oct 26 2026, 2:24 PM: Stan deleted what looked like duplicate jobs
-   (N. Peach St, Shedwick). There were two copies of each — his original
+   (N. Maple St, Sycamore). There were two copies of each — his original
    and the one the old native app's export brought in (ids "nxj_…"). The
    ORIGINALS went, and with them 193 gallery photos and 29 sub payments the
    other copy never had. Everything was safe in Recently Deleted.
@@ -32094,7 +32094,7 @@ html,body{background:var(--bg) !important}
   function st2(s){ s = String(s || '').trim(); var k = s.toLowerCase().replace(/\./g, ''); return STATES[k] || (s.length <= 3 ? s.toUpperCase() : s); }
   function shortAddr(j){
     var street = String(j.address || '').trim(), city = String(j.city || '').trim(), state = st2(j.state);
-    if (!city && street.indexOf(',') > 0) {   /* everything typed into one box: "1536 N. Peach St, Philadelphia, PA 19131" */
+    if (!city && street.indexOf(',') > 0) {   /* everything typed into one box: "1236 N. Maple St, Philadelphia, PA 19131" */
       var p = street.split(',').map(function(x){ return x.trim(); }); street = p[0]; city = p[1] || '';
       var sz = (p[2] || '').replace(/\b\d{5}(-\d{4})?\b/, '').trim(); if (sz) state = st2(sz);
     }
@@ -32189,7 +32189,7 @@ html,body{background:var(--bg) !important}
 /* ══ v6.6.1 — NOTHING YOU ENTER GETS LOST · YOU CAN SEE IT'S SAVED ═══════════
    Stan (Oct 30, 2026): "i used the app today and nothing is saved".
    1. Work entered on a job copy that Find duplicates had removed (the phone was still
-      "on site" at the old copy of N. Peach St) was saved — but under a job that no longer
+      "on site" at the old copy of N. Maple St) was saved — but under a job that no longer
       existed, so no screen showed it. Every record pointing at a removed job is now moved
       to the job it was merged into (matched by name + address), its space matched by name.
       This runs when the app opens and after every sync, on every device, and says how many
@@ -33038,7 +33038,7 @@ html,body{background:var(--bg) !important}
 <script id="v681">
 /* ══ v6.8.1 — CLEAN-UP AFTER 6.8.0 ════════════════════════════════════════════
    Stan (Oct 31, 2026): 6.8.0 brought his jobs back from the phone's safety copy, but that copy was
-   older than his duplicate clean-up, so it also brought back a second N. Peach St, a second Shedwick
+   older than his duplicate clean-up, so it also brought back a second N. Maple St, a second Sycamore
    and Test Kitchen Remodel. He said "clean it up". Once on every device, silently:
      · jobs with the same name are made one: the copies' punch, photos, money, spaces and subs move
        into the kept job (the same merge as Find duplicates); the copy goes to the Recycle Bin;
@@ -33255,7 +33255,7 @@ html,body{background:var(--bg) !important}
   window.bpOneFirstJoin = firstJoin;
   /* v6.9.41: a device whose copy shares no history with the file (a fresh or long-unused install) may only ADD
      items the file has never had. It never changes or removes anything already in the file. Before this, such a
-     device's old values won (Dec 2 2026: a fresh Mac build laid an old copy over Peach St). */
+     device's old values won (Dec 2 2026: a fresh Mac build laid an old copy over Maple St). */
   function addOnly(mine, theirs){
     var out = clone(theirs) || {}, tb = out.tombstones || {}, merged = out.jobMerges || {};
     Object.keys(mine).forEach(function(c){
@@ -33354,7 +33354,7 @@ html,body{background:var(--bg) !important}
     if (remote && (remote.db.jobs || []).length) ls('bp_v693_checked', '1');   /* v6.9.4: the file has been read whole once on this device */
     /* v6.9.5: the restore — ONLY on the Mac, ONLY from the Mac's own backup taken at the switch (pre690, Oct 31 4:17 PM:
        2 jobs, $45,500). 6.9.3 let any device restore and fall back to old per-device copies; the phone restored an OLD
-       copy (4 jobs, $94,500, an older N. Peach St). The Mac puts its switch-time copy back once, over an emptied file
+       copy (4 jobs, $94,500, an older N. Maple St). The Mac puts its switch-time copy back once, over an emptied file
        or over that wrong restore. Sync Test Job stays out. */
     var IS_MAC = IS_DESK && !((navigator.maxTouchPoints || 0) > 0);
     if (remote && IS_MAC && !ls('bp_v695_restored') && ((remote.db.jobs || []).length === 0 || remote.restored === true)) {
@@ -33413,7 +33413,7 @@ html,body{background:var(--bg) !important}
     /* v6.9.43: no round may shrink a job. If the result would lose more than 3 of a job's records
        (punch items, photos, notes, expenses…) compared with the shared file OR with this device, and they
        weren't deleted on purpose (no tombstone), nothing is dropped: the file's copy is kept and only what this
-       device has that the file doesn't is added (Peach St, Dec 2 2026). */
+       device has that the file doesn't is added (Maple St, Dec 2 2026). */
     if (remote) {
       var shr = shrinks(remote.db, result).concat(shrinks(mine, result));
       if (shr.length) {
@@ -33735,67 +33735,6 @@ html,body{background:var(--bg) !important}
   new MutationObserver(function(){ apply(); }).observe(document.body, { childList: true, subtree: true });
   apply(); setTimeout(apply, 1500);
   console.log('[BP] v6.9.6 — phone book: ≡ list menu, search icon with options, skills in •••');
-})();
-</script>
-<script id="v697">
-/* ══ v6.9.7 — ZELLE PROGRESS PAYMENTS ARE MONEY IN ═════════════════════════════
-   Stan (Oct 31, 2026): "these are progress payments made to me i am stm and purchased materials and
-   paid subs from it". The 9 Zelle entries on N. Peach St ($14,532.39) were logged as Materials
-   EXPENSES, so they were subtracted from the $45,000 contract as if they were costs. They are the
-   client paying STM. Once, on whichever device opens first (the change syncs to the others):
-     · each Zelle entry becomes a PAID invoice (progress payment received) on N. Peach St, same amount
-       and date — it counts toward Collected / Received to date;
-     · the expense goes to the Recycle Bin (it can be put back from there).
-   Safety: it only runs if it finds exactly those 9 entries adding up to exactly $14,532.39. */
-(function(){
-  'use strict';
-  if (window.__bp697) return; window.__bp697 = 1;
-  var TAG = 'v697-zelle-progress', TOTAL = 1453239, COUNT = 9;
-  function text(e){ return String(e.desc || e.description || e.name || '') + ' ' + String(e.vendor || ''); }
-  function pick(){
-    var job = (DB.jobs || []).find(function(j){ return /^n\.?\s*peach/i.test(String(j.name || '').trim()); });
-    if (!job) return null;
-    var list = (DB.expenses || []).filter(function(e){ return e && e.jobId === job.id && /zelle/i.test(String(e.desc || e.description || e.name || '')); });
-    var cents = list.reduce(function(s, e){ return s + Math.round((+e.amount || 0) * 100); }, 0);
-    return { job: job, list: list, cents: cents };
-  }
-  function when(e){
-    var m = String(e.desc || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-    if (m) { var y = +m[3]; if (y < 100) y += 2000; return y + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2); }
-    return String(e.date || '').slice(0, 10);
-  }
-  window.bpZelleToIncome = function(force){
-    if (!window.DB || !Array.isArray(DB.jobs) || !DB.jobs.length) return { done: 0, why: 'not loaded' };
-    if (!DB.migrations || typeof DB.migrations !== 'object') DB.migrations = {};
-    if (DB.migrations[TAG] && !force) return { done: 0, why: 'already done' };
-    var p = pick(); if (!p) return { done: 0, why: 'no N. Peach St job' };
-    if (p.list.length !== COUNT || p.cents !== TOTAL) return { done: 0, why: 'expected 9 Zelle entries = $14,532.39, found ' + p.list.length + ' = $' + (p.cents / 100).toFixed(2) };
-    if (!DB.invoices) DB.invoices = [];
-    var t = new Date().toISOString(), ids = {};
-    p.list.forEach(function(e){
-      ids[e.id] = 1;
-      var id = 'inv-zelle-' + e.id;
-      if (DB.invoices.some(function(i){ return i.id === id; })) return;
-      DB.invoices.push({ id: id, desc: 'Progress payment — Zelle', jobId: p.job.id, amount: +e.amount, date: when(e), status: 'Paid',
-        notes: 'Client progress payment received by Zelle (was logged as an expense: ' + String(e.desc || '').trim() + ')', created: t, updatedAt: t });
-    });
-    try { bpRemoveFrom('expenses', function(e){ return !(e && ids[e.id]); }); }
-    catch(er){ DB.expenses = DB.expenses.filter(function(e){ return !(e && ids[e.id]); }); }
-    DB.migrations[TAG] = t;
-    try { bpSave(); } catch(er){}
-    ['renderAll','renderHome','bpRefreshCurrentScreen','refreshCurrentView','renderFinance','renderDesktopFinance','renderDashboard'].forEach(function(f){ try { if (typeof window[f] === 'function') window[f](); } catch(er){} });
-    console.log('[BP] v6.9.7 moved', p.list.length, 'Zelle payments ($' + (p.cents / 100).toFixed(2) + ') from expenses to paid invoices');
-    return { done: p.list.length, amount: p.cents / 100 };
-  };
-  /* after this device's data has loaded and synced once */
-  async function run(){
-    try { if (typeof window.bpDriveSync === 'function') await window.bpDriveSync(); } catch(e){}
-    var r = window.bpZelleToIncome();
-    if (r.done) { try { if (typeof window.bpDriveSync === 'function') setTimeout(function(){ window.bpDriveSync(); }, 800); } catch(e){} }
-    else console.log('[BP] v6.9.7', r.why);
-  }
-  setTimeout(run, 6000);
-  console.log('[BP] v6.9.7 — Zelle progress payments → money in');
 })();
 </script>
 <script id="v698">
@@ -35887,7 +35826,7 @@ html,body{background:var(--bg) !important}
   function propSheet(){
     var others = (DB.jobs || []).filter(function(j){ return j && !j.rental && !j.archived; });
     var o = sheet('<h3>New property</h3><div class="bp20-sub">A building you rent out. Units go inside it.</div>'
-      + field('Name', 'name', '', 'e.g. 12 Peach St') + field('Address', 'address', '', 'Street address')
+      + field('Name', 'name', '', 'e.g. 12 Maple St') + field('Address', 'address', '', 'Street address')
       + '<div class="rt-two"><div>' + field('City', 'city', '', 'City') + '</div><div style="flex:0 0 90px">' + field('State', 'state', 'NJ', 'NJ') + '</div></div>'
       + (others.length ? '<div class="bp20-l">Or use a job you already have</div><select class="bp20-in" data-f="useJob"><option value="">— new property —</option>' + others.map(function(j){ return '<option value="' + E(j.id) + '">' + E(j.name) + '</option>'; }).join('') + '</select>' : '')
       + btns('Add property'));
@@ -36057,7 +35996,7 @@ html,body{background:var(--bg) !important}
       + '<div class="rt-two"><div>' + field('Rent / month', 'rent', u.rent !== '' && u.rent != null ? (+u.rent).toFixed(2) : '', '$0.00', 'text', 'decimal') + '</div><div style="flex:0 0 96px">' + field('Due day', 'dueDay', u.dueDay || 1, '1', 'text', 'numeric') + '</div></div>'
       + field('Security deposit', 'deposit', u.deposit ? (+u.deposit).toFixed(2) : '', '$0.00', 'text', 'decimal')
       + field('Residents in unit', 'residents', u.residents || '', 'Number of people', 'text', 'numeric')
-      + '<div class="bp20-l" style="margin-top:18px">Agency that pays part of the rent (optional)</div><input class="bp20-in" data-f="agName" placeholder="e.g. Dignity Housing" value="' + E((u.agency || {}).name || '') + '"/>'
+      + '<div class="bp20-l" style="margin-top:18px">Agency that pays part of the rent (optional)</div><input class="bp20-in" data-f="agName" placeholder="e.g. Liberty Housing" value="' + E((u.agency || {}).name || '') + '"/>'
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agAmount" inputmode="decimal" placeholder="Agency pays $" value="' + E(+(u.agency || {}).amount ? (+u.agency.amount).toFixed(2) : '') + '"/></div><div><input class="bp20-in" data-f="agFrom" type="month" aria-label="Starting month" value="' + E((u.agency || {}).from || '') + '"/></div></div>'
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agContact" placeholder="Contact name" value="' + E((u.agency || {}).contact || '') + '"/></div><div><input class="bp20-in" data-f="agEmail" type="email" inputmode="email" placeholder="Invoice email" value="' + E((u.agency || {}).email || '') + '"/></div></div>'
       + '<div class="bp20-l" style="margin-top:18px">Emergency contact</div>' + '<input class="bp20-in" data-f="ecName" placeholder="Name" value="' + E(t.ecName || '') + '"/>'
@@ -37896,7 +37835,7 @@ html,body{background:var(--bg) !important}
       applying = true;
       try { if (typeof ensureDbShape === 'function') ensureDbShape(); } catch(e){}
       /* v6.9.79: save like a change made here, so the iCloud file sync and the second copy get it too
-         (bpPersist alone let an older iCloud copy come back and be sent up again — Delia's payments, Dec 15) */
+         (bpPersist alone let an older iCloud copy come back and be sent up again — Donna's payments, Dec 15) */
       try { var sv = typeof window.saveDB === 'function' ? window.saveDB : (typeof window.save === 'function' ? window.save : null);
         if (sv) sv(); else if (typeof window.bpPersist === 'function') window.bpPersist(); } catch(e){ try { window.bpPersist(); } catch(e2){} }
       applying = false;
@@ -38299,11 +38238,11 @@ html,body{background:var(--bg) !important}
   function get(i){ return list().find(function(p){ return p && p.id === i; }); }
   function touch(p){ p.updatedAt = iso(); persist(); }
 
-  /* ── Zillow link → address ── e.g. https://www.zillow.com/homedetails/1536-N-Peach-St-Philadelphia-PA-19131/10181231_zpid/ */
+  /* ── Zillow link → address ── e.g. https://www.zillow.com/homedetails/1236-N-Maple-St-Philadelphia-PA-19131/11111231_zpid/ */
   var ST = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
   var SUF = ['St','Ave','Rd','Dr','Ln','Blvd','Ct','Pl','Way','Ter','Cir','Pkwy','Hwy','Sq','Trl','Aly','Row','Walk','Street','Avenue','Road','Drive','Lane','Court','Place','Terrace'];
   function parseRedfin(url){
-    /* v6.9.50: https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169 — short redf.in links can't be opened from here, so they keep the link only */
+    /* v6.9.50: https://www.redfin.com/PA/Philadelphia/4163-Sampson-St-19139/home/11112222 — short redf.in links can't be opened from here, so they keep the link only */
     var m = url.match(/redfin\.com\/([A-Z]{2})\/([^\/]+)\/([^\/?#]+)\/(?:unit-[^\/]+\/)?home\/(\d+)/i);
     if (!m) return null;
     var w = decodeURIComponent(m[3]).split('-'), zip = /^\d{5}$/.test(w[w.length - 1]) ? w.pop() : '';
@@ -38332,7 +38271,7 @@ html,body{background:var(--bg) !important}
   function parseOther(url){
     var m, link = url.split('?')[0];
     if ((m = url.match(/realtor\.com\/realestateandhomes-detail\/([^\/?#]+)/i))) {
-      var p = decodeURIComponent(m[1]).split('_');   // 5163-Funston-St_Philadelphia_PA_19139_M41234-56789
+      var p = decodeURIComponent(m[1]).split('_');   // 4163-Sampson-St_Philadelphia_PA_19139_M41234-56789
       if (p.length >= 4) return { link: link, zpid: (p[4] || ''), address: p[0].replace(/-/g, ' '), city: p[1].replace(/-/g, ' '), state: String(p[2]).toUpperCase(), zip: /^\d{5}$/.test(p[3]) ? p[3] : '' };
     }
     if ((m = url.match(/trulia\.com\/(?:home|p\/[a-z]{2}\/[^\/]+)\/([^\/?#]+)/i))) return fromSlug(m[1], link);
@@ -38343,7 +38282,7 @@ html,body{background:var(--bg) !important}
   function fromTitle(t){
     var m = String(t || '').match(/(\d+[^,|]*?),\s*([^,|]+?),\s*([A-Z]{2})\s*(\d{5})?/);
     if (!m) return null;
-    var ad = m[1].trim(), ix = -1, re = /\b\d{1,6}\s+[A-Za-z]/g, mm; while ((mm = re.exec(ad))) ix = mm.index;   /* "1,200 sq ft home at 5163 Funston St" → "5163 Funston St" */
+    var ad = m[1].trim(), ix = -1, re = /\b\d{1,6}\s+[A-Za-z]/g, mm; while ((mm = re.exec(ad))) ix = mm.index;   /* "1,200 sq ft home at 4163 Sampson St" → "4163 Sampson St" */
     if (ix > 0) ad = ad.slice(ix);
     return { address: ad, city: m[2].trim(), state: m[3], zip: m[4] || '' };
   }
@@ -40133,7 +40072,7 @@ html,body{background:var(--bg) !important}
       });
     }).catch(function(e){ A.err = (e && e.message) || 'lookup failed'; }).then(function(){
       delete ATL.busy[p.id];
-      if (A.err === 'not-found') A.note = 'The city has no record for “' + addr + '”. Check the address spelling (e.g. 2413 Cecil B Moore Ave).';
+      if (A.err === 'not-found') A.note = 'The city has no record for “' + addr + '”. Check the address spelling (e.g. 1234 Market St).';
       else if (A.err) A.note = 'Couldn’t reach the city records (' + A.err + '). Tap Refresh to try again.';
       var keep = p.atlas && !p.atlas.err && A.err ? p.atlas : null;   /* a failed refresh never wipes good records */
       if (keep) { keep.note = A.note; } else p.atlas = A;
@@ -41472,7 +41411,7 @@ html,body{background:var(--bg) !important}
     var r = D.done(); r.name = ('Rent Statement ' + monTxt(k) + ' ' + (p.address || p.name || '') + ' ' + (u.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
   /* v6.9.98 — monthly invoice to the agency that pays part of the rent, with its account ledger (charges and payments
-     received) on the same page. Dignity Housing (Dec 30, 2026): "bill only Dignity Housing's share. Do not list the
+     received) on the same page. Liberty Housing (Dec 30, 2026): "bill only Liberty Housing's share. Do not list the
      client's share" — so nothing here may show the full rent or what the tenant pays. */
   function invNo(u, k){ var p = job(u.jobId) || {}; return ['INV', k, (String(p.address || '').match(/\d+/) || [''])[0], String(u.name || '').replace(/\W/g, '')].filter(Boolean).join('-'); }
   function invoicePdf(u, k){

@@ -28,11 +28,11 @@
   function get(i){ return list().find(function(p){ return p && p.id === i; }); }
   function touch(p){ p.updatedAt = iso(); persist(); }
 
-  /* ── Zillow link → address ── e.g. https://www.zillow.com/homedetails/1536-N-Peach-St-Philadelphia-PA-19131/10181231_zpid/ */
+  /* ── Zillow link → address ── e.g. https://www.zillow.com/homedetails/1236-N-Maple-St-Philadelphia-PA-19131/11111231_zpid/ */
   var ST = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
   var SUF = ['St','Ave','Rd','Dr','Ln','Blvd','Ct','Pl','Way','Ter','Cir','Pkwy','Hwy','Sq','Trl','Aly','Row','Walk','Street','Avenue','Road','Drive','Lane','Court','Place','Terrace'];
   function parseRedfin(url){
-    /* v6.9.50: https://www.redfin.com/PA/Philadelphia/5163-Funston-St-19139/home/39245169 — short redf.in links can't be opened from here, so they keep the link only */
+    /* v6.9.50: https://www.redfin.com/PA/Philadelphia/4163-Sampson-St-19139/home/11112222 — short redf.in links can't be opened from here, so they keep the link only */
     var m = url.match(/redfin\.com\/([A-Z]{2})\/([^\/]+)\/([^\/?#]+)\/(?:unit-[^\/]+\/)?home\/(\d+)/i);
     if (!m) return null;
     var w = decodeURIComponent(m[3]).split('-'), zip = /^\d{5}$/.test(w[w.length - 1]) ? w.pop() : '';
@@ -61,7 +61,7 @@
   function parseOther(url){
     var m, link = url.split('?')[0];
     if ((m = url.match(/realtor\.com\/realestateandhomes-detail\/([^\/?#]+)/i))) {
-      var p = decodeURIComponent(m[1]).split('_');   // 5163-Funston-St_Philadelphia_PA_19139_M41234-56789
+      var p = decodeURIComponent(m[1]).split('_');   // 4163-Sampson-St_Philadelphia_PA_19139_M41234-56789
       if (p.length >= 4) return { link: link, zpid: (p[4] || ''), address: p[0].replace(/-/g, ' '), city: p[1].replace(/-/g, ' '), state: String(p[2]).toUpperCase(), zip: /^\d{5}$/.test(p[3]) ? p[3] : '' };
     }
     if ((m = url.match(/trulia\.com\/(?:home|p\/[a-z]{2}\/[^\/]+)\/([^\/?#]+)/i))) return fromSlug(m[1], link);
@@ -72,7 +72,7 @@
   function fromTitle(t){
     var m = String(t || '').match(/(\d+[^,|]*?),\s*([^,|]+?),\s*([A-Z]{2})\s*(\d{5})?/);
     if (!m) return null;
-    var ad = m[1].trim(), ix = -1, re = /\b\d{1,6}\s+[A-Za-z]/g, mm; while ((mm = re.exec(ad))) ix = mm.index;   /* "1,200 sq ft home at 5163 Funston St" → "5163 Funston St" */
+    var ad = m[1].trim(), ix = -1, re = /\b\d{1,6}\s+[A-Za-z]/g, mm; while ((mm = re.exec(ad))) ix = mm.index;   /* "1,200 sq ft home at 4163 Sampson St" → "4163 Sampson St" */
     if (ix > 0) ad = ad.slice(ix);
     return { address: ad, city: m[2].trim(), state: m[3], zip: m[4] || '' };
   }
@@ -1862,7 +1862,7 @@
       });
     }).catch(function(e){ A.err = (e && e.message) || 'lookup failed'; }).then(function(){
       delete ATL.busy[p.id];
-      if (A.err === 'not-found') A.note = 'The city has no record for “' + addr + '”. Check the address spelling (e.g. 2413 Cecil B Moore Ave).';
+      if (A.err === 'not-found') A.note = 'The city has no record for “' + addr + '”. Check the address spelling (e.g. 1234 Market St).';
       else if (A.err) A.note = 'Couldn’t reach the city records (' + A.err + '). Tap Refresh to try again.';
       var keep = p.atlas && !p.atlas.err && A.err ? p.atlas : null;   /* a failed refresh never wipes good records */
       if (keep) { keep.note = A.note; } else p.atlas = A;

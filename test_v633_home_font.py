@@ -10,7 +10,7 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = new Date().toISOString();
-  DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active',contract:20000,updatedAt:t}];
+  DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active',contract:20000,updatedAt:t}];
   DB.expenses=[{id:'e1',jobId:'j1',desc:'x',amount:84263.31,date:'2026-10-20',category:'Materials'}];
   DB.rooms=[{id:'r1',jobId:'j1',name:'(F) Bathroom',type:'Bathroom',updatedAt:t}];
   try{bpSave()}catch(e){} try{bpSetActiveJob('j1',true)}catch(e){} }"""

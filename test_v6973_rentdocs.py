@@ -8,8 +8,8 @@ REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9073
 SCR = os.environ.get('BP_SHOTS', '/tmp/sh'); os.makedirs(SCR, exist_ok=True)
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase','tesseract','accounts.google','cdn.jsdelivr')
 SEED = """
-DB.jobs.push({id:'rp1',name:'N. Peach St',rental:true,address:'1536 N Peach St',city:'Philadelphia',state:'PA',zip:'19121',status:'Active',payInfo:'Zelle to 201-555-0123',landlord:'STM Unlimited Inc'});
-DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Delia Avery',email:'delia@example.com',phone:'2155550101',moveIn:'2026-11-09'},lease:{start:'2026-11-09',lateFee:50,grace:5},rentPays:[{id:'p1',month:'2026-11',amount:3400,date:'2026-11-10',method:'Zelle'}]});
+DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N Maple St',city:'Philadelphia',state:'PA',zip:'19121',status:'Active',payInfo:'Zelle to 201-555-0123',landlord:'STM Unlimited Inc'});
+DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Donna Abbey',email:'donna@example.com',phone:'2155550101',moveIn:'2026-11-09'},lease:{start:'2026-11-09',lateFee:50,grace:5},rentPays:[{id:'p1',month:'2026-11',amount:3400,date:'2026-11-10',method:'Zelle'}]});
 DB.rooms.push({id:'ru3',jobId:'rp1',unit:true,name:'#3',rent:1000,dueDay:1,tenant:{name:'Bob Late',phone:'2155550102',moveIn:'2026-10-01'},lease:{start:'2026-10-01',lateFee:75,grace:5},rentPays:[{id:'p2',month:'2026-10',amount:1000,date:'2026-10-02',method:'Cash'},{id:'p3',month:'2026-11',amount:1000,date:'2026-11-20',method:'Cash'}]});
 DB.expenses=DB.expenses||[];
 DB.expenses.push({id:'x1',jobId:'rp1',date:'2026-08-30',desc:'Refrigerator (renovation)',vendor:'Home Depot',amount:776.23});
@@ -44,12 +44,12 @@ async def run(b, name, url, ver, **kw):
       return {s2:s2.total, s2due:s2.due, s3:s3.total, s3fees:s3.fees, s2j:s2j.total, s2nov:A.stmtData(u2,'2026-11').due,
         lc:L.collected, ls:L.spent, ln:L.net, lo:L.owed, lex:L.exp.map(x=>x.id), lu:L.units.map(x=>[x.u.name,x.rent,x.late,x.paid,x.bal]), l12ex:L12.exp.map(x=>x.id), ytd:L12.ytd} })()""")
     ok(D['s2nov'] == '2026-11-09', name + ': first month due on move-in day, not before (' + D['s2nov'] + ')')
-    ok(abs(D['s2']) < 0.01, name + ': Delia paid ahead — $0 due for December')
+    ok(abs(D['s2']) < 0.01, name + ': Donna paid ahead — $0 due for December')
     ok(abs(D['s2j'] - 1700) < 0.01, name + ': January statement = $1,700 (credit used up)')
     ok(abs(D['s3'] - 1150) < 0.01 and abs(D['s3fees'] - 150) < 0.01, name + ': Bob owes $1,150 incl. 2 automatic $75 late fees (' + str(D['s3']) + ')')
     ok(D['lex'] == [] and D['l12ex'] == [] and abs(D['ls']) < 0.01, name + ': v6.9.74 no repair cost on a ledger until picked ' + str(D['lex']))
     ok(abs(D['lc'] - 4400) < 0.01 and abs(D['ln'] - 4400) < 0.01, name + ': Nov collected $4,400, net $4,400 with nothing picked')
-    ok(abs(D['lo'] - 75) < 0.01 and D['lu'][0][4] == -1700, name + ': Bob owes $75 at month end; Delia shows a $1,700 credit ' + str(D['lu']))
+    ok(abs(D['lo'] - 75) < 0.01 and D['lu'][0][4] == -1700, name + ': Bob owes $75 at month end; Donna shows a $1,700 credit ' + str(D['lu']))
     # Rent card fits (Stan: "the money is not fitting into cell")
     F = await pg.evaluate("""(()=>{ bpRentOpen(); const b=[...document.querySelectorAll('#bp-rent .rt-sum b')]; return {t:b.map(x=>x.textContent), fit:b.every(x=>x.scrollWidth<=x.clientWidth+1)}; })()""")
     ok(F['t'][0] == '$2,700' and F['fit'], name + ': Rent card shows $2,700 and every summary number fits ' + str(F))
@@ -70,7 +70,7 @@ async def run(b, name, url, ver, **kw):
     await pg.click('#bp-rd [data-a=pick]'); await pg.click('#rd-pick [data-t="rep:r1"]'); await pg.click('#rd-pick [data-x=close]')
     ok(abs(await pg.evaluate("bpRentDocsData.ledgerData(DB.jobs.find(x=>x.id==='rp1'),'2026-11').spent") - 250) < 0.01, name + ': tapping again takes a repair off')
     txt = await pg.evaluate("document.getElementById('bp-rd').innerText")
-    ok('Delia Avery' in txt and 'Bob Late' in txt and '$1,150.00' in txt, name + ': both tenants listed with balances')
+    ok('Donna Abbey' in txt and 'Bob Late' in txt and '$1,150.00' in txt, name + ': both tenants listed with balances')
     ok('Add the owner' in txt, name + ': asks for the owner when missing')
     # owner
     await pg.click('#bp-rd [data-a=owner]'); await pg.clock.run_for(200)
@@ -89,7 +89,7 @@ async def run(b, name, url, ver, **kw):
     await pg.click('#bp-pdfr [data-r=close]'); await pg.clock.run_for(100)
     ok(await pg.evaluate("!document.getElementById('bp-pdfr') && !!document.getElementById('bp-rd')"), name + ': Back closes the reader, Statements & ledgers still open')
     await pg.click('#bp-rd [data-a=smail][data-u=ru2]'); await pg.clock.run_for(600)
-    ok(await pg.evaluate("/Email to delia@example.com/.test(document.getElementById('bp-pdfr').innerText)"), name + ': Email shows the statement first, with "Email to" the tenant')
+    ok(await pg.evaluate("/Email to donna@example.com/.test(document.getElementById('bp-pdfr').innerText)"), name + ': Email shows the statement first, with "Email to" the tenant')
     await pg.click('#bp-pdfr [data-r=close]')
     await pg.click('#bp-rd [data-a=lmail]'); await pg.clock.run_for(600)
     ok(await pg.evaluate("/Owner Ledger November 2026/.test(document.getElementById('bp-pdfr').innerText)"), name + ': ledger opens in the reader first')
@@ -112,7 +112,7 @@ async def run(b, name, url, ver, **kw):
     B = await pg.evaluate("bpRentDocsBuild('stmt','2027-01').then(r=>({auto:r.settings.auto, items:r.items.map(x=>({to:x.to,who:x.who,f:x.filename,pdf:x.pdf.slice(0,8),len:x.pdf.length,sent:x.sent}))}))")
     ok(B['auto'] and len(B['items']) == 2, name + ': monthly build makes 2 statements')
     ok(all(i['pdf'].startswith('JVBERi') and i['len'] > 20000 for i in B['items']), name + ': each is a real PDF')
-    ok(B['items'][0]['to'] == 'delia@example.com' and B['items'][1]['to'] == '', name + ': tenant with no email comes back with no address (skipped)')
+    ok(B['items'][0]['to'] == 'donna@example.com' and B['items'][1]['to'] == '', name + ': tenant with no email comes back with no address (skipped)')
     L = await pg.evaluate("bpRentDocsBuild('ledger','2026-11').then(r=>r.items.map(x=>({to:x.to,sent:x.sent,f:x.filename})))")
     ok(len(L) == 1 and L[0]['to'] == 'maria@example.com' and L[0]['sent'], name + ': ledger build knows it was already sent')
     await pg.evaluate("document.getElementById('bp-rd').querySelector('.rd-body').scrollTop=0"); await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_rd.png'))
@@ -138,10 +138,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.5', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '8.5', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.5', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '8.5', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.6', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '8.6', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.6', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '8.6', **mac)
             await pdfshots(b)
             await b.close()
     finally: srv.terminate()

@@ -16,8 +16,8 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = new Date().toISOString();
-  DB.jobs=[{id:'j1',name:'N. Peach St',client:'Marshall Testerton',address:'1536 N. Peach St',city:'Philadelphia',state:'Pennsylvania',zip:'19131',status:'Active',contract:45000,startDate:'2026-08-19'},
-           {id:'j2',name:'Shedwick',client:'C',address:'9 Elm',status:'Active'}];
+  DB.jobs=[{id:'j1',name:'N. Maple St',client:'Marshall Testerton',address:'1236 N. Maple St',city:'Philadelphia',state:'Pennsylvania',zip:'19131',status:'Active',contract:45000,startDate:'2026-08-19'},
+           {id:'j2',name:'Sycamore',client:'C',address:'9 Elm',status:'Active'}];
   DB.rooms=[{id:'r1',jobId:'j1',name:'Kitchen',level:'Level 1'},{id:'r2',jobId:'j1',name:'Bath',level:'Level 1'}];
   DB.punchlist=[]; var tr=['Plumbing','Electrical','Painting'];
   for (var i=0;i<12;i++) DB.punchlist.push({id:'p'+i,jobId:'j1',roomId:i<6?'r1':'r2',text:'Item '+i,trade:tr[i%3],done:i>=7,created:t});
@@ -72,7 +72,7 @@ async def main():
             name = await pg.evaluate("(function(){ var n=document.getElementById('jd-name'), s=n.querySelector('.bp-jd-st'); return { t:n.textContent, st: s && s.textContent, same: s && Math.abs(s.getBoundingClientRect().top - n.firstChild.getBoundingClientRect().top) < 12 }; })()")
             ok(name['st'] == 'Active' and name['same'], 'green Active sits beside the name %s' % name)
             rows = await pg.evaluate("[].map.call(document.querySelectorAll('#jd-meta .bp-jd-row, #jd-info .bp-jd-row'), function(r){ return r.textContent.trim(); })")
-            ok(rows == ['Marshall Testerton', '1536 N. Peach St, Philadelphia, PA', 'Contract $45,000', 'Start 08/19/2026'], 'client, address (City, ST), contract, start — in that order %s' % rows)
+            ok(rows == ['Marshall Testerton', '1236 N. Maple St, Philadelphia, PA', 'Contract $45,000', 'Start 08/19/2026'], 'client, address (City, ST), contract, start — in that order %s' % rows)
             ok(not await pg.evaluate("[].some.call(document.querySelectorAll('#s-job-detail span'), function(s){ return s.textContent === 'BSP'; })"), 'no BSP label')
             al = await pg.evaluate("[].map.call(document.querySelectorAll('#jd-progress-toggles .bp-money-cell'), function(c){ var l=c.querySelector('span').getBoundingClientRect(), b=c.querySelector('b').getBoundingClientRect(); return [Math.round(l.left), Math.round(b.left), b.top > l.top]; })")
             ok(len(al) == 2 and all(abs(a[0]-a[1]) <= 2 and a[2] for a in al), 'Received / Balance amounts sit under their labels, lined up left %s' % al)

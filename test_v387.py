@@ -7,7 +7,7 @@ async def main():
         pg=await b.new_page(viewport={'width':1440,'height':900})
         errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto("http://localhost:8799/desktop.html"); await pg.evaluate("document.getElementById('bp-lock')?.remove()"); await pg.wait_for_timeout(600)
-        res=await pg.evaluate("""(rs)=>{DB.jobs=DB.jobs||[];DB.jobs.push({id:'jobX',name:'Peach',status:'active'});
+        res=await pg.evaluate("""(rs)=>{DB.jobs=DB.jobs||[];DB.jobs.push({id:'jobX',name:'Maple',status:'active'});
           DB.rooms=DB.rooms||[];rs.forEach((r,i)=>DB.rooms.push({id:'r'+i,jobId:'jobX',name:r[0],type:r[1]}));
           try{showView('jobs')}catch(e){}
           renderDesktopJobDetail('jobX');

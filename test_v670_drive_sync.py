@@ -41,7 +41,7 @@ async def main():
             b = await p.chromium.launch()
             c1, phone, e1 = await dev(b, 'index.html', 402, 874)
             c2, mac, e2 = await dev(b, 'desktop.html', 1440, 900)
-            await phone.evaluate("(png) => { var t=new Date().toISOString(); DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active',updatedAt:t}]; DB.punchlist=[{id:'k1',jobId:'j1',text:'Set flange',done:false,updatedAt:t}]; DB.photos=[{id:'ph1',jobId:'j1',src:png,date:t,updatedAt:t}]; bpSave(); }", PNG)
+            await phone.evaluate("(png) => { var t=new Date().toISOString(); DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active',updatedAt:t}]; DB.punchlist=[{id:'k1',jobId:'j1',text:'Set flange',done:false,updatedAt:t}]; DB.photos=[{id:'ph1',jobId:'j1',src:png,date:t,updatedAt:t}]; bpSave(); }", PNG)
             await mac.evaluate("DB.jobs=[]; DB.punchlist=[]; DB.photos=[]; bpSave();")
             print('\niPhone → iCloud → Mac')
             r = await phone.evaluate("bpDriveSync()")

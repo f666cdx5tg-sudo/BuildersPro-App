@@ -13,7 +13,7 @@ OBS = """window.__ls=[];try{new PerformanceObserver(function(l){l.getEntries().f
  var bc=document.getElementById('bp-boot'), st=document.querySelector('.screen.bp-settling');
  window.__ls.push({hidden:!!(bc&&bc.style.opacity!=='0')||!!st, v:e.value, src:(e.sources||[]).map(function(s){ return s.node && (s.node.id || s.node.className || s.node.nodeName); }).slice(0,2).join(',')});});}).observe({type:'layout-shift',buffered:true});}catch(e){}"""
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'N. Peach St', client:'Anna Lee', address:'12 Peach St', status:'Active', contractValue:48000, startDate:'2026-10-01', updatedAt:t },
+ DB.jobs = [{ id:'j1', name:'N. Maple St', client:'Anna Lee', address:'12 Maple St', status:'Active', contractValue:48000, startDate:'2026-10-01', updatedAt:t },
             { id:'j2', name:'Elm Ave', client:'B', address:'2 Elm', status:'Active', updatedAt:t }];
  DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }];
  DB.punchlist = []; for (var i = 1; i <= 20; i++) DB.punchlist.push({ id:'p'+i, jobId:'j1', roomId:'r1', text:'Item number '+i, done:i>12, updatedAt:t });

@@ -18,8 +18,8 @@ SPACES = ["(F) Bathroom","(B) Bathroom","Bedroom","front Roof","Gutters","Chimne
           "Basement/ mechanical","Foyer","2nd Fl.Stairs","Water Service","handicap ramp","Kitchen","Family Room","Laundry","Hallway","Boiler Room"]
 SEED = """(S) => {
   var t = new Date().toISOString();
-  DB.jobs = [{ id:'j1', name:'N. Peach St', client:'Marshall Testerton', address:'1536 N. Peach St', clientEmail:'s@x.com', clientPhone:'2015550123', contract:45000, status:'Active',
-               security:[{ id:'s1', kind:'wifi', label:'Router', user:'PeachNet', secret:'x' }], updatedAt:t }];
+  DB.jobs = [{ id:'j1', name:'N. Maple St', client:'Marshall Testerton', address:'1236 N. Maple St', clientEmail:'s@x.com', clientPhone:'2015550123', contract:45000, status:'Active',
+               security:[{ id:'s1', kind:'wifi', label:'Router', user:'MapleNet', secret:'x' }], updatedAt:t }];
   DB.rooms = S.map(function(n, i){ return { id:'r'+i, jobId:'j1', name:n, level: i < 3 ? 'Basement' : 'Level 1', updatedAt:t }; });
   DB.punchlist = S.map(function(n, i){ return { id:'p'+i, jobId:'j1', roomId:'r'+i, text:'Item '+i, done: i % 3 === 0, status: i % 3 === 0 ? 'Done' : 'Open', updatedAt:t }; });
   DB.contractors = [{ id:'c1', jobId:'j1', name:'Ever', company:'Ever LLC', trade:'Plumbing', rating:'up', thumb:'up', updatedAt:t }, { id:'c2', jobId:'j1', name:'Dom', trade:'Electrical', rating:'down', thumb:'down', updatedAt:t }];
@@ -32,7 +32,7 @@ SEED = """(S) => {
   DB.reports = [{ id:'rp1', jobId:'j1', date: t.slice(0,10), summary:'EOD', updatedAt:t }];
   DB.jobNotes = [{ id:'n1', jobId:'j1', text:'Note', created:t, updatedAt:t }];
   DB.shopping = [{ id:'sh1', jobId:'j1', item:'PEX', qty:2, unit:'roll', price:40, bought:false, updatedAt:t }];
-  DB.recycle = [{ id:'rc_photos_x', coll:'photos', rec:{ id:'x', jobId:'j1' }, label:'(untitled) · N. Peach St', deletedAt:t }];
+  DB.recycle = [{ id:'rc_photos_x', coll:'photos', rec:{ id:'x', jobId:'j1' }, label:'(untitled) · N. Maple St', deletedAt:t }];
   try { bpSave(); } catch(e) {}
   try { bpSetActiveJob('j1', true); } catch(e) {}
 }"""

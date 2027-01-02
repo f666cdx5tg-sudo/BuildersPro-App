@@ -41,7 +41,7 @@ window.webkit = { messageHandlers: { bp: { postMessage: function(m){
 """
 PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 SEED = """(png) => { var t = new Date().toISOString(), d = t.slice(0,10);
-  DB.jobs=[{id:'j1',name:'N. Peach St',address:'1536 N. Peach St',city:'Philadelphia',state:'PA',zip:'19131',status:'Active',contract:20000,updatedAt:t}];
+  DB.jobs=[{id:'j1',name:'N. Maple St',address:'1236 N. Maple St',city:'Philadelphia',state:'PA',zip:'19131',status:'Active',contract:20000,updatedAt:t}];
   DB.rooms=[{id:'r1',jobId:'j1',name:'(F) Bathroom',type:'Bathroom',level:'Level 1',notes:'Client wants niche',updatedAt:t}];
   DB.punchlist=[{id:'p1',jobId:'j1',roomId:'r1',text:'Set toilet flange',trade:'Plumbing',done:false,created:t,updatedAt:t},{id:'p2',jobId:'j1',roomId:'r1',text:'Instal fauset',trade:'Plumbing',done:true,created:t,updatedAt:t}];
   DB.photos=[{id:'ph1',jobId:'j1',roomId:'r1',src:png,date:t,created:t}];

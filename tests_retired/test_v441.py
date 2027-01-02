@@ -7,7 +7,7 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = """(()=>{DB.jobs.push({id:'tj',name:'N. Peach St',status:'Active'});
+SEED = """(()=>{DB.jobs.push({id:'tj',name:'N. Maple St',status:'Active'});
 ['(F) Bathroom','Bedroom','Front Roof','Gutters','Front Door','Side Door','Driveway','Front Steps','Sidewalk','Windows (Ext)','Garage','Basement','Kitchen','Attic'].forEach((n,i)=>DB.rooms.push({id:'r'+i,jobId:'tj',name:n,type:'Other'}));
 DB.punchlist.push({id:'p1',jobId:'tj',roomId:'r0',text:'Fix sink',title:'Fix sink',done:false});
 window._bpPunchJob='tj';showScreen('s-punch');bpOpenPunchArea('r0');})()"""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""v6.9.98 — rent split between a tenant and an agency (Stan, Dec 30 2026: Dignity Housing gets an invoice for
-$1,581 and the ledger, Delia Avery gets a rent statement for $119). Patches the Rentals block in all four apps;
+"""v6.9.98 — rent split between a tenant and an agency (Stan, Dec 30 2026: Liberty Housing gets an invoice for
+$1,581 and the ledger, Donna Abbey gets a rent statement for $119). Patches the Rentals block in all four apps;
 the statement / invoice / ledger part lives in tools/v6973_rentdocs.js (python3 tools/inject_rentdocs.py)."""
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,7 +28,7 @@ P = [
 "+ (u.deposit ? ' · Deposit ' + money(u.deposit) : '') + '</div>'\n        + (u.agency && +u.agency.amount ? '<div class=\"ln\">' + E(u.agency.name) + ' pays ' + money(u.agency.amount) + ' · tenant pays ' + money((+u.rent || 0) - u.agency.amount) + (u.agency.from ? ' · from ' + monTxt(u.agency.from) : '') + '</div>' : '')\n"),
 ("return dayTxt(x.date) + (x.method ? ' ' + x.method : '') +", "return dayTxt(x.date) + (x.method ? ' ' + x.method : '') + (SPLIT.payer(u, x) ? ' ' + SPLIT.payer(u, x) : '') +"),
 ("      + '<div class=\"bp20-l\" style=\"margin-top:18px\">Emergency contact</div>'",
-"""      + '<div class="bp20-l" style="margin-top:18px">Agency that pays part of the rent (optional)</div><input class="bp20-in" data-f="agName" placeholder="e.g. Dignity Housing" value="' + E((u.agency || {}).name || '') + '"/>'
+"""      + '<div class="bp20-l" style="margin-top:18px">Agency that pays part of the rent (optional)</div><input class="bp20-in" data-f="agName" placeholder="e.g. Liberty Housing" value="' + E((u.agency || {}).name || '') + '"/>'
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agAmount" inputmode="decimal" placeholder="Agency pays $" value="' + E(+(u.agency || {}).amount ? (+u.agency.amount).toFixed(2) : '') + '"/></div><div><input class="bp20-in" data-f="agFrom" type="month" aria-label="Starting month" value="' + E((u.agency || {}).from || '') + '"/></div></div>'
       + '<div class="rt-two" style="margin-top:8px"><div><input class="bp20-in" data-f="agContact" placeholder="Contact name" value="' + E((u.agency || {}).contact || '') + '"/></div><div><input class="bp20-in" data-f="agEmail" type="email" inputmode="email" placeholder="Invoice email" value="' + E((u.agency || {}).email || '') + '"/></div></div>'
       + '<div class="bp20-l" style="margin-top:18px">Emergency contact</div>'"""),

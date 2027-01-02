@@ -4,10 +4,10 @@ from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9099
 SCR = os.environ.get('BP_SHOTS', '/tmp/sh'); os.makedirs(SCR, exist_ok=True)
 SEED = """
-DB.jobs.push({id:'rp1',name:'N. Peach St',rental:true,address:'1536 N. Peach St',client:'Sam Owner',clientPhone:'2155550100',clientEmail:'sam@example.com'});
+DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N. Maple St',client:'Sam Owner',clientPhone:'2155550100',clientEmail:'sam@example.com'});
 DB.jobs.push({id:'jb2',name:'No Client Job',address:'9 Elm St'});
-DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,deposit:1700,tenant:{name:'Delia Avery',email:'delia@example.com',phone:'2155550101',moveIn:'2026-11-09',ecName:'Charlene Wallace'},lease:{start:'2026-11-09'},
- agency:{name:'Dignity Housing',contact:'Mike',email:'mike@example.org',amount:1581,from:'2027-01'},rentPays:[{id:'p1',month:'2026-11',amount:1700,date:'2026-11-10'},{id:'p2',month:'2026-12',amount:1700,date:'2026-12-10'}]});
+DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,deposit:1700,tenant:{name:'Donna Abbey',email:'donna@example.com',phone:'2155550101',moveIn:'2026-11-09',ecName:'Charlotte Walker'},lease:{start:'2026-11-09'},
+ agency:{name:'Liberty Housing',contact:'Mike',email:'mike@example.org',amount:1581,from:'2027-01'},rentPays:[{id:'p1',month:'2026-11',amount:1700,date:'2026-11-10'},{id:'p2',month:'2026-12',amount:1700,date:'2026-12-10'}]});
 DB.rooms.push({id:'ru3',jobId:'rp1',unit:true,name:'Little House',rent:'',dueDay:1,deposit:'',tenant:{},rentPays:[],inventory:[]});
 DB.contacts=(DB.contacts||[]).concat([{id:'c1',type:'Client',jobId:'rp1',name:'Sam Owner',phone:'2155550100',email:'sam@example.com'},{id:'c1b',type:'Client',jobId:'rp1',name:'Sam Owner'},{id:'k9',type:'Contractor',name:'Ali'}]); 1"""
 fails = []; checks = 0
@@ -30,15 +30,15 @@ async def run(b, name, url, ver, **kw):
     async def shot(n): await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_' + n + '.png'))
     ok(await J("APP_VERSION") == ver, name + ': version ' + ver)
     await J("bpRentOpen()"); await shot('rentals'); await pg.click('#bp-rent [data-a=people]'); await shot('people')
-    t = await txt(); ok('Delia Avery' in t and t.count('Sam Owner') == 1 and 'Ali' not in t, name + ': lists tenants and clients, repeats shown once, no subs')
+    t = await txt(); ok('Donna Abbey' in t and t.count('Sam Owner') == 1 and 'Ali' not in t, name + ': lists tenants and clients, repeats shown once, no subs')
     # edit tenant
     before = await J("JSON.stringify([%s.rentPays,%s.agency,%s.lease])" % (U, U, U))
     await pg.click('#bp-rent button[data-a=editten]'); await shot('edit_tenant')
-    ok([await pg.input_value('[data-f=first]'), await pg.input_value('[data-f=last]')] == ['Delia', 'Avery'], name + ': old name splits into first and last')
+    ok([await pg.input_value('[data-f=first]'), await pg.input_value('[data-f=last]')] == ['Donna', 'Abbey'], name + ': old name splits into first and last')
     await pg.fill('[data-f=last]', ''); await pg.fill('[data-f=first]', ''); await pg.click('.bp20-go')
-    ok(await J(U + ".tenant.name") == 'Delia Avery' and await pg.locator('.rt-sh').count() == 1, name + ': blank name is refused')
+    ok(await J(U + ".tenant.name") == 'Donna Abbey' and await pg.locator('.rt-sh').count() == 1, name + ': blank name is refused')
     await pg.fill('[data-f=first]', 'mary ann'); await pg.fill('[data-f=last]', "O'Brien"); await pg.click('.bp20-go')
-    ok(await J("(t=>[t.name,t.first,t.last,t.phone,t.ecName])(%s.tenant)" % U) == ["Mary Ann O'Brien", 'Mary Ann', "O'Brien", '2155550101', 'Charlene Wallace'], name + ': rename saves, the rest stays')
+    ok(await J("(t=>[t.name,t.first,t.last,t.phone,t.ecName])(%s.tenant)" % U) == ["Mary Ann O'Brien", 'Mary Ann', "O'Brien", '2155550101', 'Charlotte Walker'], name + ': rename saves, the rest stays')
     ok(await J("JSON.stringify([%s.rentPays,%s.agency,%s.lease])" % (U, U, U)) == before, name + ': payments, agency split and lease untouched')
     ok("Mary Ann O'Brien" in await J("bpRentStatement(%s,'2027-01')" % U), name + ': statement uses the new name')
     # delete + put back
@@ -53,8 +53,8 @@ async def run(b, name, url, ver, **kw):
     await pg.click('#bp-rent [data-a=past]'); await pg.click('.bp20-go'); ok(await J(U + ".depReturns.length") == 0, name + ': put back clears it')
     # add tenant to a vacant unit
     await pg.click('#bp-rent [data-a=addten]'); await shot('add_tenant'); await pg.click('.bp20-go')
-    await pg.fill('[data-f=first]', 'Ashley'); await pg.fill('[data-f=last]', 'Osborne'); await pg.fill('[data-f=rent]', '1250'); await pg.click('.bp20-go')
-    ok(await J("(u=>[u.tenant.name,u.rent])(DB.rooms.find(x=>x.id==='ru3'))") == ['Ashley Osborne', 1250] and 'Ashley Osborne' in await txt(), name + ': add tenant to a vacant unit')
+    await pg.fill('[data-f=first]', 'Amelia'); await pg.fill('[data-f=last]', 'Ogilvie'); await pg.fill('[data-f=rent]', '1250'); await pg.click('.bp20-go')
+    ok(await J("(u=>[u.tenant.name,u.rent])(DB.rooms.find(x=>x.id==='ru3'))") == ['Amelia Ogilvie', 1250] and 'Amelia Ogilvie' in await txt(), name + ': add tenant to a vacant unit')
     # new unit path
     await pg.click('#bp-rent [data-a=addten]'); await pg.select_option('[data-f=where]', 'p:rp1'); await pg.click('.bp20-go'); await pg.click('.bp20-go')
     await pg.fill('[data-f=first]', 'New'); await pg.fill('[data-f=last]', 'Person'); await pg.click('.bp20-go'); ok('New Person' in await txt(), name + ': add tenant in a new unit')
@@ -81,8 +81,8 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(); phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.5', **phone); await run(b, 'Live Mac', 'desktop.html', '8.5', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.5', **phone); await run(b, 'Beta Mac', 'beta/desktop.html', '8.5', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.6', **phone); await run(b, 'Live Mac', 'desktop.html', '8.6', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.6', **phone); await run(b, 'Beta Mac', 'beta/desktop.html', '8.6', **mac)
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))

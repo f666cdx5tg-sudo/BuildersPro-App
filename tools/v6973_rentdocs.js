@@ -210,7 +210,7 @@
     var r = D.done(); r.name = ('Rent Statement ' + monTxt(k) + ' ' + (p.address || p.name || '') + ' ' + (u.name || '')).replace(/[^\w\s.-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'; return r;
   }
   /* v6.9.98 — monthly invoice to the agency that pays part of the rent, with its account ledger (charges and payments
-     received) on the same page. Dignity Housing (Dec 30, 2026): "bill only Dignity Housing's share. Do not list the
+     received) on the same page. Liberty Housing (Dec 30, 2026): "bill only Liberty Housing's share. Do not list the
      client's share" — so nothing here may show the full rent or what the tenant pays. */
   function invNo(u, k){ var p = job(u.jobId) || {}; return ['INV', k, (String(p.address || '').match(/\d+/) || [''])[0], String(u.name || '').replace(/\W/g, '')].filter(Boolean).join('-'); }
   function invoicePdf(u, k){

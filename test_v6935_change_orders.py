@@ -8,7 +8,7 @@ fails = []
 def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
-SEED = """() => { DB.jobs=[{id:'jP',name:'Peach',status:'Active',contractValue:45000},{id:'jE',name:'Elm',status:'Active'}];
+SEED = """() => { DB.jobs=[{id:'jP',name:'Maple',status:'Active',contractValue:45000},{id:'jE',name:'Elm',status:'Active'}];
   DB.changeOrders=[{id:'c1',jobId:'jP',desc:'Bath fan',amount:3000,status:'Approved',date:'2026-11-10'},
                    {id:'c2',jobId:'jP',desc:'Move sink',amount:800,status:'Submitted',date:'2026-11-20'},
                    {id:'c3',jobId:'jE',desc:'Elm deck',amount:500,status:'Submitted',date:'2026-11-21'}]; bpSave(); }"""

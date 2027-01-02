@@ -6,9 +6,9 @@ from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9098
 SCR = os.environ.get('BP_SHOTS', '/tmp/sh'); os.makedirs(SCR, exist_ok=True)
 SEED = """
-DB.jobs.push({id:'rp1',name:'N. Peach St',rental:true,address:'1536 N. Peach St',landlord:'HRLM2PHILLY LLC'});
-DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Delia Avery',email:'delia@example.com',phone:'2155550101',moveIn:'2026-11-09'},lease:{start:'2026-11-09'},
- agency:{name:'Dignity Housing',contact:'Michael Coates',email:'mike@example.org',amount:1581,from:'2027-01'},
+DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N. Maple St',landlord:'MAPLEOWNERS LLC'});
+DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Donna Abbey',email:'donna@example.com',phone:'2155550101',moveIn:'2026-11-09'},lease:{start:'2026-11-09'},
+ agency:{name:'Liberty Housing',contact:'Michael Carter',email:'mike@example.org',amount:1581,from:'2027-01'},
  rentPays:[{id:'p1',month:'2026-11',amount:1700,date:'2026-11-10',method:'Check'},{id:'p2',month:'2026-12',amount:1700,date:'2026-12-10',method:'Check'}]});
 DB.rooms.push({id:'ru3',jobId:'rp1',unit:true,name:'#3',rent:1000,dueDay:1,tenant:{name:'Bob Whole',moveIn:'2026-12-01'},lease:{},rentPays:[]}); 1"""
 fails = []; checks = 0
@@ -35,7 +35,7 @@ async def run(b, name, url, ver, **kw):
     ok('$119.00' in s and '1,700' not in s and '1,581' not in s, name + ': tenant statement shows $119 only')
     i = await words(pg, "bpRentDocsData.invoicePdf(%s,'2027-01')" % U)
     ok('$1,581.00' in i and '1,700' not in i and '119' not in i, name + ': agency invoice shows $1,581 only')
-    ok('Dignity Housing' in i and 'Michael Coates' in i and 'INV-2027-01-1536-2' in i and 'Account ledger' .upper() in i.upper(), name + ': invoice has bill-to, number and ledger')
+    ok('Liberty Housing' in i and 'Michael Carter' in i and 'INV-2027-01-1236-2' in i and 'Account ledger' .upper() in i.upper(), name + ': invoice has bill-to, number and ledger')
     d = await words(pg, "bpRentDocsData.statementPdf(%s,'2026-12')" % U)
     ok('$1,700.00' in d and 'share' not in d, name + ': December statement is as it was')
     w = await words(pg, "bpRentDocsData.statementPdf(DB.rooms.find(x=>x.id==='ru3'),'2027-01')")
@@ -49,14 +49,14 @@ async def run(b, name, url, ver, **kw):
     ok(L == [1700, 0], name + ': December owner ledger unchanged ' + str(L))
     await pg.evaluate("bpRentOpen();bpRentDocs()"); await pg.clock.run_for(300)
     x = await pg.evaluate("document.getElementById('bp-rd').innerText")
-    ok('Dignity Housing' in x and '$1,581.00' in x and '$119.00' in x, name + ': both on the Statements screen')
+    ok('Liberty Housing' in x and '$1,581.00' in x and '$119.00' in x, name + ': both on the Statements screen')
     await pg.screenshot(path=os.path.join(SCR, name.replace(' ', '_') + '_split.png'))
     await pg.click('#bp-rd [data-a=ipdf]'); await pg.clock.run_for(500)
     ok('Rent Invoice January 2027' in await pg.evaluate("document.getElementById('bp-pdfr').innerText"), name + ': invoice opens in the reader')
     await pg.click('#bp-pdfr [data-r=close]'); await pg.click('#bp-rd [data-a=close]')
     # tenant form keeps the agency
     await pg.evaluate("bpRentOpen('ru2')"); await pg.clock.run_for(200)
-    ok('Dignity Housing pays $1,581.00' in await pg.evaluate("document.getElementById('bp-rent').innerText"), name + ': unit page says who pays what')
+    ok('Liberty Housing pays $1,581.00' in await pg.evaluate("document.getElementById('bp-rent').innerText"), name + ': unit page says who pays what')
     ok(not pg.errs, name + ': no page errors ' + str(pg.errs[:3])); await ctx.close()
     # February: each side pays; one side late
     ctx, pg = await start(b, url, datetime.datetime(2027, 1, 20, 14, 0), **kw)
@@ -79,8 +79,8 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(); phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.5', **phone); await run(b, 'Live Mac', 'desktop.html', '8.5', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.5', **phone); await run(b, 'Beta Mac', 'beta/desktop.html', '8.5', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.6', **phone); await run(b, 'Live Mac', 'desktop.html', '8.6', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.6', **phone); await run(b, 'Beta Mac', 'beta/desktop.html', '8.6', **mac)
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))

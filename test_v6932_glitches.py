@@ -13,7 +13,7 @@ from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8932
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','jsdelivr')
 SEED = """() => { var t = new Date().toISOString(), d = t.slice(0,10), h = 3600000, n = Date.now();
- DB.jobs = [{id:'jA',name:'N. Peach Street Full Gut Renovation',status:'Active',client:'Alexandria Montgomery-Washington',address:'1536 N Peach St',contract:85000,created:t,updatedAt:t},
+ DB.jobs = [{id:'jA',name:'N. Maple Street Full Gut Renovation',status:'Active',client:'Alexandria Montgomery-Washington',address:'1236 N Maple St',contract:85000,created:t,updatedAt:t},
             {id:'jB',name:'ZZOTHER Oak Ave',status:'Active',client:'ZZOTHER Client',address:'12 Oak Ave',contract:40000,created:t,updatedAt:t}];
  DB.rooms = [{id:'rA',jobId:'jA',name:'Unit 2 Bedroom - Level 2',type:'Bedroom',kind:'room',created:t,updatedAt:t},{id:'rB',jobId:'jB',name:'ZZOTHER Room',type:'Other',kind:'room',created:t,updatedAt:t}];
  DB.punchlist = [{id:'pA',jobId:'jA',roomId:'rA',text:'Hang door',done:false,created:t,updatedAt:t},{id:'pB',jobId:'jB',roomId:'rB',text:'ZZOTHER punch',done:false,created:t,updatedAt:t}];
@@ -54,7 +54,7 @@ async def field(b):
     await pg.evaluate("()=>{bpSetActiveJob('jA',true); window.__bpTimeAll=false; showScreen('s-time'); bpRenderTimeLog();}"); await pg.wait_for_timeout(500)
     tx = await pg.inner_text('#s-time-body')
     ok('ZZOTHER' not in tx, name + ': Time Clock hides the other job')
-    ok('Showing only' in tx and 'N. Peach Street' in tx, name + ': Time Clock says it shows only the On Site job')
+    ok('Showing only' in tx and 'N. Maple Street' in tx, name + ': Time Clock says it shows only the On Site job')
     ok(re.search(r'2 hrs\s*TODAY', tx, re.I) is not None, name + ': Today counts only the On Site job (2 hrs)')
     ok(not EMOJI.search(tx), name + ': no emoji on the Time Clock')
     ok(await pg.evaluate("[...document.querySelectorAll('#s-time-body button[onclick^=\"bpDeleteTimeEntry\"]')].every(b=>!b.offsetParent)"), name + ': no trash icon on time rows')
@@ -83,7 +83,7 @@ async def field(b):
     await pg.evaluate("showScreen('s-jobs')"); await pg.wait_for_timeout(900)
     jl = await pg.inner_text('#s-jobs')
     ok('Still owed' in jl and 'Balance owed' not in jl, name + ': jobs list says Still owed')
-    nm = await pg.evaluate("()=>{ var e=[...document.querySelectorAll('#s-jobs .job-name')].find(x=>/Peach/.test(x.textContent)); if(!e) return null; var c=getComputedStyle(e); return {ws:c.whiteSpace, h:e.getBoundingClientRect().height, lh:parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.3}; }")
+    nm = await pg.evaluate("()=>{ var e=[...document.querySelectorAll('#s-jobs .job-name')].find(x=>/Maple/.test(x.textContent)); if(!e) return null; var c=getComputedStyle(e); return {ws:c.whiteSpace, h:e.getBoundingClientRect().height, lh:parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.3}; }")
     ok(nm and nm['ws'] == 'nowrap' and nm['h'] <= nm['lh'] * 1.6, name + ': job name stays on one line (%s)' % nm)
     await pg.evaluate("openJobDetail('jA')"); await pg.wait_for_timeout(1500)
     wr = await pg.evaluate("[...document.querySelectorAll('.screen.active *')].filter(e=>e.offsetParent&&/Alexandria Montgomery-Washington/.test([...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join(''))&&getComputedStyle(e).whiteSpace!=='nowrap').length")

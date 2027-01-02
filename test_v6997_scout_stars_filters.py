@@ -9,7 +9,7 @@ def ok(c, m):
     global checks; checks += 1
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
-H = [('a', '2413 Cecil B Moore Ave', '19121', 119000, 1), ('b', '1748 N Bambrey St', '19121', 99900, 2), ('c', '2020 N Bambrey St', '19121', 130000, 3),
+H = [('a', '1234 Market St', '19121', 119000, 1), ('b', '1748 N Bambrey St', '19121', 99900, 2), ('c', '2020 N Bambrey St', '19121', 130000, 3),
      ('d', '2001 N 52nd St', '19131', 259900, 9), ('e', '3333 Argyle St', '19134', 39000, 5), ('f', '3862 N 6th St', '19140-1234', 124900, 6),
      ('g', '3716 N Carlisle St', '19140', '', 8), ('h', '77 Main St', '', 50000, 7), ('i', '12 Oak St, Philadelphia, PA 19131', '', 60000, 4)]
 SEED = [dict(id=i, address=a, city='Philadelphia', state='PA', zip=z, asking=p, status='Passed' if i == 'e' else 'Looking', created='2026-12-%02dT10:00:00Z' % (20 - n), updatedAt='2026-12-%02dT10:00:00Z' % (10 + n)) for i, a, z, p, n in H]
@@ -71,7 +71,7 @@ async def run(b, name, url, ver, **kw):
     await pg.click('#bp-scout [data-sec=visit]')
     async def photos(key, n):
         async with pg.expect_file_chooser() as fc: await pg.click('#bp-scout [data-lib=%s]' % key)
-        await (await fc.value).set_files([os.path.join(REPO, x) for x in ['scout-list.png', 'scout-list-light.png'][:n]]); await pg.wait_for_timeout(1500)
+        await (await fc.value).set_files([os.path.join(REPO, x) for x in ['splash/iphone-750x1334.png', 'splash/iphone-828x1792.png'][:n]]); await pg.wait_for_timeout(1500)
     chk = lambda k: pg.evaluate("k=>{const c=DB.prospects.find(p=>p.id==='b').checks[k];return [c.note,c.photos.length]}", k)
     await pg.locator('#bp-scout [data-note=myLike]').press_sequentially('Big kitchen'); await pg.wait_for_timeout(900)
     ok((await chk('myLike'))[0] == 'Big kitchen', name + ': note saved while typing')
@@ -101,7 +101,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}, has_touch=True); mac = dict(viewport={'width': 1400, 'height': 900})
-            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '8.5', **phone), run(b, 'Live Mac', 'desktop.html', '8.5', **mac), run(b, 'Beta iPhone', 'beta/index.html', '8.5', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '8.5', **mac))
+            await asyncio.gather(run(b, 'Live iPhone', 'index.html', '8.6', **phone), run(b, 'Live Mac', 'desktop.html', '8.6', **mac), run(b, 'Beta iPhone', 'beta/index.html', '8.6', **phone), run(b, 'Beta Mac', 'beta/desktop.html', '8.6', **mac))
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))

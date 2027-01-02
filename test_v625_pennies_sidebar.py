@@ -14,7 +14,7 @@ def ok(c, m):
 
 SEED = """() => {
   var t = new Date().toISOString(), d = t.slice(0, 10);
-  DB.jobs = [{ id:'j1', name:'N. Peach St', client:'Marshall', address:'1536 N. Peach St', clientEmail:'a@b.c', clientPhone:'2015550123', contract:45000, status:'Active', startDate:'2026-08-19', updatedAt:t }];
+  DB.jobs = [{ id:'j1', name:'N. Maple St', client:'Marshall', address:'1236 N. Maple St', clientEmail:'a@b.c', clientPhone:'2015550123', contract:45000, status:'Active', startDate:'2026-08-19', updatedAt:t }];
   DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', contractValue:1500.75, updatedAt:t }];
   DB.punchlist = [{ id:'p1', jobId:'j1', roomId:'r1', text:'Vent', value:10.25, done:false, updatedAt:t }];
   DB.payments = [{ id:'pay1', jobId:'j1', amount:856.47, date:d, method:'Check', updatedAt:t }];

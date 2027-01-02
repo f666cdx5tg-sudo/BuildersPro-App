@@ -9,7 +9,7 @@ from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright
 REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9045
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
-SHELL = "window.BPShell={version:'8.5',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
+SHELL = "window.BPShell={version:'8.6',caps:{drive:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 SESSION = json.dumps({'access_token':'at','refresh_token':'rt','expires_at':4102444800000,'user':{'id':'u1','email':'t@x'}})
 fails = []
 def ok(c, m):
@@ -19,7 +19,7 @@ async def run(b, page, where):
     rows = {('test.expenses','t1'): {'kind':'test.expenses','id':'t1','data':{'id':'t1','amount':1,'sample':True},'updated_at':'2026-12-03T00:00:00Z','server_at':'2026-12-03T00:00:00Z','deleted_at':None,'device':'x','source':'app'}}
     ctx = await b.new_context(viewport={'width':390,'height':844} if page == 'index.html' else {'width':1440,'height':900})
     if where == 'X': await ctx.add_init_script(SHELL)
-    seed = {'jobs':[{'id':'j1','name':'Westside','status':'Active'},{'id':'j2','name':'Shedwick','status':'Active'},{'id':'j3','name':'N. Peach St','status':'Active','rental':True}],
+    seed = {'jobs':[{'id':'j1','name':'Westwood','status':'Active'},{'id':'j2','name':'Sycamore','status':'Active'},{'id':'j3','name':'N. Maple St','status':'Active','rental':True}],
             'expenses':[{'id':'e1','jobId':'j1','amount':10,'description':'Pipe'}]}
     await ctx.add_init_script("try{localStorage.setItem('bp_sb_session',%s);localStorage.setItem('bp_seed_t',%s);}catch(e){}" % (json.dumps(SESSION), json.dumps(json.dumps(seed))))
     pg = await ctx.new_page(); errs = []
@@ -44,7 +44,7 @@ async def run(b, page, where):
     await pg.goto('http://localhost:%d/%s' % (PORT, page)); await pg.wait_for_timeout(2500)
     await pg.evaluate("""() => { var s = JSON.parse(localStorage.getItem('bp_seed_t')); DB.jobs = s.jobs; DB.expenses = s.expenses; }""")
     v = await pg.evaluate("() => APP_VERSION")
-    ok(v == '8.5', page + ' ' + where + ': version 6.9.49')
+    ok(v == '8.6', page + ' ' + where + ': version 6.9.49')
     await pg.evaluate("""() => { var a = document.getElementById('bp-cksync-card'); if (!a) { a = document.createElement('div'); a.id = 'bp-cksync-card'; document.body.appendChild(a); } }""")
     await pg.wait_for_timeout(600)
     btn = await pg.query_selector('#bp945-on')

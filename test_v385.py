@@ -11,7 +11,7 @@ async def main():
         await page.evaluate("""
         () => {
           DB.jobs = DB.jobs || [];
-          var j = {id:'jobX', name:'Shedwick', security:[{id:'s1'}]};
+          var j = {id:'jobX', name:'Sycamore', security:[{id:'s1'}]};
           DB.jobs.push(j);
           window.showScreen && window.showScreen('s-job-detail');
           window.renderJobDetail && window.renderJobDetail('jobX');

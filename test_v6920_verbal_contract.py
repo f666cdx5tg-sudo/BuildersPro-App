@@ -9,7 +9,7 @@ REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 8920
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic')
 SHELL = "window.BPShell={version:'t',caps:{ai:true}};window.webkit={messageHandlers:{bp:{postMessage:function(){}}}};"
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'Shedwick', client:'Anna Lee', address:'12 Peach St', clientEmail:'a@x.com', clientPhone:'2015550100', contractValue:12500, status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'Sycamore', client:'Anna Lee', address:'12 Maple St', clientEmail:'a@x.com', clientPhone:'2015550100', contractValue:12500, status:'Active', updatedAt:t }];
  DB.documents = []; DB.contacts = DB.contacts || [];
  try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""
 fails = []; checks = 0

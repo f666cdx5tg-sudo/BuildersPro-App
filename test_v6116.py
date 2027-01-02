@@ -9,7 +9,7 @@ async def main():
             pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit')) else r.continue_())
             await pg.goto('http://localhost:8820/index.html'); await pg.wait_for_timeout(2000)
-            await pg.evaluate("document.getElementById('bp-lock')?.remove(); DB.jobs=[{id:'j1',name:'Shedwick',address:'634 N. Sample St',city:'Philadelphia',state:'PA'}]; DB.appointments=[{id:'a_1',jobId:'j1',date:'2026-10-27',time:'09:30',title:'Rough plumbing inspection',type:'Inspection'},{id:'a-2',date:'2026-10-29',title:'Delivery',type:'Delivery'}]; save();")
+            await pg.evaluate("document.getElementById('bp-lock')?.remove(); DB.jobs=[{id:'j1',name:'Sycamore',address:'612 N. Sample St',city:'Philadelphia',state:'PA'}]; DB.appointments=[{id:'a_1',jobId:'j1',date:'2026-10-27',time:'09:30',title:'Rough plumbing inspection',type:'Inspection'},{id:'a-2',date:'2026-10-29',title:'Delivery',type:'Delivery'}]; save();")
             await pg.wait_for_timeout(9000)
             await pg.evaluate("openSync()"); await pg.wait_for_timeout(400)
             print('sent:',json.dumps(await pg.evaluate("__cal[__cal.length-1]"))[:400])

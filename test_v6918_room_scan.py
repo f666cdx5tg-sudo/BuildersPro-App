@@ -14,7 +14,7 @@ IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KH
 # a 400x300 plan image
 IMG = None
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'Shedwick', client:'A', address:'1 St', status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'Sycamore', client:'A', address:'1 St', status:'Active', updatedAt:t }];
  DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }, { id:'r2', jobId:'j1', name:'Bath', type:'Bathroom', updatedAt:t }];
  DB.punchlist = []; DB.photos = [];
  try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""

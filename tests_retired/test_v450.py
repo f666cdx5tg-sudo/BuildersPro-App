@@ -7,7 +7,7 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = """(()=>{DB.jobs=[{id:'j1',name:'N. Peach St',status:'Active'},{id:'j2',name:'Smith Kitchen',status:'Active'}];
+SEED = """(()=>{DB.jobs=[{id:'j1',name:'N. Maple St',status:'Active'},{id:'j2',name:'Smith Kitchen',status:'Active'}];
 DB.contractors=[{id:'c1',name:'Rossi Plumbing LLC',contact:'Joe Rossi',company:'Rossi Plumbing LLC',jobId:'j1',trade:'Plumbing',value:8500,phone:'2015550199',status:'Active',scope:'All new roughing',start:'2026-10-01',end:'2026-11-01'},
 {id:'c2',name:'Rossi Plumbing LLC',contact:'Joe Rossi',company:'Rossi Plumbing LLC',jobId:'j2',trade:'Plumbing',value:3000,status:'Pending'},
 {id:'c3',name:'Brooklyn Electric',jobId:'j1',trade:'Electrical',value:2000,status:'Active'}];
@@ -42,7 +42,7 @@ async def run(w, h, theme):
         ok(cards == sorted(cards, key=str.lower), f'{t}: alphabetical {cards}')
         joe = await pg.evaluate("[...document.querySelectorAll('#bp-sb-list .bp-ub')].find(c=>c.innerText.includes('Joe Rossi')).innerText")
         ok('$8,500' in joe and '$3,000' in joe and '$11,500' in joe and 'All jobs' in joe, f'{t}: Joe card has both jobs + total {joe!r}')
-        ok('N. Peach St' in joe and 'Smith Kitchen' in joe, f'{t}: job names')
+        ok('N. Maple St' in joe and 'Smith Kitchen' in joe, f'{t}: job names')
         ok('Paid $2,000' in joe and 'Left $6,500' in joe, f'{t}: paid/left per job')
         ok('All new roughing' in joe and 'Check' in joe, f'{t}: scope + payment history kept')
         ok('(201)-555-0199' in joe and 'Plumbing' in joe, f'{t}: cell + skills on card')
@@ -64,7 +64,7 @@ async def run(w, h, theme):
         await pg.evaluate("document.querySelector('#bp-sb-list .bp-th.down').click()"); await pg.wait_for_timeout(250)
         ok(await pg.evaluate("document.querySelectorAll('#bp-sb-list .bp-th.down.on').length")==1, f'{t}: thumb down')
         # search + skill filters across contacts AND contracts
-        await pg.fill('#bp-sb-q', 'peach'); await pg.wait_for_timeout(150)
+        await pg.fill('#bp-sb-q', 'maple'); await pg.wait_for_timeout(150)
         ok(await pg.evaluate("document.querySelectorAll('#bp-sb-list .bp-ub').length")==0, f'{t}: job names are not searched (no match)')
         await pg.fill('#bp-sb-q', 'rossi'); await pg.wait_for_timeout(150)
         ok(await pg.evaluate("document.querySelectorAll('#bp-sb-list .bp-ub').length")==1, f'{t}: search by company')

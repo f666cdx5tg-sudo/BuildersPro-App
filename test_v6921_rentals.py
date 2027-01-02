@@ -27,10 +27,10 @@ async def run(b, name, url, **kw):
     ok('No rentals yet' in await pg.inner_text('#bp-rent'), name + ': empty state')
     # property
     await pg.click('#bp-rent [data-a="prop"]'); await pg.wait_for_timeout(200)
-    await pg.fill('.bp20-ov [data-f="name"]', '12 peach st'); await pg.fill('.bp20-ov [data-f="city"]', 'bergenfield')
+    await pg.fill('.bp20-ov [data-f="name"]', '12 maple st'); await pg.fill('.bp20-ov [data-f="city"]', 'bergenfield')
     await pg.click('.bp20-ov .bp20-go'); await pg.wait_for_timeout(300)
     p = await pg.evaluate("DB.jobs.filter(function(j){ return j.rental; })")
-    ok(len(p) == 1 and p[0]['name'] == '12 Peach St', name + ': property saved as a rental job')
+    ok(len(p) == 1 and p[0]['name'] == '12 Maple St', name + ': property saved as a rental job')
     # unit sheet opens automatically
     ok(await pg.input_value('.bp20-ov [data-f="name"]') == 'Unit 1', name + ': unit sheet opens, named Unit 1')
     await pg.fill('.bp20-ov [data-f="name"]', 'Unit 2'); await pg.click('.bp20-ov .bp20-go'); await pg.wait_for_timeout(300)

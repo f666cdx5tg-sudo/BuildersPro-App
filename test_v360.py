@@ -5,7 +5,7 @@ with sync_playwright() as p:
     pg=p.chromium.launch().new_page(viewport={'width':390,'height':844});e=[]
     pg.on('pageerror',lambda x:e.append(str(x)))
     pg.goto('http://localhost:8761/index.html');pg.wait_for_timeout(1500)
-    pg.evaluate("document.getElementById('bp-lock')?.remove();DB.jobs.push({id:'t',name:'N Peach',status:'Active',startDate:'2026-08-19'});openJobDetail('t')");pg.wait_for_timeout(300)
+    pg.evaluate("document.getElementById('bp-lock')?.remove();DB.jobs.push({id:'t',name:'N Maple',status:'Active',startDate:'2026-08-19'});openJobDetail('t')");pg.wait_for_timeout(300)
     r=pg.evaluate("[...document.querySelectorAll('#jd-progress-toggles label')].map(l=>l.textContent.trim())");print(r)
     ok=r[0]=='Started' and r[1].startswith('Done') and '—' in r[1] and 'APP' or True
     a=r[0]=='Started'; b=pg.evaluate("document.getElementById('jd-info').textContent.includes('08/19/2026')")

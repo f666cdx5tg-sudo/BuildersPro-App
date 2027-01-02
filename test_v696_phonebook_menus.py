@@ -11,12 +11,12 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = new Date().toISOString();
-  DB.jobs = [{id:'j1',name:'N. Peach St',status:'Active',client:'Marshall Testerton',clientPhone:'2015550186',clientEmail:'client@example.com',address:'1536 N. Peach St',updatedAt:t},
-             {id:'j2',name:'Shedwick',status:'Active',client:'Danielle Sample',clientPhone:'7185550149',address:'12 Shed Rd',updatedAt:t}];
-  DB.contacts = [{id:'c1',type:'Contractor',name:'Ali Alycraft',company:'Alycraft LLC',phone:'2015551487',email:'ali@aly.com',skills:['Plumbing']},
+  DB.jobs = [{id:'j1',name:'N. Maple St',status:'Active',client:'Marshall Testerton',clientPhone:'2015550186',clientEmail:'client@example.com',address:'1236 N. Maple St',updatedAt:t},
+             {id:'j2',name:'Sycamore',status:'Active',client:'Danielle Sample',clientPhone:'7185550149',address:'12 Shed Rd',updatedAt:t}];
+  DB.contacts = [{id:'c1',type:'Contractor',name:'Ali Acebuild',company:'Acebuild LLC',phone:'2015551487',email:'ali@aly.com',skills:['Plumbing']},
                  {id:'c2',type:'Contractor',name:'Bob Volt',company:'Volt Electric',phone:'9735550000',email:'bob@volt.com',skills:['Electric']},
                  {id:'c3',type:'Client',name:'Marshall Testerton',phone:'2015550186',email:'client@example.com'}];
-  DB.contractors = [{id:'k1',jobId:'j1',contactId:'c1',name:'Ali Alycraft',company:'Alycraft LLC',value:5000,trade:'Plumbing'},{id:'k2',jobId:'j1',contactId:'c2',name:'Bob Volt',company:'Volt Electric',value:3000,trade:'Electric'}];
+  DB.contractors = [{id:'k1',jobId:'j1',contactId:'c1',name:'Ali Acebuild',company:'Acebuild LLC',value:5000,trade:'Plumbing'},{id:'k2',jobId:'j1',contactId:'c2',name:'Bob Volt',company:'Volt Electric',value:3000,trade:'Electric'}];
   bpSave(); }"""
 VIS = "(function(id){ var e=document.getElementById(id); return !!(e && e.offsetParent); })"
 async def main():

@@ -18,9 +18,9 @@ def ok(c, m):
 PHOTO = 'data:image/png;base64,' + 'A' * 4000
 SEED = """(photo) => new Promise(function(done){
   var t0 = '2026-10-20T10:00:00.000Z';
-  var full = { jobs: [{id:'jA',name:'N. Peach St',status:'Active',updatedAt:t0},{id:'jB',name:'Shedwick',status:'Active',updatedAt:t0},
+  var full = { jobs: [{id:'jA',name:'N. Maple St',status:'Active',updatedAt:t0},{id:'jB',name:'Sycamore',status:'Active',updatedAt:t0},
                       {id:'jD',name:'Deleted by me',status:'Active',updatedAt:t0},{id:'jM',name:'Merged dup',status:'Active',updatedAt:t0}],
-               punchlist: [{id:'kA',jobId:'jA',text:'peach punch',done:false},{id:'kB',jobId:'jB',text:'shed punch',done:false},{id:'kD',jobId:'jD',text:'x',done:false}],
+               punchlist: [{id:'kA',jobId:'jA',text:'maple punch',done:false},{id:'kB',jobId:'jB',text:'shed punch',done:false},{id:'kD',jobId:'jD',text:'x',done:false}],
                photos: [{id:'pA',jobId:'jA',data:photo}] };
   var blobs = {}, meta = bpSplitBlobs(full, blobs);
   var refs = Object.keys(blobs), n = refs.length;
@@ -57,7 +57,7 @@ async def main():
                 ok(await pg.evaluate(JOBS) == [], 'setup: jobs missing (2 → 0), like the iPhone')
                 r = await pg.evaluate("bpRecoverJobs680()")
                 ok(r.get('back') == 2, 'two jobs brought back %s' % r)
-                ok(await pg.evaluate(JOBS) == ['jA','jB'], 'N. Peach St and Shedwick are back; the one I deleted and the merged duplicate are not')
+                ok(await pg.evaluate(JOBS) == ['jA','jB'], 'N. Maple St and Sycamore are back; the one I deleted and the merged duplicate are not')
                 ok(await pg.evaluate("DB.punchlist.map(function(x){return x.id}).sort()") == ['kA','kB'], 'their punch items came back')
                 ok(await pg.evaluate("(DB.photos[0]||{}).data") == PHOTO, 'the photo came back with its picture')
                 ok(await pg.evaluate("new Set(Object.values(DB.keepStamps)).size === Object.keys(DB.keepStamps).length"), 'each record has its own keep stamp')

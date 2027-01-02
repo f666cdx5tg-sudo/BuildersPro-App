@@ -8,7 +8,7 @@ BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','a
 SHELL = "window.__posts=[];window.BPShell={version:'t',caps:{ai:true,rentShortcuts:true}};window.webkit={messageHandlers:{bp:{postMessage:function(m){window.__posts.push(JSON.parse(JSON.stringify(m)));}}}};"
 SEED = """() => { var t = new Date().toISOString(), d = new Date(), k = d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2);
  DB.jobs = DB.jobs.filter(function(j){ return !j.rental; }); DB.rooms = DB.rooms.filter(function(r){ return !r.unit; });
- DB.jobs.push({ id:'rp1', name:'12 Peach St', address:'12 Peach St', status:'Active', rental:true, created:t, payInfo:'Zelle to 201-555-0000' });
+ DB.jobs.push({ id:'rp1', name:'12 Maple St', address:'12 Maple St', status:'Active', rental:true, created:t, payInfo:'Zelle to 201-555-0000' });
  DB.rooms.push({ id:'ru1', name:'Unit 2', jobId:'rp1', type:'Other', kind:'room', unit:true, created:t, tenant:{ name:'Anna Lee', phone:'(201) 555-0100', email:'anna@x.com', moveIn: k + '-01' }, rent:2100, dueDay:1, rentPays:[{ id:'p1', month:k, amount:2100, date:k+'-01', method:'Zelle' }], inventory:[] });
  DB.rooms.push({ id:'ru2', name:'Unit 3', jobId:'rp1', type:'Other', kind:'room', unit:true, created:t, tenant:{}, rent:'', inventory:[] });
  __posts.length = 0; bpRentPushNative(); }"""

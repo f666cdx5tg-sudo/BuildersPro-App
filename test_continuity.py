@@ -134,7 +134,7 @@ async def main():
 
             print('\n1. iPhone starts the job in the field')
             ph = pages['iPhone'][0]
-            await ph.evaluate("""(function(){ DB.jobs.push({ id: 'job1', name: 'N. Peach St', client: 'Marshall Testerton', address: '1536 N. Peach St',
+            await ph.evaluate("""(function(){ DB.jobs.push({ id: 'job1', name: 'N. Maple St', client: 'Marshall Testerton', address: '1236 N. Maple St',
                 city: 'Philadelphia', state: 'PA', zip: '19131', clientEmail: 'sw@example.com', clientPhone: '201-555-0186', contract: 45000, status: 'Active',
                 security: [{ id: 's1', kind: 'door', label: 'Lockbox', secret: '4471' }], pick: ['fast', 'good'], updatedAt: new Date().toISOString() }); bpSave(); })()""")
             r = await sync(ph); ok(not r['err'], 'iPhone first sync clean ' + r['err'])

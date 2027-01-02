@@ -7,9 +7,9 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = """(()=>{DB.jobs=[{id:'j1',name:'Shedwick',status:'Active',contract:500},{id:'j2',name:'N. Peach St',status:'Active',contract:1000}];
+SEED = """(()=>{DB.jobs=[{id:'j1',name:'Sycamore',status:'Active',contract:500},{id:'j2',name:'N. Maple St',status:'Active',contract:1000}];
 DB.expenses=[{id:'e2',jobId:'j2',desc:'Pipe',amount:5137,date:'2026-10-05',category:'Materials'}];
-DB.invoices=[{id:'i2',jobId:'j2',amount:900,status:'Overdue',date:'2026-08-01',desc:'Peach'}];
+DB.invoices=[{id:'i2',jobId:'j2',amount:900,status:'Overdue',date:'2026-08-01',desc:'Maple'}];
 DB.permits=[{id:'p2',jobId:'j2',trade:'Plumbing',expirationDate:'2026-01-01'}];
 DB.punchlist=[{id:'pl2',jobId:'j2',text:'x',done:false}];
 DB.changeOrders=[{id:'c2',jobId:'j2',amount:300,status:'Draft'}];
@@ -21,18 +21,18 @@ async def run():
         await pg.goto('http://localhost:8799/index.html'); await pg.wait_for_timeout(2500)
         ok(await pg.evaluate("parseFloat(APP_VERSION)>=3.76"), 'version')
         await pg.evaluate("document.getElementById('bp-lock')?.remove()"); await pg.evaluate(SEED)
-        # no job selected -> portfolio view still warns about Peach
+        # no job selected -> portfolio view still warns about Maple
         await pg.evaluate("localStorage.removeItem('bp_active_job')")
         n_all = await pg.evaluate("bpAttentionItems().map(i=>i.text).join('|')")
-        ok('Peach' in n_all or 'permit' in n_all or 'invoice' in n_all.lower(), f'portfolio view should show alerts: {n_all!r}')
-        # select Shedwick -> nothing from Peach
+        ok('Maple' in n_all or 'permit' in n_all or 'invoice' in n_all.lower(), f'portfolio view should show alerts: {n_all!r}')
+        # select Sycamore -> nothing from Maple
         await pg.evaluate("bpSetActiveJob('j1')"); await pg.wait_for_timeout(300)
         items = await pg.evaluate("bpAttentionItems().map(i=>i.text)")
-        ok(not any('Peach' in t or 'permit' in t or 'nvoice' in t for t in items), f'Shedwick leaked other-job alerts: {items}')
+        ok(not any('Maple' in t or 'permit' in t or 'nvoice' in t for t in items), f'Sycamore leaked other-job alerts: {items}')
         tiles = await pg.evaluate("(()=>{var d=document.createElement('div');d.innerHTML=bpHomeTilesHtml();return d.innerText})()")
         ok('900' not in tiles and '300' not in tiles, f'tiles leaked: {tiles!r}')
         ok(await pg.evaluate("permitAlertCounts('j1').expired===0 && permitAlertCounts('j2').expired===1"), 'permitAlertCounts scope')
-        # select Peach -> its own over-budget shows
+        # select Maple -> its own over-budget shows
         await pg.evaluate("bpSetActiveJob('j2')"); await pg.wait_for_timeout(300)
         items2 = await pg.evaluate("bpAttentionItems().map(i=>i.text)")
         ok(any('over budget' in t for t in items2), f'own job alert missing: {items2}')

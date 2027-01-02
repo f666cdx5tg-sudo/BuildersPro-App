@@ -13,7 +13,7 @@ def ok(c, m):
     print(('  PASS ' if c else '  FAIL ') + m)
     if not c: fails.append(m)
 SEED = """() => { var t = new Date().toISOString(), d = t.slice(0,10);
-  DB.jobs = [{id:'j1',name:'N. Peach St',client:'Marshall Testerton',address:'1536 N. Peach St',city:'Philadelphia',state:'PA',zip:'19131',status:'Active',contract:49000,trade:'Plumbing',start:'2026-09-01',updatedAt:t},
+  DB.jobs = [{id:'j1',name:'N. Maple St',client:'Marshall Testerton',address:'1236 N. Maple St',city:'Philadelphia',state:'PA',zip:'19131',status:'Active',contract:49000,trade:'Plumbing',start:'2026-09-01',updatedAt:t},
              {id:'j2',name:'Test Kitchen Remodel and Basement Finish',client:'Roberta Montgomery-Fitzgerald',address:'77 Washington Ave',city:'Bergenfield',state:'NJ',zip:'07621',status:'Pending',contract:128450.75,updatedAt:t}];
   var lv = ['Basement','Basement','Level 1','Level 1','Level 1','Level 1','Level 1','Level 1','Level 1','Level 2','Level 2','Roof','Outside'];
   var nm = ['Stairs','Basement/ mechanical room','Main Entrance','(F) Bathroom','Kitchen','Living Room','Dining Room','Hallway','Laundry','Primary Bedroom Suite','(R) Bathroom','Roof Drain','Water Service'];

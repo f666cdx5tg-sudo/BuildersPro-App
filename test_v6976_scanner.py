@@ -12,7 +12,7 @@ def shell(scan):
     return ("window.BPShell={version:'t',caps:{ai:true,measure:true,lidar:%s,roomScan:%s,roomHouse:%s,cornerScan:%s,roomGeom:true,roomView3D:%s,channel:true}};window.__posts=[];"
             "window.webkit={messageHandlers:{bp:{postMessage:function(m){window.__posts.push(m)}}}};") % (on, on, on, on, on)
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'Shedwick', client:'Ann Client', address:'1 Shedwick St', status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'Sycamore', client:'Ann Client', address:'1 Sycamore St', status:'Active', updatedAt:t }];
  DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }, { id:'r2', jobId:'j1', name:'Deck', type:'Outdoor', updatedAt:t }];
  DB.punchlist = []; DB.photos = []; DB.shopping = []; DB.estimates = [];
  try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""
@@ -40,7 +40,7 @@ async def scanner(b, name, url, scan, **kw):
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(4000)
-    ok(await pg.evaluate("APP_VERSION") == '8.5', name + ': beta 7.0.12')
+    ok(await pg.evaluate("APP_VERSION") == '8.6', name + ': beta 7.0.12')
     await pg.evaluate("document.getElementById('bp-lock') && document.getElementById('bp-lock').remove()")
     await pg.evaluate(SEED); await pg.evaluate("try { bpSetActiveJob('j1') } catch(e){}")
     # feet-inches reading
@@ -146,7 +146,7 @@ async def scanner(b, name, url, scan, **kw):
     await pg.click('#bp-pl-sheet [data-a=est]'); await pg.wait_for_timeout(200)
     await pg.click('#bp-pl-sheet [data-e=new]'); await pg.wait_for_timeout(200)
     est = await pg.evaluate("DB.estimates.map(function(e){ return [e.title, e.status, e.lineItems.length, e.client]; })")
-    ok(est == [['Shedwick · Kitchen', 'Draft', 4, 'Ann Client']], name + ': new estimate with the quantities ' + str(est))
+    ok(est == [['Sycamore · Kitchen', 'Draft', 4, 'Ann Client']], name + ': new estimate with the quantities ' + str(est))
     await pg.evaluate("document.querySelector('#bp-plan [data-a=close]').click()"); await pg.wait_for_timeout(200)
     ok(not await pg.is_visible('#bp-plan'), name + ': editor closes')
     # outdoor from the iPhone (corner scan, no picture from the app)
@@ -164,8 +164,8 @@ async def scanner(b, name, url, scan, **kw):
     await ctx.close()
 
 LEDGER = """
-DB.jobs.push({id:'rp1',name:'N. Peach St',rental:true,address:'1536 N Peach St',status:'Active'});
-DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Delia Avery',moveIn:'2026-11-09'},lease:{start:'2026-11-09'},rentPays:[{id:'p1',month:'2026-11',amount:3400,date:'2026-11-10',method:'Zelle'},{id:'p2',month:'2026-12',amount:1700,date:'2026-12-10',method:'Check'}]});
+DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N Maple St',status:'Active'});
+DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Donna Abbey',moveIn:'2026-11-09'},lease:{start:'2026-11-09'},rentPays:[{id:'p1',month:'2026-11',amount:3400,date:'2026-11-10',method:'Zelle'},{id:'p2',month:'2026-12',amount:1700,date:'2026-12-10',method:'Check'}]});
 DB.rooms.push({id:'ru3',jobId:'rp1',unit:true,name:'#3',rent:1000,dueDay:1,rentPays:[{id:'p3',month:'2026-10',amount:900,date:'2026-10-02',method:'Cash'}]});
 DB.rooms.push({id:'rk',jobId:'rp1',name:'Kitchen'});
 DB.punchlist = (DB.punchlist||[]).concat([{id:'k1',roomId:'rk',jobId:'rp1',text:'Faucet',value:180,created:'2026-12-04T10:00:00Z'},{id:'k2',roomId:'ru2',jobId:'rp1',text:'Outlet',value:60,created:'2026-12-05T10:00:00Z'}]);

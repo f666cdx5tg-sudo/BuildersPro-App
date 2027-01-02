@@ -9,7 +9,7 @@ IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KH
 SHELL = ("window.BPShell={version:'t',caps:{ai:true,measure:true,lidar:true,roomScan:true,roomView3D:true,roomGeom:true}};window.__posts=[];"
          "window.webkit={messageHandlers:{bp:{postMessage:function(m){window.__posts.push(m)}}}};")
 SEED = """() => { var t = new Date().toISOString();
- DB.jobs = [{ id:'j1', name:'Shedwick', client:'A', address:'1 St', status:'Active', updatedAt:t }];
+ DB.jobs = [{ id:'j1', name:'Sycamore', client:'A', address:'1 St', status:'Active', updatedAt:t }];
  DB.rooms = [{ id:'r1', jobId:'j1', name:'Kitchen', type:'Kitchen', updatedAt:t }, { id:'r2', jobId:'j1', name:'Bath', type:'Bathroom', updatedAt:t }];
  DB.punchlist = []; DB.photos = []; try { saveDB(); } catch(e){ try { save(); } catch(e2){} } }"""
 IMG = """t => { var c = document.createElement('canvas'); c.width = 1600; c.height = 1800; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,1600,1800);

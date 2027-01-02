@@ -7,7 +7,7 @@ fails = []; checks = 0
 def ok(c, m):
     global checks; checks += 1
     if not c: fails.append(m); print('  FAIL', m)
-SEED = """(()=>{DB.jobs=[{id:'j1',name:'Smith Kitchen',status:'Active'},{id:'j2',name:'N. Peach St',status:'Active'}];
+SEED = """(()=>{DB.jobs=[{id:'j1',name:'Smith Kitchen',status:'Active'},{id:'j2',name:'N. Maple St',status:'Active'}];
 DB.contractors=[{id:'c1',name:'Joe Rossi',jobId:'j1',trade:'Plumbing',value:5000,status:'Active'},
 {id:'c2',name:'Rossi Plumbing LLC',jobId:'j2',trade:'Plumbing',value:12000,status:'Pending'},
 {id:'c3',name:'Someone Else',jobId:'j1',trade:'Tile',value:900,status:'Active'}];
@@ -34,7 +34,7 @@ async def run(w, h, theme):
         order = await pg.evaluate("(()=>{var a=document.getElementById('bp-sc-name').getBoundingClientRect().top,b=document.getElementById('bp-sc-company').getBoundingClientRect().top,c=document.getElementById('bp-sc-phone').getBoundingClientRect().top;return a<b&&b<c})()")
         ok(order, f'{t}: business name sits right under name')
         ok('CONTRACT VALUE BY JOB' in txt.upper(), f'{t}: jobs section')
-        ok('Smith Kitchen' in txt and 'N. Peach St' in txt, f'{t}: both jobs listed')
+        ok('Smith Kitchen' in txt and 'N. Maple St' in txt, f'{t}: both jobs listed')
         ok('$5,000' in txt and '$12,000' in txt and 'Someone Else' not in txt and '$900' not in txt, f'{t}: values {txt!r}')
         ok('Paid $2,500' in txt and 'Left $2,500' in txt, f'{t}: job 1 paid/left')
         ok('Paid $12,000' in txt and 'Left $0' in txt, f'{t}: job 2 paid/left')
