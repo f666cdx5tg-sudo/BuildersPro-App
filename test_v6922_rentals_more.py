@@ -68,7 +68,7 @@ async def run(b, name, url, **kw):
     pre = await pg.inner_text('.bp20-ov [data-f="preview"]')
     nxt = await pg.evaluate("(function(){ var d=new Date(); d=new Date(d.getFullYear(), d.getMonth()+1, 1); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear(); })()")
     ok(('RENT STATEMENT — ' + nxt) in pre and 'Anna Lee' in pre and 'Total due by' in pre and '$2,100.00' in pre, name + ': statement is for next month (' + nxt + ')')
-    ok('late fee of $50.00' in pre and 'Zelle to 201-555-0000' in pre and 'STM Pro Build' in pre, name + ': statement has late fee, how to pay, from')
+    ok('late fee of $50.00' in pre and 'Zelle to 201-555-0000' in pre and 'Landlord' in pre, name + ': statement has late fee, how to pay, from')
     await pg.screenshot(path='/tmp/claude-0/s/rent-stmt-%s.png' % short)
     await pg.route('sms:*', lambda r: r.abort()); await pg.route('mailto:*', lambda r: r.abort())
     try: await pg.click('.bp20-ov [data-st="email"]', timeout=3000)

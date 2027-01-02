@@ -30,7 +30,7 @@ async def run(b, name, url, **kw):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in BLOCK) else r.continue_())
     await pg.goto('http://localhost:%d/%s' % (PORT, url)); await pg.wait_for_timeout(5000)
-    ok(await pg.evaluate("APP_VERSION") == '8.6', name + ': version 8.6')
+    ok(await pg.evaluate("APP_VERSION") == '8.7', name + ': version 8.7')
     comp = {"found": True, "address": "4171 Sampson St", "city": "Philadelphia", "price": 189000, "sqft": 1180, "beds": 3, "baths": 1, "date": "2026-08-20"}
     await pg.evaluate(FAKE % json.dumps([json.dumps(GOOD), json.dumps(dict(GOOD, address="4199 Sampson St")), json.dumps(comp)]))
     # 1. add from a Redfin link: AI runs on its own and fills the blanks

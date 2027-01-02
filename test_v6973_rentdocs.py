@@ -8,7 +8,7 @@ REPO = os.path.dirname(os.path.abspath(__file__)); PORT = 9073
 SCR = os.environ.get('BP_SHOTS', '/tmp/sh'); os.makedirs(SCR, exist_ok=True)
 BLOCK = ('open-meteo','nominatim','bigdatacloud','ipapi','ipwho','api.github','apple-cloudkit','googleapis','gstatic','supabase','tesseract','accounts.google','cdn.jsdelivr')
 SEED = """
-DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N Maple St',city:'Philadelphia',state:'PA',zip:'19121',status:'Active',payInfo:'Zelle to 201-555-0123',landlord:'STM Unlimited Inc'});
+DB.jobs.push({id:'rp1',name:'N. Maple St',rental:true,address:'1236 N Maple St',city:'Philadelphia',state:'PA',zip:'19121',status:'Active',payInfo:'Zelle to 201-555-0123',landlord:'Oak Owner LLC'});
 DB.rooms.push({id:'ru2',jobId:'rp1',unit:true,name:'#2',rent:1700,dueDay:1,tenant:{name:'Donna Abbey',email:'donna@example.com',phone:'2155550101',moveIn:'2026-11-09'},lease:{start:'2026-11-09',lateFee:50,grace:5},rentPays:[{id:'p1',month:'2026-11',amount:3400,date:'2026-11-10',method:'Zelle'}]});
 DB.rooms.push({id:'ru3',jobId:'rp1',unit:true,name:'#3',rent:1000,dueDay:1,tenant:{name:'Bob Late',phone:'2155550102',moveIn:'2026-10-01'},lease:{start:'2026-10-01',lateFee:75,grace:5},rentPays:[{id:'p2',month:'2026-10',amount:1000,date:'2026-10-02',method:'Cash'},{id:'p3',month:'2026-11',amount:1000,date:'2026-11-20',method:'Cash'}]});
 DB.expenses=DB.expenses||[];
@@ -138,10 +138,10 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.6', **phone)
-            await run(b, 'Live Mac', 'desktop.html', '8.6', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.6', **phone)
-            await run(b, 'Beta Mac', 'beta/desktop.html', '8.6', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.7', **phone)
+            await run(b, 'Live Mac', 'desktop.html', '8.7', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.7', **phone)
+            await run(b, 'Beta Mac', 'beta/desktop.html', '8.7', **mac)
             await pdfshots(b)
             await b.close()
     finally: srv.terminate()

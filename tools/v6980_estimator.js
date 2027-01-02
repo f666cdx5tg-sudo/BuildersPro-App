@@ -65,13 +65,15 @@
     var s = DB.estSettings.find(function(x){ return x && x.id === 'defaults'; });
     if (!s) {
       s = { id: 'defaults', oh: 10, pr: 10, tx: 0, zip: '', validDays: 30,
-        company: 'STM Unlimited Inc', address: '5426 Ridgewood St, Philadelphia, PA 19143', phone: '917-679-9829', email: '',
+        company: '', tradeName: '', address: '', phone: '', email: '',   /* v8.7: each person fills in their own */
         terms: 'Price is good for 30 days. 50% deposit to start, balance on completion. Anything not listed above is extra and needs a signed change order before the work is done. Permits and inspections are included only where listed.',
-        created: iso(), updatedAt: iso() };
+        created: iso(), updatedAt: '2020-01-01T00:00:00.000Z' };   /* v8.7: blank starting settings never win over filled-in ones from another device */
       DB.estSettings.push(s);
     }
     return s;
   }
+  /* v8.7: the name on texts, rent statements and deposit letters. Only reads; blank until the person fills it in */
+  window.bpMyCompany = function(){ var d = typeof DB !== 'undefined' && DB && Array.isArray(DB.estSettings) ? DB.estSettings.find(function(x){ return x && x.id === 'defaults'; }) : null; return String((d && (d.tradeName || d.company)) || '').trim(); };
   function book(){ if (!Array.isArray(DB.priceBook)) DB.priceBook = []; return DB.priceBook; }
   function norm(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   function live(){ return book().filter(function(b){ return b && !b.deleted && b.desc; }); }
@@ -496,10 +498,10 @@
     function draw(){
       var seg = '<div class="e80-seg"><button type="button" data-a="tab" data-t="prices" class="' + (tab === 'prices' ? 'on' : '') + '">Prices</button><button type="button" data-a="tab" data-t="bid" class="' + (tab === 'bid' ? 'on' : '') + '">Bid settings</button></div>';
       if (tab === 'bid') {
-        var s = S(), f = function(l, k, t, m){ return '<label class="e80-f"><span>' + l + '</span><input data-s="' + k + '"' + (t ? ' type="' + t + '"' : '') + (m ? ' inputmode="' + m + '"' : '') + ' value="' + E(s[k]) + '"/></label>'; };
+        var s = S(), f = function(l, k, t, m){ return '<label class="e80-f"><span>' + l + '</span><input data-s="' + k + '"' + (t ? ' type="' + t + '"' : '') + (m ? ' inputmode="' + m + '"' : '') + ' value="' + E(s[k] || '') + '"/></label>'; };
         body(o, seg + '<div class="e80-note" style="margin:4px 0 0">Defaults for new estimates. Each estimate can still change its own.</div>'
           + '<div class="e80-mk"><label>Overhead %<input data-s="oh" type="number" inputmode="decimal" value="' + E(s.oh) + '"/></label><label>Profit %<input data-s="pr" type="number" inputmode="decimal" value="' + E(s.pr) + '"/></label><label>Tax on mat. %<input data-s="tx" type="number" inputmode="decimal" value="' + E(s.tx) + '"/></label></div>'
-          + f('Usual job ZIP', 'zip', '', 'numeric') + f('Company on the bid', 'company') + f('Address', 'address') + f('Phone', 'phone', 'tel', 'tel') + f('Email', 'email', 'email', 'email') + f('Bid good for (days)', 'validDays', 'number', 'numeric')
+          + f('Usual job ZIP', 'zip', '', 'numeric') + f('Your company name (on the bid)', 'company') + f('Name on texts and rent papers, if different', 'tradeName') + f('Address', 'address') + f('Phone', 'phone', 'tel', 'tel') + f('Email', 'email', 'email', 'email') + f('Bid good for (days)', 'validDays', 'number', 'numeric')
           + '<label class="e80-f"><span>Terms (printed on every bid)</span><textarea data-s="terms" rows="4">' + E(s.terms) + '</textarea></label>'
           + '<div class="e80-note">Saved as you type.</div>');
         return;
@@ -589,6 +591,7 @@
   }
   function bidPdf(e){
     var s = S(), R = calc(e.lineItems, e.markup), n = estNum(e), D = Doc('Estimate ' + n);
+    if (!String(s.company || '').trim()) say('Add your company name in the estimate settings so it prints on the bid');
     var good = new Date(Date.now() + (+s.validDays || 30) * 864e5);
     D.band('Estimate', [s.company, dayTxt()].filter(Boolean).join('  ·  '), money(R.total));
     if (s.address || s.phone || s.email) { D.text([s.address, s.phone, s.email].filter(Boolean).join('  ·  '), '500 22px ' + FONT, '#555'); D.gap(46); }

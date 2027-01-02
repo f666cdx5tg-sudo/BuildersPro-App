@@ -46,7 +46,7 @@
   function props(){ return (DB.jobs || []).filter(function(j){ return j && j.rental && !j.archived; }); }
   function units(pid){ return (DB.rooms || []).filter(function(r){ return r && r.jobId === pid && r.unit; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); }); }
   function tenanted(pid){ return units(pid).filter(function(u){ return u.tenant && u.tenant.name && +u.rent; }); }
-  function landlord(p){ return (p && p.landlord) || 'STM Pro Build'; }
+  function landlord(p){ return (p && p.landlord) || (window.bpMyCompany && bpMyCompany()) || (p && p.ownerName) || 'Landlord'; }
   function addr(p){ return [p.address || p.name, [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(', '); }
   function dueDate(k, u){ var p = k.split('-'), last = new Date(+p[0], +p[1], 0).getDate(), d = k + '-' + pad(Math.min(+u.dueDay || 1, last));
     var mi = String(((u.tenant || {}).moveIn) || '').slice(0, 10); return mi && mi.slice(0, 7) === k && mi > d ? mi : d; }   /* first month is due on move-in day */

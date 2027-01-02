@@ -1708,8 +1708,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 <script>
 /* ── Version ── bump this on every shipped change, both apps together */
-var APP_VERSION = '8.6';
-var APP_BUILD = '171';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
+var APP_VERSION = '8.7';
+var APP_BUILD = '172';   /* build number: goes up by one on every shipped change (tools/bump_build.py) */
 /* v6.9.84: Mac X app only - password boxes as dotted text boxes so macOS AutoFill can't crash the page (tools/patch_v6984_macpw.py) */
 (function(){
   try {
@@ -35467,7 +35467,7 @@ html,body{background:var(--bg) !important}
       + (v.scope ? '• Work: ' + v.scope + '\n' : '')
       + (v.amount ? '• Price: ' + money(v.amount) + '\n' : '')
       + (j.startDate ? '• Start: ' + day(j.startDate) + '\n' : '')
-      + 'Please reply YES to confirm. Thank you! — STM Pro Build';
+      + 'Please reply YES to confirm. Thank you!' + (window.bpMyCompany && bpMyCompany() ? ' — ' + bpMyCompany() : '');
   }
   window.bspVerbalContract = function(jobId){
     var j = job(jobId); if (!j) return;
@@ -36219,7 +36219,7 @@ html,body{background:var(--bg) !important}
     var due = dueDate(k, u), past = 0, td = today();
     monthsFor(u, 0).forEach(function(m){ if (m < k && dueDate(m, u) <= td) past += Math.max(0, SPLIT.tenantDue(u, m) - SPLIT.paid(u, m, 'tenant')); });
     var pre = SPLIT.paid(u, k, 'tenant'), total = Math.max(0, rent - pre) + past;
-    var lines = ['RENT STATEMENT — ' + monTxt(k), (p.landlord || 'STM Pro Build'), '',
+    var lines = ['RENT STATEMENT — ' + monTxt(k), (p.landlord || (window.bpMyCompany && bpMyCompany()) || p.ownerName || 'Landlord'), '',
       'Tenant: ' + (t.name || ''), 'Unit: ' + [p.address || p.name, u.name].filter(Boolean).join(', '), '',
       (SPLIT.on(u, k) ? 'Your share of the rent for ' : 'Rent for ') + monTxt(k) + ': ' + money(rent)];
     if (pre) lines.push('Already paid for ' + monTxt(k) + ': -' + money(pre));
@@ -36253,8 +36253,8 @@ html,body{background:var(--bg) !important}
         + (t.email ? '<button type="button" class="rt-add blue" data-st="email" data-u="' + E(u.id) + '" style="min-height:38px;padding:0 11px">Email</button>' : '')
         + (!t.phone && !t.email ? '<span style="color:#FF9F0A;font-size:12.5px;font-weight:800">Add cell or email</span>' : '') + '</div>';
     });
-    h += '<div class="bp20-l">Statement is from</div><input class="bp20-in" data-f="landlord" value="' + E(p.landlord || 'STM Pro Build') + '"/>'
-      + '<div class="bp20-l">How to pay (goes on every statement)</div><textarea class="bp20-in" data-f="payInfo" placeholder="e.g. Zelle to 201-555-0000 or check to STM Pro Build">' + E(p.payInfo || '') + '</textarea>'
+    h += '<div class="bp20-l">Statement is from</div><input class="bp20-in" data-f="landlord" value="' + E(p.landlord || (window.bpMyCompany ? bpMyCompany() : '')) + '"/>'
+      + '<div class="bp20-l">How to pay (goes on every statement)</div><textarea class="bp20-in" data-f="payInfo" placeholder="e.g. Zelle to 201-555-0000 or check to Your Company">' + E(p.payInfo || '') + '</textarea>'
       + '<div class="bp20-row"><button type="button" class="bp20-no">Done</button></div>';
     var o = sheet(h);
     function keep(){ var lv = val(o, 'landlord'), pv = val(o, 'payInfo'); var ids = {}; list.forEach(function(u){ ids[u.jobId] = 1; }); Object.keys(ids).forEach(function(j){ var pj = job(j); if (pj && (pj.landlord !== lv || (pj.payInfo || '') !== pv)) { pj.landlord = lv; pj.payInfo = pv; pj.updatedAt = iso(); } }); persist(); }
@@ -36558,7 +36558,7 @@ html,body{background:var(--bg) !important}
   }
   function depNoticeText(u, yearly){
     var d = u.dep || {}, p = job(u.jobId) || {}, t = u.tenant || {};
-    var L = [yearly ? 'SECURITY DEPOSIT — YEARLY NOTICE' : 'SECURITY DEPOSIT NOTICE', (p.landlord || 'STM Pro Build'), '',
+    var L = [yearly ? 'SECURITY DEPOSIT — YEARLY NOTICE' : 'SECURITY DEPOSIT NOTICE', (p.landlord || (window.bpMyCompany && bpMyCompany()) || p.ownerName || 'Landlord'), '',
       'Tenant: ' + (t.name || ''), 'Unit: ' + [p.address || p.name, u.name].filter(Boolean).join(', '), '',
       'Security deposit: ' + money(u.deposit) + (d.received ? ' (received ' + dayTxt(d.received) + ')' : '')];
     if (yearly && d.balance) L.push('Current balance with interest: ' + money(d.balance));
@@ -36577,7 +36577,7 @@ html,body{background:var(--bg) !important}
   }
   function depReturnText(u, r){
     var p = job(u.jobId) || {}, T = depReturnTotals(r);
-    var L = ['SECURITY DEPOSIT — ITEMIZED RETURN', (p.landlord || 'STM Pro Build'), '',
+    var L = ['SECURITY DEPOSIT — ITEMIZED RETURN', (p.landlord || (window.bpMyCompany && bpMyCompany()) || p.ownerName || 'Landlord'), '',
       'Tenant: ' + r.tenant, 'Unit: ' + [p.address || p.name, u.name].filter(Boolean).join(', '), 'Moved out: ' + dayTxt(r.moveOut), '',
       'Security deposit: ' + money(r.amount)];
     if (+r.interest) L.push('Interest: ' + money(r.interest));
@@ -41247,7 +41247,7 @@ html,body{background:var(--bg) !important}
   function props(){ return (DB.jobs || []).filter(function(j){ return j && j.rental && !j.archived; }); }
   function units(pid){ return (DB.rooms || []).filter(function(r){ return r && r.jobId === pid && r.unit; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name), undefined, { numeric: true }); }); }
   function tenanted(pid){ return units(pid).filter(function(u){ return u.tenant && u.tenant.name && +u.rent; }); }
-  function landlord(p){ return (p && p.landlord) || 'STM Pro Build'; }
+  function landlord(p){ return (p && p.landlord) || (window.bpMyCompany && bpMyCompany()) || (p && p.ownerName) || 'Landlord'; }
   function addr(p){ return [p.address || p.name, [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(', '); }
   function dueDate(k, u){ var p = k.split('-'), last = new Date(+p[0], +p[1], 0).getDate(), d = k + '-' + pad(Math.min(+u.dueDay || 1, last));
     var mi = String(((u.tenant || {}).moveIn) || '').slice(0, 10); return mi && mi.slice(0, 7) === k && mi > d ? mi : d; }   /* first month is due on move-in day */
@@ -41806,13 +41806,15 @@ html,body{background:var(--bg) !important}
     var s = DB.estSettings.find(function(x){ return x && x.id === 'defaults'; });
     if (!s) {
       s = { id: 'defaults', oh: 10, pr: 10, tx: 0, zip: '', validDays: 30,
-        company: 'STM Unlimited Inc', address: '5426 Ridgewood St, Philadelphia, PA 19143', phone: '917-679-9829', email: '',
+        company: '', tradeName: '', address: '', phone: '', email: '',   /* v8.7: each person fills in their own */
         terms: 'Price is good for 30 days. 50% deposit to start, balance on completion. Anything not listed above is extra and needs a signed change order before the work is done. Permits and inspections are included only where listed.',
-        created: iso(), updatedAt: iso() };
+        created: iso(), updatedAt: '2020-01-01T00:00:00.000Z' };   /* v8.7: blank starting settings never win over filled-in ones from another device */
       DB.estSettings.push(s);
     }
     return s;
   }
+  /* v8.7: the name on texts, rent statements and deposit letters. Only reads; blank until the person fills it in */
+  window.bpMyCompany = function(){ var d = typeof DB !== 'undefined' && DB && Array.isArray(DB.estSettings) ? DB.estSettings.find(function(x){ return x && x.id === 'defaults'; }) : null; return String((d && (d.tradeName || d.company)) || '').trim(); };
   function book(){ if (!Array.isArray(DB.priceBook)) DB.priceBook = []; return DB.priceBook; }
   function norm(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   function live(){ return book().filter(function(b){ return b && !b.deleted && b.desc; }); }
@@ -42237,10 +42239,10 @@ html,body{background:var(--bg) !important}
     function draw(){
       var seg = '<div class="e80-seg"><button type="button" data-a="tab" data-t="prices" class="' + (tab === 'prices' ? 'on' : '') + '">Prices</button><button type="button" data-a="tab" data-t="bid" class="' + (tab === 'bid' ? 'on' : '') + '">Bid settings</button></div>';
       if (tab === 'bid') {
-        var s = S(), f = function(l, k, t, m){ return '<label class="e80-f"><span>' + l + '</span><input data-s="' + k + '"' + (t ? ' type="' + t + '"' : '') + (m ? ' inputmode="' + m + '"' : '') + ' value="' + E(s[k]) + '"/></label>'; };
+        var s = S(), f = function(l, k, t, m){ return '<label class="e80-f"><span>' + l + '</span><input data-s="' + k + '"' + (t ? ' type="' + t + '"' : '') + (m ? ' inputmode="' + m + '"' : '') + ' value="' + E(s[k] || '') + '"/></label>'; };
         body(o, seg + '<div class="e80-note" style="margin:4px 0 0">Defaults for new estimates. Each estimate can still change its own.</div>'
           + '<div class="e80-mk"><label>Overhead %<input data-s="oh" type="number" inputmode="decimal" value="' + E(s.oh) + '"/></label><label>Profit %<input data-s="pr" type="number" inputmode="decimal" value="' + E(s.pr) + '"/></label><label>Tax on mat. %<input data-s="tx" type="number" inputmode="decimal" value="' + E(s.tx) + '"/></label></div>'
-          + f('Usual job ZIP', 'zip', '', 'numeric') + f('Company on the bid', 'company') + f('Address', 'address') + f('Phone', 'phone', 'tel', 'tel') + f('Email', 'email', 'email', 'email') + f('Bid good for (days)', 'validDays', 'number', 'numeric')
+          + f('Usual job ZIP', 'zip', '', 'numeric') + f('Your company name (on the bid)', 'company') + f('Name on texts and rent papers, if different', 'tradeName') + f('Address', 'address') + f('Phone', 'phone', 'tel', 'tel') + f('Email', 'email', 'email', 'email') + f('Bid good for (days)', 'validDays', 'number', 'numeric')
           + '<label class="e80-f"><span>Terms (printed on every bid)</span><textarea data-s="terms" rows="4">' + E(s.terms) + '</textarea></label>'
           + '<div class="e80-note">Saved as you type.</div>');
         return;
@@ -42330,6 +42332,7 @@ html,body{background:var(--bg) !important}
   }
   function bidPdf(e){
     var s = S(), R = calc(e.lineItems, e.markup), n = estNum(e), D = Doc('Estimate ' + n);
+    if (!String(s.company || '').trim()) say('Add your company name in the estimate settings so it prints on the bid');
     var good = new Date(Date.now() + (+s.validDays || 30) * 864e5);
     D.band('Estimate', [s.company, dayTxt()].filter(Boolean).join('  ·  '), money(R.total));
     if (s.address || s.phone || s.email) { D.text([s.address, s.phone, s.email].filter(Boolean).join('  ·  '), '500 22px ' + FONT, '#555'); D.gap(46); }
