@@ -79,8 +79,8 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(); phone = dict(viewport={'width': 390, 'height': 844}); mac = dict(viewport={'width': 1400, 'height': 900})
-            await run(b, 'Live iPhone', 'index.html', '8.2', **phone); await run(b, 'Live Mac', 'desktop.html', '8.2', **mac)
-            await run(b, 'Beta iPhone', 'beta/index.html', '8.2', **phone); await run(b, 'Beta Mac', 'beta/desktop.html', '8.2', **mac)
+            await run(b, 'Live iPhone', 'index.html', '8.3', **phone); await run(b, 'Live Mac', 'desktop.html', '8.3', **mac)
+            await run(b, 'Beta iPhone', 'beta/index.html', '8.3', **phone); await run(b, 'Beta Mac', 'beta/desktop.html', '8.3', **mac)
             await b.close()
     finally: srv.terminate()
     print('\n%d of %d checks pass' % (checks - len(fails), checks))

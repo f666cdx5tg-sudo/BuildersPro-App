@@ -45,7 +45,7 @@ async def page(b, url, **kw):
     await pg.evaluate(SEED); await pg.wait_for_timeout(200)
     return ctx, pg, errs
 
-RED = 'rgb(255, 69, 58)'; GREEN = 'rgb(48, 209, 88)'; ORANGE = 'rgb(255, 149, 0)'
+RED = 'rgb(179, 19, 11)'; GREEN = 'rgb(10, 97, 40)'; ORANGE = 'rgb(150, 64, 0)'
 
 async def field(b):
     name = 'iPhone'; print('\n' + name)
